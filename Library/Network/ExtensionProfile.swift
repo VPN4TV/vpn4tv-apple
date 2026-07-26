@@ -242,6 +242,15 @@ public class ExtensionProfile: ObservableObject {
         let configContent = try await profile.readAsync()
         options["configContent"] = NSString(string: configContent)
 
+        // VPN4TV: pass bridge sidecar configs (xray/outline/wireproxy) written
+        // next to the profile config to the NE, which starts the embedded bridges.
+        let baseDir = profile.type == .icloud ? FilePath.iCloudDirectory : FilePath.sharedDirectory
+        let configFile = baseDir.appendingPathComponent(profile.path).path
+        let sidecars = ConfigGenerator.readSidecars(configPath: configFile)
+        if let x = sidecars.xray { options[BridgeOrchestrator.optionXray] = NSString(string: x) }
+        if let o = sidecars.outline { options[BridgeOrchestrator.optionOutline] = NSString(string: o) }
+        if let w = sidecars.wireproxy { options[BridgeOrchestrator.optionWireproxy] = NSString(string: w) }
+
         #if os(macOS)
             options["oomKillerEnabled"] = await NSNumber(value: SharedPreferences.oomKillerEnabled.get())
             options["oomMemoryLimitMB"] = await NSNumber(value: SharedPreferences.oomMemoryLimitMB.get())

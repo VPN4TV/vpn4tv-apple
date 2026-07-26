@@ -167,6 +167,40 @@ enum ConfigGenerator {
     }
 
     enum ConfigError: Error { case noProxies }
+
+    // MARK: - Sidecar files (bridge configs stored next to the sing-box config)
+
+    static func xraySidecarPath(_ configPath: String) -> String { configPath + ".xray.json" }
+    static func outlineSidecarPath(_ configPath: String) -> String { configPath + ".outline.json" }
+    static func wireproxySidecarPath(_ configPath: String) -> String { configPath + ".wg.json" }
+
+    /// Write the sing-box config to configPath and each sidecar next to it,
+    /// deleting stale sidecars the new result no longer needs. Mirrors Android
+    /// ConfigGenerator.writeAll. Call after generateFull when saving a profile.
+    static func writeAll(configPath: String, _ result: GeneratedConfig) throws {
+        try result.singbox.write(toFile: configPath, atomically: true, encoding: .utf8)
+        try writeOrDelete(xraySidecarPath(configPath), result.xrayJSON)
+        try writeOrDelete(outlineSidecarPath(configPath), result.outlineJSON)
+        try writeOrDelete(wireproxySidecarPath(configPath), result.wireproxyJSON)
+    }
+
+    private static func writeOrDelete(_ path: String, _ content: String?) throws {
+        if let content {
+            try content.write(toFile: path, atomically: true, encoding: .utf8)
+        } else if FileManager.default.fileExists(atPath: path) {
+            try? FileManager.default.removeItem(atPath: path)
+        }
+    }
+
+    /// Read the sidecar bridge configs sitting next to configPath (nil if absent).
+    /// The app passes these into the NE start options; the NE starts the bridges.
+    static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?) {
+        func read(_ p: String) -> String? {
+            guard FileManager.default.fileExists(atPath: p) else { return nil }
+            return try? String(contentsOfFile: p, encoding: .utf8)
+        }
+        return (read(xraySidecarPath(configPath)), read(outlineSidecarPath(configPath)), read(wireproxySidecarPath(configPath)))
+    }
 }
 
 // MARK: - Sidecar config generators

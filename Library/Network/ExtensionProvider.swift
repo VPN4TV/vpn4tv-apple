@@ -230,6 +230,21 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
         }
 
+        // VPN4TV: start the embedded bridges (xray/outline/wireproxy) BEFORE the
+        // sing-box service so its socks->loopback outbounds can reach them. The
+        // sidecar configs are passed by the app in the tunnel options. Runs on
+        // both start and reload (startService is the shared path). No-op when the
+        // profile uses no bridge transports.
+        do {
+            try BridgeOrchestrator.startAll(
+                xray: tunnelOptions?[BridgeOrchestrator.optionXray] as? String,
+                outline: tunnelOptions?[BridgeOrchestrator.optionOutline] as? String,
+                wireproxy: tunnelOptions?[BridgeOrchestrator.optionWireproxy] as? String
+            )
+        } catch {
+            throw ExtensionStartupError("(packet-tunnel) error: start bridges: \(error.localizedDescription)")
+        }
+
         let options = LibboxOverrideOptions()
         do {
             try commandServer!.startOrReloadService(configContent, options: options)
@@ -264,6 +279,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         } catch {
             writeMessage("(packet-tunnel) stop service: \(error.localizedDescription)")
         }
+        // VPN4TV: stop the embedded bridges after the sing-box service closes.
+        BridgeOrchestrator.stopAll()
         platformInterface.reset()
     }
 
