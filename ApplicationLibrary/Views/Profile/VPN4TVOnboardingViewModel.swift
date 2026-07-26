@@ -83,19 +83,14 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     }
 
     private func pollServer(_ id: String) async -> PollOutcome {
-        guard let url = URL(string: "https://api.vpn4tv.com/poll?uuid=\(id)") else { return .networkError }
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 30
-        for (k, v) in await HwidService.deviceHeaders() { request.setValue(v, forHTTPHeaderField: k) }
-        do {
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200 ..< 500).contains(http.statusCode) else { return .empty }
-            guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .empty }
-            if (json["type"] as? String) == "timeout" { return .empty }
-            return .data(json)
-        } catch {
+        // InfraAnchor: normal URLSession, then bell IP + SNI pin if DNS is blocked.
+        let headers = await HwidService.deviceHeaders()
+        guard let data = await InfraAnchor.get("https://api.vpn4tv.com/poll?uuid=\(id)", headers: headers, timeout: 30) else {
             return .networkError
         }
+        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .empty }
+        if (json["type"] as? String) == "timeout" { return .empty }
+        return .data(json)
     }
 
     /// Returns true when onboarding is complete (stop the loop).
