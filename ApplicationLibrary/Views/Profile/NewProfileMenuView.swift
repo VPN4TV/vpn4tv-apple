@@ -143,6 +143,13 @@ public struct NewProfileMenuView: View {
     private var menuContent: some View {
         FormView {
             Section {
+                // VPN4TV: primary onboarding — QR/code via the Telegram bot.
+                FormNavigationLink {
+                    VPN4TVOnboardingView()
+                        .environmentObject(environments)
+                } label: {
+                    Label("Add VPN4TV subscription", systemImage: "qrcode")
+                }
                 #if os(tvOS)
                     FormNavigationLink {
                         ImportProfileView(onComplete: {

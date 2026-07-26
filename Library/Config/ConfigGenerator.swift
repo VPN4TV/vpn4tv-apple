@@ -15,9 +15,9 @@ enum BridgePorts {
     static let wgOffset = 2000              // wireproxy bucket = base + 2000
 }
 
-enum ConfigGenerator {
+public enum ConfigGenerator {
 
-    static func generateFull(_ input: [ProxyConfig]) throws -> GeneratedConfig {
+    public static func generateFull(_ input: [ProxyConfig]) throws -> GeneratedConfig {
         guard !input.isEmpty else { throw ConfigError.noProxies }
         var procs = input
 
@@ -177,7 +177,7 @@ enum ConfigGenerator {
     /// Write the sing-box config to configPath and each sidecar next to it,
     /// deleting stale sidecars the new result no longer needs. Mirrors Android
     /// ConfigGenerator.writeAll. Call after generateFull when saving a profile.
-    static func writeAll(configPath: String, _ result: GeneratedConfig) throws {
+    public static func writeAll(configPath: String, _ result: GeneratedConfig) throws {
         try result.singbox.write(toFile: configPath, atomically: true, encoding: .utf8)
         try writeOrDelete(xraySidecarPath(configPath), result.xrayJSON)
         try writeOrDelete(outlineSidecarPath(configPath), result.outlineJSON)
@@ -194,7 +194,7 @@ enum ConfigGenerator {
 
     /// Read the sidecar bridge configs sitting next to configPath (nil if absent).
     /// The app passes these into the NE start options; the NE starts the bridges.
-    static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?) {
+    public static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?) {
         func read(_ p: String) -> String? {
             guard FileManager.default.fileExists(atPath: p) else { return nil }
             return try? String(contentsOfFile: p, encoding: .utf8)

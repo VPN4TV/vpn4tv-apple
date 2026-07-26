@@ -6,7 +6,7 @@ import Foundation
 // Bridge transports (xhttp/splithttp, Outline-SIP002, AmneziaWG) are detected
 // and carried in the sidecar fields; the bridge runtimes live in our libbox
 // (LibboxStartXrayInstance/StartOutlineBridge/StartWireproxyBridge).
-enum ProxyParser {
+public enum ProxyParser {
 
     // Direct DNS placeholder until DnsProviders is ported (DNS-resilience phase).
     // Quad9 is the 2026-07 RKN survivor; keep in sync with DnsProviders.
@@ -34,7 +34,7 @@ enum ProxyParser {
         return nil
     }
 
-    static func parseSubscription(_ content: String) -> [ProxyConfig] {
+    public static func parseSubscription(_ content: String) -> [ProxyConfig] {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // AmneziaVPN vpn:// (base64url + 4-byte length + zlib JSON). Legacy path —

@@ -13,7 +13,7 @@ import Foundation
 /// A single parsed proxy. `outbound` is a sing-box outbound object; for bridge
 /// transports it is replaced by ConfigGenerator with a socks→loopback outbound
 /// and the original bridge payload is carried in one of the sidecar fields.
-struct ProxyConfig {
+public struct ProxyConfig {
     let tag: String
     /// "vless", "vmess", "hysteria2", "trojan", "shadowsocks", "singbox" (passthrough marker)
     let type: String
@@ -43,11 +43,11 @@ struct SubscriptionDns {
 
 /// Result of ConfigGenerator.generateFull: the sing-box config plus optional
 /// sidecar bridge configs (nil when that bridge is unused).
-struct GeneratedConfig {
-    let singbox: String
-    let xrayJSON: String?
-    let outlineJSON: String?
-    let wireproxyJSON: String?
+public struct GeneratedConfig {
+    public let singbox: String
+    public let xrayJSON: String?
+    public let outlineJSON: String?
+    public let wireproxyJSON: String?
 }
 
 extension ProxyConfig {
