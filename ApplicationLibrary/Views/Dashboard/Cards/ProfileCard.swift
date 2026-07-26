@@ -173,6 +173,7 @@ public struct ProfileCard: View {
                 if let profile = selectedProfile {
                     VStack(alignment: .leading, spacing: 12) {
                         profileInfo(for: profile)
+                        SubscriptionInfoView(profileID: profile.id, remoteURL: profile.remoteURL)
                         actionButtonsRow(for: profile)
                     }
                 }
