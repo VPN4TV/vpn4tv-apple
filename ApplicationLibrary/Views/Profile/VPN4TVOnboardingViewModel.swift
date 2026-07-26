@@ -86,6 +86,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         guard let url = URL(string: "https://api.vpn4tv.com/poll?uuid=\(id)") else { return .networkError }
         var request = URLRequest(url: url)
         request.timeoutInterval = 30
+        for (k, v) in await HwidService.deviceHeaders() { request.setValue(v, forHTTPHeaderField: k) }
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, (200 ..< 500).contains(http.statusCode) else { return .empty }
@@ -128,7 +129,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                 let e = entry.trimmingCharacters(in: .whitespacesAndNewlines)
                 if e.hasPrefix("http://") || e.hasPrefix("https://") {
                     remoteURL = e
-                    let content = try await HTTPClient.getStringAsync(e)
+                    let content = try await HTTPClient.getStringAsync(e, headers: await HwidService.deviceHeaders())
                     combined += content + "\n"
                 } else {
                     combined += e + "\n"

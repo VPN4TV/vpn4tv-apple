@@ -22,6 +22,9 @@ import Foundation
 public enum SharedPreferences {
     public static let selectedProfileID = Preference<Int64>("selected_profile_id", defaultValue: -1)
 
+    // VPN4TV: stable per-install hardware id, sent with subscription/poll requests.
+    public static let vpn4tvHwid = Preference<String>("vpn4tv_hwid", defaultValue: "")
+
     #if os(iOS)
         private static let excludeLocalNetworksByDefault = true
     #elseif os(macOS)

@@ -48,6 +48,14 @@ public class HTTPClient {
         }
     }
 
+    // VPN4TV: fetch with custom headers (HWID + device-os, so the backend can
+    // tailor the config per platform).
+    public static func getStringAsync(_ url: String?, headers: [String: String]) async throws -> String {
+        try await BlockingIO.run {
+            try HTTPClient().getString(url, headers: headers)
+        }
+    }
+
     public func writeTo(_ url: String?, path: String, progress: ((Int64, Int64) -> Void)? = nil) throws {
         #if DEBUG
             precondition(!Thread.isMainThread, "HTTPClient.writeTo(...) must not be called on the main thread")
