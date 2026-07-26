@@ -1,0 +1,140 @@
+import Foundation
+
+// VPN4TV: support helpers for the Swift port of the Android config converter.
+// JSON is modeled as [String: Any] / [Any] (order-insensitive; sing-box parses
+// any key order) and serialized with JSONSerialization.
+
+// MARK: - JSON helpers
+
+enum JSON {
+    /// Pretty-printed JSON string for a dictionary or array. Returns "" on failure.
+    static func string(_ value: Any) -> String {
+        guard JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys]),
+              let s = String(data: data, encoding: .utf8)
+        else { return "" }
+        return s
+    }
+
+    /// Parse a JSON string into [String: Any]; nil if not an object.
+    static func object(_ s: String) -> [String: Any]? {
+        guard let data = s.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data),
+              let dict = obj as? [String: Any]
+        else { return nil }
+        return dict
+    }
+}
+
+// Convenience accessors mirroring org.json opt* on [String: Any].
+extension Dictionary where Key == String, Value == Any {
+    func str(_ k: String, _ def: String = "") -> String { (self[k] as? String) ?? ((self[k] as? NSNumber)?.stringValue ?? def) }
+    func int(_ k: String, _ def: Int = 0) -> Int {
+        if let i = self[k] as? Int { return i }
+        if let n = self[k] as? NSNumber { return n.intValue }
+        if let s = self[k] as? String, let i = Int(s) { return i }
+        return def
+    }
+    func bool(_ k: String, _ def: Bool = false) -> Bool {
+        if let b = self[k] as? Bool { return b }
+        if let n = self[k] as? NSNumber { return n.boolValue }
+        return def
+    }
+    func obj(_ k: String) -> [String: Any]? { self[k] as? [String: Any] }
+    func arr(_ k: String) -> [Any]? { self[k] as? [Any] }
+    func objArr(_ k: String) -> [[String: Any]]? { (self[k] as? [Any])?.compactMap { $0 as? [String: Any] } }
+}
+
+// MARK: - URI parsing (android.net.Uri.parse equivalent for proxy links)
+
+/// Minimal proxy-URI parser: scheme://[user[:pass]]@host[:port][?query][#fragment].
+/// Handles the fields ProxyParser needs (userInfo raw+decoded, host, port,
+/// fragment, query params). Not a full RFC 3986 parser — targeted at proxy links.
+struct ProxyURI {
+    var scheme: String = ""
+    var userInfoEncoded: String? = nil
+    var host: String? = nil
+    var port: Int = -1
+    var fragment: String? = nil          // percent-decoded
+    var query: [String: String] = [:]    // percent-decoded keys/values
+
+    var userInfo: String? { userInfoEncoded.map { $0.removingPercentEncoding ?? $0 } }
+
+    static func parse(_ raw: String) -> ProxyURI? {
+        var s = raw
+        var u = ProxyURI()
+        guard let schemeRange = s.range(of: "://") else { return nil }
+        u.scheme = String(s[s.startIndex..<schemeRange.lowerBound])
+        s = String(s[schemeRange.upperBound...])
+
+        // fragment
+        if let hashIdx = s.firstIndex(of: "#") {
+            let frag = String(s[s.index(after: hashIdx)...])
+            u.fragment = frag.removingPercentEncoding ?? frag
+            s = String(s[s.startIndex..<hashIdx])
+        }
+        // query
+        if let qIdx = s.firstIndex(of: "?") {
+            let q = String(s[s.index(after: qIdx)...])
+            for pair in q.split(separator: "&") {
+                let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                let key = String(kv[0]).removingPercentEncoding ?? String(kv[0])
+                let val = kv.count > 1 ? (String(kv[1]).removingPercentEncoding ?? String(kv[1])) : ""
+                if !key.isEmpty { u.query[key] = val }
+            }
+            s = String(s[s.startIndex..<qIdx])
+        }
+        // userinfo@authority
+        if let atIdx = s.lastIndex(of: "@") {
+            u.userInfoEncoded = String(s[s.startIndex..<atIdx])
+            s = String(s[s.index(after: atIdx)...])
+        }
+        // host:port ([ipv6]:port supported)
+        if let (h, p) = ProxyURI.splitHostPort(s) {
+            u.host = h.isEmpty ? nil : h
+            u.port = p
+        } else {
+            u.host = s.isEmpty ? nil : s
+        }
+        return u
+    }
+
+    /// host:port or [ipv6]:port → (host, port|-1)
+    static func splitHostPort(_ s: String) -> (String, Int)? {
+        if s.isEmpty { return nil }
+        if s.hasPrefix("[") {
+            guard let close = s.firstIndex(of: "]") else { return nil }
+            let host = String(s[s.index(after: s.startIndex)..<close])
+            var port = -1
+            let after = s.index(after: close)
+            if after < s.endIndex, s[after] == ":" {
+                port = Int(s[s.index(after: after)...]) ?? -1
+            }
+            return (host, port)
+        }
+        if let colon = s.lastIndex(of: ":") {
+            let host = String(s[s.startIndex..<colon])
+            let port = Int(s[s.index(after: colon)...]) ?? -1
+            return (host, port)
+        }
+        return (s, -1)
+    }
+}
+
+// MARK: - Base64 (matches Android Base64 tolerant decode used by ProxyParser)
+
+enum B64 {
+    /// Decode standard or URL-safe base64, with or without padding. Returns nil on failure.
+    static func decodeToString(_ input: String) -> String? {
+        decode(input).flatMap { String(data: $0, encoding: .utf8) }
+    }
+
+    static func decode(_ input: String) -> Data? {
+        var s = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        s = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        // pad to multiple of 4
+        let rem = s.count % 4
+        if rem == 2 { s += "==" } else if rem == 3 { s += "=" } else if rem == 1 { return nil }
+        return Data(base64Encoded: s)
+    }
+}
