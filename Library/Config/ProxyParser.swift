@@ -345,13 +345,53 @@ public enum ProxyParser {
         return ProxyConfig(tag: name, type: "wireguard", server: serverHost, serverPort: serverPort, outbound: [:], awgIni: sb)
     }
 
-    // AmneziaVPN vpn:// (zlib) — TODO port with Compression framework. Legacy path.
+    // AmneziaVPN vpn:// : base64url(4-byte big-endian length + zlib JSON) with
+    // nested containers[].awg.last_config (wg-quick INI) or .xray.last_config.
     private static func looksLikeAmneziaVpn(_ text: String) -> Bool {
         if text.contains("://") || text.count < 50 { return false }
         if !text.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "=" }) { return false }
         return text.hasPrefix("AAA")
     }
-    private static func parseAmneziaVpn(_ body: String) -> [ProxyConfig] { [] }
+
+    private static func parseAmneziaVpn(_ body: String) -> [ProxyConfig] {
+        guard let bytes = B64.decode(body), bytes.count >= 5 else { return [] }
+        let b = [UInt8](bytes.prefix(4))
+        let expectedLen = (Int(b[0]) << 24) | (Int(b[1]) << 16) | (Int(b[2]) << 8) | Int(b[3])
+        if expectedLen <= 0 || expectedLen > 16 * 1024 * 1024 { return [] }
+        guard let inflated = Zlib.inflate(bytes.subdata(in: 4 ..< bytes.count), expectedSize: expectedLen),
+              let s = String(data: inflated, encoding: .utf8), let root = JSON.object(s),
+              let containers = root.objArr("containers"), !containers.isEmpty else { return [] }
+        let dns1 = root.str("dns1", directDnsFallback)
+        let dns2 = root.str("dns2", directDnsFallback2)
+        let description = { () -> String in
+            let d = root.str("description"); return d.isEmpty ? root.str("hostName", "AmneziaVPN") : d
+        }()
+        // Prefer wg/awg with an embedded INI.
+        for c in containers {
+            guard let wg = c.obj("awg") ?? c.obj("wg") else { continue }
+            let lastRaw = wg.str("last_config"); if lastRaw.isEmpty { continue }
+            guard let lastConfig = JSON.object(lastRaw) else { continue }
+            var ini = lastConfig.str("config"); if ini.isEmpty { continue }
+            ini = ini.replacingOccurrences(of: "$PRIMARY_DNS", with: dns1)
+                     .replacingOccurrences(of: "$SECONDARY_DNS", with: dns2)
+            if let cfg = parseWgIni("# \(description)\n\(ini)") { return [cfg] }
+            return []
+        }
+        // Fallback: amnezia-xray container carries a full Xray JSON.
+        for c in containers {
+            guard let xray = c.obj("xray") else { continue }
+            let lastRaw = xray.str("last_config"); if lastRaw.isEmpty { continue }
+            guard let xrayJson = JSON.object(lastRaw) else { continue }
+            let results = parseXrayConfig(xrayJson)
+            if !results.isEmpty {
+                if description.isEmpty { return results }
+                return results.enumerated().map { i, p in
+                    var pp = p; pp.tag = i == 0 ? description : "\(description) \(i + 1)"; return pp
+                }
+            }
+        }
+        return []
+    }
 
     // MARK: - Xray JSON config
 

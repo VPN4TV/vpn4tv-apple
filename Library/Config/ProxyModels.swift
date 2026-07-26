@@ -14,7 +14,7 @@ import Foundation
 /// transports it is replaced by ConfigGenerator with a socks→loopback outbound
 /// and the original bridge payload is carried in one of the sidecar fields.
 public struct ProxyConfig {
-    let tag: String
+    var tag: String
     /// "vless", "vmess", "hysteria2", "trojan", "shadowsocks", "singbox" (passthrough marker)
     let type: String
     let server: String
