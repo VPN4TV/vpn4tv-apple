@@ -239,7 +239,15 @@ public class ExtensionProfile: ObservableObject {
             ])
         }
 
-        let configContent = try await profile.readAsync()
+        var configContent = try await profile.readAsync()
+        // VPN4TV: DNS-resilience transforms, applied app-side (network exists
+        // before the tunnel). Probe the reachable DoH/UDP resolver, rewrite
+        // dns-remote/dns-direct, and pin outbound server hostnames via the DoH
+        // chain (sing-box has no DNS-server failover). Best-effort: any failure
+        // leaves the config unchanged.
+        let probedDns = await DnsProber.probe()
+        configContent = ConfigTransforms.injectProbedDns(configContent, probedDns)
+        configContent = await ConfigTransforms.injectResolvedHosts(configContent)
         options["configContent"] = NSString(string: configContent)
 
         // VPN4TV: pass bridge sidecar configs (xray/outline/wireproxy) written
