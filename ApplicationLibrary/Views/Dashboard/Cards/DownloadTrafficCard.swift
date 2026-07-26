@@ -20,10 +20,10 @@ public struct DownloadTrafficCard: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else if let message = commandClient.status, message.trafficAvailable {
-                    Text(verbatim: "\(LibboxFormatBytes(message.downlink))/s")
+                    Text(verbatim: "\(VTFormatBytes(message.downlink))/s")
                         .font(.title2)
                         .fontWeight(.medium)
-                    Text(LibboxFormatBytes(message.downlinkTotal))
+                    Text(VTFormatBytes(message.downlinkTotal))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {

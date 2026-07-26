@@ -289,19 +289,8 @@ public class CommandClient: ObservableObject {
             }
         }
         clientOptions.statusInterval = Int64(NSEC_PER_SEC)
-        let client: LibboxCommandClient
-        if !localOnly, let server = CommandTarget.remoteServer {
-            var clientError: NSError?
-            let remoteClient = LibboxNewRemoteCommandClient(clientHandler(self, connectionToken: token), clientOptions, CommandTarget.libboxOptions(server), &clientError)
-            if let clientError {
-                await reportConnectError(token: token, error: clientError)
-                await finishConnectionAttempt(token: token, client: nil)
-                return
-            }
-            client = remoteClient!
-        } else {
-            client = LibboxNewCommandClient(clientHandler(self, connectionToken: token), clientOptions)!
-        }
+        // VPN4TV: our libbox has no remote command client — local connections only.
+        let client: LibboxCommandClient = LibboxNewCommandClient(clientHandler(self, connectionToken: token), clientOptions)!
         do {
             try client.connect()
         } catch {

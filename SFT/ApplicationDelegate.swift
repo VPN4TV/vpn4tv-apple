@@ -23,7 +23,7 @@ class ApplicationDelegate: NSObject, UIApplicationDelegate {
                 port = 7990
                 NSLog("Failed to get available port for control server: \(error.localizedDescription)")
             }
-            secret = LibboxRandomHex(16)!.value
+            secret = VTRandomHex(16)
             Task {
                 await SharedPreferences.commandServerPort.set(port)
                 await SharedPreferences.commandServerSecret.set(secret)

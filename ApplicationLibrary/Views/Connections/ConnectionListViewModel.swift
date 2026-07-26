@@ -129,7 +129,7 @@ public class ConnectionListViewModel: BaseViewModel {
                 source: goConnection.source,
                 destination: goConnection.destination,
                 domain: goConnection.domain,
-                displayDestination: goConnection.displayDestination(),
+                displayDestination: goConnection.displayDestination()?.value ?? "",
                 protocolName: goConnection.protocol,
                 user: goConnection.user,
                 fromOutbound: goConnection.fromOutbound,

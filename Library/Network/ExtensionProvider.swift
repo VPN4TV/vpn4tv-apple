@@ -175,7 +175,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if let setupError {
             throw ExtensionStartupError("(packet-tunnel) error: setup service: \(setupError.localizedDescription)")
         }
-        LibboxPromoteOOMDraft()
+        // VPN4TV: LibboxPromoteOOMDraft not in our libbox
 
         var error: NSError?
         commandServer = LibboxNewCommandServer(platformInterface, platformInterface, &error)

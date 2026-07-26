@@ -16,7 +16,7 @@ public enum Variant {
         public static let applicationName = "SFT"
     #endif
 
-    public static let isBeta = LibboxVersion().contains("-")
+    public static let isBeta = VTVersion().contains("-")
 
     #if DEBUG
         public static let inDebug = true

@@ -125,12 +125,12 @@ public struct CoreView: View {
         if Variant.screenshotMode {
             await MainActor.run {
                 version = "<redacted>"
-                dataSize = LibboxFormatBytes(1000 * 1000 * 10)
+                dataSize = VTFormatBytes(1000 * 1000 * 10)
                 isLoading = false
             }
         } else {
             await MainActor.run {
-                version = LibboxVersion()
+                version = VTVersion()
                 isLoading = false
             }
             await loadSettingsBackground()
@@ -162,7 +162,7 @@ public struct CoreView: View {
                     guard let size = try? RootHelperClient.shared.getWorkingDirectorySize() else {
                         return nil
                     }
-                    return LibboxFormatBytes(size)
+                    return VTFormatBytes(size)
                 } else {
                     return (try? workingDirectory.formattedSize()) ?? "Unknown"
                 }

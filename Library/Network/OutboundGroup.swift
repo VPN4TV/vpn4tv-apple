@@ -31,7 +31,7 @@ public struct OutboundGroup: Codable, Hashable {
     }
 
     public var displayType: String {
-        LibboxProxyDisplayType(type)
+        VTProxyDisplayType(type)
     }
 }
 
@@ -58,7 +58,7 @@ public struct OutboundGroupItem: Codable, Hashable {
     }
 
     public var displayType: String {
-        LibboxProxyDisplayType(type)
+        VTProxyDisplayType(type)
     }
 
     public var delayString: String {

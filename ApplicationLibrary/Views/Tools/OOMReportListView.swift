@@ -68,7 +68,7 @@ public struct OOMReportListView: View {
                         if oomKillerEnabled {
                             Picker("Memory Limit", selection: $oomMemoryLimitMB) {
                                 ForEach(Self.memoryLimitOptions, id: \.self) { value in
-                                    Text(LibboxFormatMemoryBytes(Int64(value) * 1024 * 1024))
+                                    Text(VTFormatMemoryBytes(Int64(value) * 1024 * 1024))
                                         .tag(value)
                                 }
                             }

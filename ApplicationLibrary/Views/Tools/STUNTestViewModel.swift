@@ -29,7 +29,6 @@ public final class STUNTestViewModel: BaseViewModel, OutboundSelectable {
     private var isLoadingPreferences = false
     private var saveServerTask: Task<Void, Never>?
     private var standaloneTest: LibboxSTUNTest?
-    private var stunSession: LibboxSTUNTestSession?
     private var runningTask: Task<Void, Never>?
 
     public func loadPreferences() async {
@@ -53,31 +52,16 @@ public final class STUNTestViewModel: BaseViewModel, OutboundSelectable {
         let server = server
         let outboundTag = selectedOutbound
 
-        if vpnConnected {
-            let handler = TestHandler(self)
-            Task { [weak self] in
-                do {
-                    let session = try await Task.detached {
-                        try CommandTarget.standaloneClient().startSTUNTest(server, outboundTag: outboundTag, handler: handler)
-                    }.value
-                    self?.stunSession = session
-                } catch {
-                    guard let self else { return }
-                    self.isRunning = false
-                    self.alert = AlertState(action: "STUN test", error: error)
-                }
-            }
-        } else {
-            let test = LibboxNewSTUNTest()!
-            standaloneTest = test
-            let handler = TestHandler(self)
-            test.start(server, handler: handler)
-        }
+        // VPN4TV: our libbox has no in-tunnel STUN session — standalone test only.
+        _ = vpnConnected
+        _ = outboundTag
+        let test = LibboxNewSTUNTest()!
+        standaloneTest = test
+        let handler = TestHandler(self)
+        test.start(server, handler: handler)
     }
 
     public func cancel() {
-        try? stunSession?.close()
-        stunSession = nil
         runningTask?.cancel()
         runningTask = nil
         standaloneTest?.cancel()
@@ -129,7 +113,6 @@ public final class STUNTestViewModel: BaseViewModel, OutboundSelectable {
                 viewModel.natFiltering = natFiltering
                 viewModel.natTypeSupported = natTypeSupported
                 viewModel.isRunning = false
-                viewModel.stunSession = nil
                 viewModel.runningTask = nil
                 viewModel.standaloneTest = nil
             }
@@ -139,7 +122,6 @@ public final class STUNTestViewModel: BaseViewModel, OutboundSelectable {
             DispatchQueue.main.async { [self] in
                 guard let viewModel, viewModel.isRunning else { return }
                 viewModel.isRunning = false
-                viewModel.stunSession = nil
                 viewModel.runningTask = nil
                 viewModel.standaloneTest = nil
                 if let message {

@@ -20,7 +20,7 @@ public struct ConnectionView: View {
     }
 
     public func formatInterval(_ createdAt: Date, _ closedAt: Date) -> String {
-        LibboxFormatDuration(Int64((closedAt.timeIntervalSince1970 - createdAt.timeIntervalSince1970) * 1000))
+        VTFormatDuration(Int64((closedAt.timeIntervalSince1970 - createdAt.timeIntervalSince1970) * 1000))
     }
 
     @State private var alert: AlertState?
@@ -46,8 +46,8 @@ public struct ConnectionView: View {
                     HStack {
                         if let closedAt = connection.closedAt {
                             VStack(alignment: .leading) {
-                                Text(verbatim: "↑ \(LibboxFormatBytes(connection.uploadTotal))")
-                                Text(verbatim: "↓ \(LibboxFormatBytes(connection.downloadTotal))")
+                                Text(verbatim: "↑ \(VTFormatBytes(connection.uploadTotal))")
+                                Text(verbatim: "↓ \(VTFormatBytes(connection.downloadTotal))")
                             }
                             .font(.caption2)
                             VStack(alignment: .leading) {
@@ -61,13 +61,13 @@ public struct ConnectionView: View {
                             }
                         } else {
                             VStack(alignment: .leading) {
-                                Text(verbatim: "↑ \(LibboxFormatBytes(connection.upload))/s")
-                                Text(verbatim: "↓ \(LibboxFormatBytes(connection.download))/s")
+                                Text(verbatim: "↑ \(VTFormatBytes(connection.upload))/s")
+                                Text(verbatim: "↓ \(VTFormatBytes(connection.download))/s")
                             }
                             .font(.caption2)
                             VStack(alignment: .leading) {
-                                Text(LibboxFormatBytes(connection.uploadTotal))
-                                Text(LibboxFormatBytes(connection.downloadTotal))
+                                Text(VTFormatBytes(connection.uploadTotal))
+                                Text(VTFormatBytes(connection.downloadTotal))
                             }
                             Spacer()
                             VStack(alignment: .trailing) {

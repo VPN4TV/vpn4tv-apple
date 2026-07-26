@@ -1,3 +1,4 @@
+import Library
 import Foundation
 import Libbox
 import SwiftUI
@@ -20,8 +21,8 @@ public struct ConnectionDetailsView: View {
             if let closedAt = connection.closedAt {
                 FormTextItem("Closed At", closedAt.myFormat)
             }
-            FormTextItem("Uplink", LibboxFormatBytes(connection.uploadTotal))
-            FormTextItem("Downlink", LibboxFormatBytes(connection.downloadTotal))
+            FormTextItem("Uplink", VTFormatBytes(connection.uploadTotal))
+            FormTextItem("Downlink", VTFormatBytes(connection.downloadTotal))
             Section("Metadata") {
                 FormTextItem("Inbound", connection.inbound)
                 FormTextItem("Inbound Type", connection.inboundType)

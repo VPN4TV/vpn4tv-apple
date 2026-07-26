@@ -100,11 +100,11 @@ public struct STUNTestView: View {
                         }
                     } else {
                         FormTextItem("NAT Mapping", "arrow.left.arrow.right") {
-                            resultValue(viewModel.natMapping > 0 ? LibboxFormatNATMapping(viewModel.natMapping) : nil, active: viewModel.phase == LibboxSTUNPhaseNATMapping)
+                            resultValue(viewModel.natMapping > 0 ? VTFormatNATMapping(viewModel.natMapping) : nil, active: viewModel.phase == LibboxSTUNPhaseNATMapping)
                                 .foregroundStyle(viewModel.natMapping > 0 ? natMappingColor(viewModel.natMapping) : .primary)
                         }
                         FormTextItem("NAT Filtering", "line.3.horizontal.decrease") {
-                            resultValue(viewModel.natFiltering > 0 ? LibboxFormatNATFiltering(viewModel.natFiltering) : nil, active: viewModel.phase == LibboxSTUNPhaseNATFiltering)
+                            resultValue(viewModel.natFiltering > 0 ? VTFormatNATFiltering(viewModel.natFiltering) : nil, active: viewModel.phase == LibboxSTUNPhaseNATFiltering)
                                 .foregroundStyle(viewModel.natFiltering > 0 ? natFilteringColor(viewModel.natFiltering) : .primary)
                         }
                     }

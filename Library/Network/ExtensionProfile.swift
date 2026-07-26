@@ -92,7 +92,7 @@ public class ExtensionProfile: ObservableObject {
                     return
                 }
             #endif
-            LibboxPromoteOOMDraft()
+            // VPN4TV: LibboxPromoteOOMDraft not in our libbox
         }
     }
 

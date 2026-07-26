@@ -9,7 +9,7 @@ public class HTTPClient {
         userAgent += " (Build "
         userAgent += Bundle.main.versionNumber
         userAgent += "; sing-box "
-        userAgent += LibboxVersion()
+        userAgent += VTVersion()
         userAgent += "; language "
         userAgent += Locale.current.identifier
         userAgent += ")"

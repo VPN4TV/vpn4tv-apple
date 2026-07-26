@@ -44,17 +44,12 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             settings.mtu = NSNumber(value: options.getMTU())
 
             var dnsSettings: NEDNSSettings?
-            if options.getDNSMode()!.value != LibboxDNSModeDisabled {
-                let dnsServerIterator = try options.getDNSServerAddress()
-                var dnsServers: [String] = []
-                while dnsServerIterator.hasNext() {
-                    dnsServers.append(dnsServerIterator.next())
-                }
-                if !dnsServers.isEmpty {
-                    let newDNSSettings = NEDNSSettings(servers: dnsServers)
-                    settings.dnsSettings = newDNSSettings
-                    dnsSettings = newDNSSettings
-                }
+            // VPN4TV: our libbox exposes a single DNS server via StringBox
+            // (no DNSMode constant, no iterator) — read it directly.
+            if let dnsServer = try? options.getDNSServerAddress(), !dnsServer.value.isEmpty {
+                let newDNSSettings = NEDNSSettings(servers: [dnsServer.value])
+                settings.dnsSettings = newDNSSettings
+                dnsSettings = newDNSSettings
             }
 
             var ipv4Address: [String] = []
@@ -62,8 +57,8 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             let ipv4AddressIterator = options.getInet4Address()!
             while ipv4AddressIterator.hasNext() {
                 let ipv4Prefix = ipv4AddressIterator.next()!
-                ipv4Address.append(ipv4Prefix.address())
-                ipv4Mask.append(ipv4Prefix.mask())
+                ipv4Address.append(ipv4Prefix.address()!.value)
+                ipv4Mask.append(ipv4Prefix.mask()!.value)
             }
 
             let ipv4Settings = NEIPv4Settings(addresses: ipv4Address, subnetMasks: ipv4Mask)
@@ -74,7 +69,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             if inet4RouteAddressIterator.hasNext() {
                 while inet4RouteAddressIterator.hasNext() {
                     let ipv4RoutePrefix = inet4RouteAddressIterator.next()!
-                    ipv4Routes.append(NEIPv4Route(destinationAddress: ipv4RoutePrefix.address(), subnetMask: ipv4RoutePrefix.mask()))
+                    ipv4Routes.append(NEIPv4Route(destinationAddress: ipv4RoutePrefix.address()!.value, subnetMask: ipv4RoutePrefix.mask()!.value))
                 }
             } else if autoRouteUseSubRangesByDefault {
                 ipv4Routes.append(NEIPv4Route(destinationAddress: "1.0.0.0", subnetMask: "255.0.0.0"))
@@ -92,7 +87,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             let inet4RouteExcludeAddressIterator = options.getInet4RouteExcludeAddress()!
             while inet4RouteExcludeAddressIterator.hasNext() {
                 let ipv4RoutePrefix = inet4RouteExcludeAddressIterator.next()!
-                ipv4ExcludeRoutes.append(NEIPv4Route(destinationAddress: ipv4RoutePrefix.address(), subnetMask: ipv4RoutePrefix.mask()))
+                ipv4ExcludeRoutes.append(NEIPv4Route(destinationAddress: ipv4RoutePrefix.address()!.value, subnetMask: ipv4RoutePrefix.mask()!.value))
             }
             if excludeDefaultRoute, !ipv4Routes.isEmpty {
                 if !ipv4ExcludeRoutes.contains(where: { it in
@@ -118,7 +113,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             let ipv6AddressIterator = options.getInet6Address()!
             while ipv6AddressIterator.hasNext() {
                 let ipv6Prefix = ipv6AddressIterator.next()!
-                ipv6Address.append(ipv6Prefix.address())
+                ipv6Address.append(ipv6Prefix.address()!.value)
                 ipv6Prefixes.append(NSNumber(value: ipv6Prefix.prefix()))
             }
             let ipv6Settings = NEIPv6Settings(addresses: ipv6Address, networkPrefixLengths: ipv6Prefixes)
@@ -129,7 +124,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             if inet6RouteAddressIterator.hasNext() {
                 while inet6RouteAddressIterator.hasNext() {
                     let ipv6RoutePrefix = inet6RouteAddressIterator.next()!
-                    ipv6Routes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address(), networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
+                    ipv6Routes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address()!.value, networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
                 }
             } else if autoRouteUseSubRangesByDefault {
                 ipv6Routes.append(NEIPv6Route(destinationAddress: "100::", networkPrefixLength: 8))
@@ -147,7 +142,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             let inet6RouteExcludeAddressIterator = options.getInet6RouteExcludeAddress()!
             while inet6RouteExcludeAddressIterator.hasNext() {
                 let ipv6RoutePrefix = inet6RouteExcludeAddressIterator.next()!
-                ipv6ExcludeRoutes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address(), networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
+                ipv6ExcludeRoutes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address()!.value, networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
             }
 
             if excludeDefaultRoute, !ipv6Routes.isEmpty {
@@ -627,44 +622,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         #endif
     }
 
-    public func openShellSession(_ user: LibboxPlatformUser?, command: String?, environ: (any LibboxStringIteratorProtocol)?, term: String?, rows: Int32, cols: Int32) throws -> any LibboxShellSessionProtocol {
-        #if os(macOS) || JAILBREAK
-            guard let user else {
-                throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                    NSLocalizedDescriptionKey: "missing user",
-                ])
-            }
-            let command = command ?? ""
-            let term = term ?? ""
-            let envStrings = environ?.toArray() ?? []
-
-            let groups = user.groups()?.toArray() ?? []
-            let payload = PlatformUserPayload(
-                username: user.username,
-                uid: user.uid,
-                gid: user.gid,
-                homeDir: user.homeDir,
-                shell: user.shell,
-                groups: groups
-            )
-
-            let (fileHandle, handle) = try ShellHelperClient.shared.openShellSession(
-                user: payload,
-                command: command,
-                environ: envStrings,
-                term: term,
-                rows: rows,
-                cols: cols
-            )
-
-            return RootHelperShellSession(fileHandle: fileHandle, handle: handle)
-        #else
-            throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                NSLocalizedDescriptionKey: "SSH server is not supported",
-            ])
-        #endif
-    }
-
     public func readSystemSSHHostKey(_ error: NSErrorPointer) -> String {
         #if os(macOS) || JAILBREAK
             do {
@@ -710,124 +667,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         #endif
     }
 
-    public func createBridge(_ options: LibboxBridgeOptions?) throws -> any LibboxBridgeSessionProtocol {
-        #if os(macOS) || JAILBREAK
-            guard let options else {
-                throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                    NSLocalizedDescriptionKey: "createBridge: missing options",
-                ])
-            }
-            let handshake = try ShellHelperClient.shared.createBridgeService(
-                bridgeName: options.bridgeName,
-                mtu: options.mtu,
-                inet4Port: options.inet4Port,
-                inet6Port: options.inet6Port,
-                interfaceName: options.interface
-            )
-            let tunFd = dup(handshake.fileHandle.fileDescriptor)
-            guard tunFd >= 0 else {
-                let dupErrno = errno
-                try? ShellHelperClient.shared.closeBridgeService(handle: handshake.handle)
-                throw NSError(domain: "ExtensionPlatformInterface", code: Int(dupErrno), userInfo: [
-                    NSLocalizedDescriptionKey: "dup bridge tun fd: \(String(cString: strerror(dupErrno)))",
-                ])
-            }
-            try? handshake.fileHandle.close()
-            return BridgeServiceSession(
-                fileDescriptor: tunFd,
-                name: handshake.name,
-                inet6Active: handshake.inet6Active,
-                handle: handshake.handle
-            )
-        #else
-            throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                NSLocalizedDescriptionKey: "bridge is not supported on this platform",
-            ])
-        #endif
-    }
-
-    #if os(macOS) || JAILBREAK
-        private class BridgeServiceSession: NSObject, LibboxBridgeSessionProtocol {
-            private let tunFileDescriptor: Int32
-            private let tunName: String
-            private let tunInet6Active: Bool
-            private let handle: String
-
-            init(fileDescriptor: Int32, name: String, inet6Active: Bool, handle: String) {
-                tunFileDescriptor = fileDescriptor
-                tunName = name
-                tunInet6Active = inet6Active
-                self.handle = handle
-            }
-
-            func fileDescriptor() -> Int32 {
-                tunFileDescriptor
-            }
-
-            func name() -> String {
-                tunName
-            }
-
-            func inet6Active() -> Bool {
-                tunInet6Active
-            }
-
-            func setEgress(_ interfaceName: String?) throws {
-                try ShellHelperClient.shared.setBridgeEgress(handle: handle, egress: interfaceName ?? "")
-            }
-
-            func close() throws {
-                try? ShellHelperClient.shared.closeBridgeService(handle: handle)
-                Darwin.close(tunFileDescriptor)
-            }
-        }
-    #endif
-
-    public func lookupUser(_ username: String?) throws -> LibboxPlatformUser {
-        #if os(macOS) || JAILBREAK
-            guard let username else {
-                throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                    NSLocalizedDescriptionKey: "lookupUser: username is required",
-                ])
-            }
-            guard let pw = getpwnam(username) else {
-                throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                    NSLocalizedDescriptionKey: "user not found: \(username)",
-                ])
-            }
-            let result = LibboxPlatformUser()
-            result.username = String(cString: pw.pointee.pw_name)
-            result.uid = Int32(pw.pointee.pw_uid)
-            result.gid = Int32(pw.pointee.pw_gid)
-            result.homeDir = String(cString: pw.pointee.pw_dir)
-            if let shellPtr = pw.pointee.pw_shell {
-                result.shell = String(cString: shellPtr)
-            }
-
-            var ngroups: Int32 = 64
-            var groupIDs = [Int32](repeating: 0, count: Int(ngroups))
-            var rc = groupIDs.withUnsafeMutableBufferPointer { buffer in
-                getgrouplist(username, Int32(bitPattern: pw.pointee.pw_gid), buffer.baseAddress, &ngroups)
-            }
-            if rc == -1 {
-                groupIDs = [Int32](repeating: 0, count: Int(ngroups))
-                rc = groupIDs.withUnsafeMutableBufferPointer { buffer in
-                    getgrouplist(username, Int32(bitPattern: pw.pointee.pw_gid), buffer.baseAddress, &ngroups)
-                }
-            }
-            if rc == -1 {
-                throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                    NSLocalizedDescriptionKey: "getgrouplist failed for \(username)",
-                ])
-            }
-            result.setGroups(Array(groupIDs.prefix(Int(ngroups))).toInt32Iterator())
-            return result
-        #else
-            throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
-                NSLocalizedDescriptionKey: "SSH server is not supported",
-            ])
-        #endif
-    }
 }
 
 #if os(macOS)

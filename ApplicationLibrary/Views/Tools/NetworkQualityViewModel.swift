@@ -74,7 +74,6 @@ public final class NetworkQualityViewModel: BaseViewModel, OutboundSelectable {
     private var isLoadingPreferences = false
     private var saveConfigURLTask: Task<Void, Never>?
     private var standaloneTest: LibboxNetworkQualityTest?
-    private var nqSession: LibboxNetworkQualityTestSession?
     private var runningTask: Task<Void, Never>?
     public func loadPreferences() async {
         isLoadingPreferences = true
@@ -137,26 +136,13 @@ public final class NetworkQualityViewModel: BaseViewModel, OutboundSelectable {
         let http3 = http3
         let maxRuntimeSeconds = Int32(maxRuntime.rawValue)
 
-        if vpnConnected {
-            let handler = TestHandler(self)
-            Task { [weak self] in
-                do {
-                    let session = try await Task.detached {
-                        try CommandTarget.standaloneClient().startNetworkQualityTest(configURL, outboundTag: outboundTag, serial: serial, maxRuntimeSeconds: maxRuntimeSeconds, http3: http3, handler: handler)
-                    }.value
-                    self?.nqSession = session
-                } catch {
-                    guard let self else { return }
-                    self.isRunning = false
-                    self.alert = AlertState(action: "network quality test", error: error)
-                }
-            }
-        } else {
-            let test = LibboxNewNetworkQualityTest()!
-            standaloneTest = test
-            let handler = TestHandler(self)
-            test.start(configURL, serial: serial, maxRuntimeSeconds: maxRuntimeSeconds, http3: http3, handler: handler)
-        }
+        // VPN4TV: our libbox has no in-tunnel network-quality session — standalone test only.
+        _ = vpnConnected
+        _ = outboundTag
+        let test = LibboxNewNetworkQualityTest()!
+        standaloneTest = test
+        let handler = TestHandler(self)
+        test.start(configURL, serial: serial, maxRuntimeSeconds: maxRuntimeSeconds, http3: http3, handler: handler)
     }
 
     fileprivate func applyMetrics(phase: Int32, idleLatencyMs: Int32, downloadCapacity: Int64, uploadCapacity: Int64, downloadRPM: Int32, uploadRPM: Int32, downloadCapacityAccuracy: Int32, uploadCapacityAccuracy: Int32, downloadRPMAccuracy: Int32, uploadRPMAccuracy: Int32) {
@@ -173,8 +159,6 @@ public final class NetworkQualityViewModel: BaseViewModel, OutboundSelectable {
     }
 
     public func cancel() {
-        try? nqSession?.close()
-        nqSession = nil
         runningTask?.cancel()
         runningTask = nil
         standaloneTest?.cancel()
@@ -222,7 +206,6 @@ public final class NetworkQualityViewModel: BaseViewModel, OutboundSelectable {
                 guard let viewModel, viewModel.isRunning else { return }
                 viewModel.applyMetrics(phase: LibboxNetworkQualityPhaseDone, idleLatencyMs: idleLatencyMs, downloadCapacity: downloadCapacity, uploadCapacity: uploadCapacity, downloadRPM: downloadRPM, uploadRPM: uploadRPM, downloadCapacityAccuracy: downloadCapacityAccuracy, uploadCapacityAccuracy: uploadCapacityAccuracy, downloadRPMAccuracy: downloadRPMAccuracy, uploadRPMAccuracy: uploadRPMAccuracy)
                 viewModel.isRunning = false
-                viewModel.nqSession = nil
                 viewModel.runningTask = nil
                 viewModel.standaloneTest = nil
             }
@@ -232,7 +215,6 @@ public final class NetworkQualityViewModel: BaseViewModel, OutboundSelectable {
             DispatchQueue.main.async { [self] in
                 guard let viewModel, viewModel.isRunning else { return }
                 viewModel.isRunning = false
-                viewModel.nqSession = nil
                 viewModel.runningTask = nil
                 viewModel.standaloneTest = nil
                 if let message {
