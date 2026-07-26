@@ -125,12 +125,18 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         do {
             var combined = ""
             var remoteURL = ""
+            var fetchedTitle: String?
+            var fetchedIntervalHours: Int?
+            var fetchedUserInfo: SubscriptionUserInfo?
             for entry in configs {
                 let e = entry.trimmingCharacters(in: .whitespacesAndNewlines)
                 if e.hasPrefix("http://") || e.hasPrefix("https://") {
                     remoteURL = e
-                    let content = try await HTTPClient.getStringAsync(e, headers: await HwidService.deviceHeaders())
-                    combined += content + "\n"
+                    let r = try await SubscriptionInfo.fetch(e, headers: await HwidService.deviceHeaders())
+                    combined += r.content + "\n"
+                    fetchedTitle = fetchedTitle ?? r.title
+                    fetchedIntervalHours = fetchedIntervalHours ?? r.updateIntervalHours
+                    fetchedUserInfo = fetchedUserInfo ?? r.userInfo
                 } else {
                     combined += e + "\n"
                 }
@@ -148,7 +154,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             LibboxCheckConfig(generated.singbox, &checkErr)
             if let checkErr { throw checkErr }
 
-            let baseName = userName.isEmpty ? (URL(string: remoteURL)?.host ?? "VPN4TV Subscription") : userName
+            let baseName = fetchedTitle ?? (userName.isEmpty ? (URL(string: remoteURL)?.host ?? "VPN4TV Subscription") : userName)
             let name = try await ProfileManager.uniqueName(baseName)
             let nextID = try await ProfileManager.nextID()
             let relPath = "configs/config_\(nextID).json"
@@ -166,11 +172,14 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                 path: relPath,
                 remoteURL: remoteURL.isEmpty ? nil : remoteURL,
                 autoUpdate: !remoteURL.isEmpty,
-                autoUpdateInterval: 60,
+                autoUpdateInterval: Int32(max(60, (fetchedIntervalHours ?? 0) * 60)),
                 lastUpdated: Date()
             )
             try await ProfileManager.create(profile)
-            if let id = profile.id { await SharedPreferences.selectedProfileID.set(id) }
+            if let id = profile.id {
+                await SubscriptionInfo.persist(fetchedUserInfo, profileID: id)
+                await SharedPreferences.selectedProfileID.set(id)
+            }
             isDone = true
             stop()
         } catch {
