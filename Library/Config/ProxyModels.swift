@@ -1,0 +1,55 @@
+import Foundation
+
+// VPN4TV: Swift port of the Android config converter
+// (com.vpn4tv.app.converter.ProxyParser / ConfigGenerator). The backend is
+// format-agnostic — it returns proxy URIs, Xray JSON, sing-box JSON, base64, or
+// an AmneziaVPN blob — and the CLIENT normalizes everything to a sing-box config.
+// Bridge transports (xhttp/splithttp via xray, Outline-SIP002, AmneziaWG) are
+// NOT Android-only: they are compiled into our libbox and exported to Apple
+// (LibboxStartXrayInstance / LibboxStartOutlineBridge / LibboxStartWireproxyBridge),
+// so they must be started from the NE extension (ExtensionProvider), with sing-box
+// reaching them over loopback SOCKS. See .vpn4tv/PORT_PLAN.md (WP-CFG).
+
+/// A single parsed proxy. `outbound` is a sing-box outbound object; for bridge
+/// transports it is replaced by ConfigGenerator with a socks→loopback outbound
+/// and the original bridge payload is carried in one of the sidecar fields.
+struct ProxyConfig {
+    let tag: String
+    /// "vless", "vmess", "hysteria2", "trojan", "shadowsocks", "singbox" (passthrough marker)
+    let type: String
+    let server: String
+    let serverPort: Int
+    /// Full sing-box outbound JSON (mutable — ConfigGenerator rewrites bridge cases).
+    var outbound: [String: Any]
+
+    /// Xray-only transport (xhttp/splithttp): original xray outbound JSON, run
+    /// verbatim by the embedded xray-core via LibboxStartXrayInstance.
+    var xrayOutbound: [String: Any]? = nil
+    /// Outline-style Shadowsocks (SIP002 prefix): original ss:// URL, dialed by
+    /// outline-sdk via LibboxStartOutlineBridge.
+    var outlineUrl: String? = nil
+    /// AmneziaWG (awg 2.0): wg-quick INI, run by wireproxy-awg via
+    /// LibboxStartWireproxyBridge.
+    var awgIni: String? = nil
+}
+
+/// DNS extracted from a subscription (Xray JSON path). remoteDns detours THROUGH
+/// the tunnel (exits abroad, so Google DoH is fine); directDns resolves OUTSIDE
+/// the tunnel and must survive RKN — it comes from DnsProviders (Quad9-first).
+struct SubscriptionDns {
+    var remoteDns: String = "https://8.8.8.8/dns-query"
+    var directDns: String = "" // set from DnsProviders.udpCandidates.first at parse time
+}
+
+/// Result of ConfigGenerator.generateFull: the sing-box config plus optional
+/// sidecar bridge configs (nil when that bridge is unused).
+struct GeneratedConfig {
+    let singbox: String
+    let xrayJSON: String?
+    let outlineJSON: String?
+    let wireproxyJSON: String?
+}
+
+extension ProxyConfig {
+    static let singboxPassthroughTag = "_singbox_passthrough_"
+}
