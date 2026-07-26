@@ -8,10 +8,9 @@ import Foundation
 // (LibboxStartXrayInstance/StartOutlineBridge/StartWireproxyBridge).
 public enum ProxyParser {
 
-    // Direct DNS placeholder until DnsProviders is ported (DNS-resilience phase).
-    // Quad9 is the 2026-07 RKN survivor; keep in sync with DnsProviders.
-    static let directDnsFallback = "9.9.9.9"
-    static let directDnsFallback2 = "149.112.112.112"
+    // Direct DNS from the single-source registry (Quad9-first).
+    static let directDnsFallback = DnsProviders.udpCandidates.first ?? "9.9.9.9"
+    static let directDnsFallback2 = DnsProviders.udpCandidates.dropFirst().first ?? "149.112.112.112"
 
     /// Last DNS extracted from an Xray JSON subscription (read by ConfigGenerator).
     static var lastDns = SubscriptionDns(remoteDns: "https://8.8.8.8/dns-query", directDns: directDnsFallback)
