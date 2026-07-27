@@ -278,9 +278,10 @@ public struct SettingView: View {
                 #if !os(tvOS)
                     Tabs.packetTunnel.navigationLink
                 #endif
-                Tabs.onDemandRules.navigationLink
+                // VPN4TV: On-Demand Rules screen hidden — the simple "Connect
+                // automatically" toggle below covers it (Always On). Remote
+                // control was removed from this fork — no entry either.
                 Tabs.profileOverride.navigationLink
-                // VPN4TV: remote control was removed from this fork — no entry.
                 #if JAILBREAK
                     FormNavigationLink {
                         JailbreakView()
