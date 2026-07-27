@@ -104,10 +104,6 @@ public struct VPN4TVHomeView: View {
                 }
             }
 
-            if let sel = selectedProfile, let id = sel.id {
-                SubscriptionInfoView(profileID: id, remoteURL: sel.remoteURL)
-            }
-
             if profiles.count > 1 {
                 Picker("Profile", selection: $selectedProfileID) {
                     ForEach(profiles, id: \.mustID) { p in
@@ -122,6 +118,16 @@ public struct VPN4TVHomeView: View {
                         environments.selectedProfileUpdate.send()
                     }
                 }
+            } else if let sel = selectedProfile {
+                Text(verbatim: sel.name)
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
+
+            // Expiry (and traffic for third-party subs) of the SELECTED config,
+            // right under it — refreshed whenever the selection changes.
+            if let sel = selectedProfile, let id = sel.id {
+                SubscriptionInfoView(profileID: id, remoteURL: sel.remoteURL)
             }
         }
     }
