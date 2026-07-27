@@ -1,0 +1,54 @@
+import Library
+import SwiftUI
+
+// VPN4TV: third-party / open-source acknowledgements. The app bundles sing-box
+// and several proxy cores + Swift packages; list them with their licenses.
+public struct VPN4TVLicensesView: View {
+    struct Item: Identifiable {
+        let id = UUID()
+        let name: String
+        let license: String
+        let url: String
+    }
+
+    private let items: [Item] = [
+        .init(name: "sing-box", license: "GPL-3.0", url: "https://github.com/SagerNet/sing-box"),
+        .init(name: "Xray-core", license: "MPL-2.0", url: "https://github.com/XTLS/Xray-core"),
+        .init(name: "outline-sdk", license: "Apache-2.0", url: "https://github.com/Jigsaw-Code/outline-sdk"),
+        .init(name: "amneziawg-go", license: "MIT", url: "https://github.com/amnezia-vpn/amneziawg-go"),
+        .init(name: "gVisor", license: "Apache-2.0", url: "https://github.com/google/gvisor"),
+        .init(name: "GRDB.swift", license: "MIT", url: "https://github.com/groue/GRDB.swift"),
+        .init(name: "swift-markdown-ui", license: "MIT", url: "https://github.com/gonzalezreal/swift-markdown-ui"),
+        .init(name: "QRCode", license: "MIT", url: "https://github.com/dagronf/qrcode"),
+        .init(name: "PLCrashReporter", license: "MIT", url: "https://github.com/microsoft/plcrashreporter"),
+    ]
+
+    public init() {}
+
+    public var body: some View {
+        FormView {
+            ForEach(items) { item in
+                #if os(tvOS)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: item.name).font(.headline)
+                        Text(verbatim: "\(item.license) · \(item.url)")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                #else
+                    Link(destination: URL(string: item.url)!) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: item.name)
+                                Text(verbatim: item.license).font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "arrow.up.right.square").foregroundStyle(.secondary)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                #endif
+            }
+        }
+        .navigationTitle("Open-source licenses")
+    }
+}

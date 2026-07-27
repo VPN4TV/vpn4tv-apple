@@ -165,6 +165,63 @@ public struct SettingView: View {
         @State private var showRemoteControl = false
     #endif
 
+    @State private var hwid = ""
+
+    // VPN4TV: brand + support About section, shown on ALL platforms (upstream's
+    // was tvOS-hidden and linked only to sing-box). Version + core + copyable
+    // device id (the support workflow needs the user to read it back) + Telegram
+    // channel/support + OSS licenses.
+    @ViewBuilder private var vpn4tvAboutSection: some View {
+        Section("About") {
+            HStack {
+                Label("Version", systemImage: "info.circle")
+                Spacer()
+                Text(verbatim: "VPN4TV \(Bundle.main.version)")
+                    .foregroundStyle(.secondary)
+            }
+            HStack {
+                Label("Core", systemImage: "shippingbox")
+                Spacer()
+                Text(verbatim: VTVersion())
+                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+            }
+            Button {
+                #if os(macOS)
+                    let pb = NSPasteboard.general; pb.clearContents(); pb.setString(hwid, forType: .string)
+                #elseif os(iOS)
+                    UIPasteboard.general.string = hwid
+                #endif
+            } label: {
+                HStack {
+                    Label("Device ID", systemImage: "number")
+                    Spacer()
+                    Text(verbatim: hwid)
+                        .font(.footnote.monospaced()).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Link(destination: URL(string: "tg://resolve?domain=VPN4TV")!) {
+                Label("Telegram channel @VPN4TV", systemImage: "paperplane.fill")
+            }
+            Link(destination: URL(string: "tg://resolve?domain=vpn4tv_support")!) {
+                Label("Support @vpn4tv_support", systemImage: "questionmark.circle.fill")
+            }
+
+            #if !os(tvOS)
+                RequestReviewButton {
+                    Label("Rate on the App Store", systemImage: "star.fill")
+                }
+            #endif
+            FormNavigationLink {
+                VPN4TVLicensesView()
+            } label: {
+                Label("Open-source licenses", systemImage: "doc.text.fill")
+            }
+        }
+    }
+
     public init() {}
     public var body: some View {
         FormView {
@@ -187,42 +244,9 @@ public struct SettingView: View {
                     }
                 #endif
             }
-            #if !os(tvOS)
-                Section("About") {
-                    Link(destination: URL(string: String(localized: "https://sing-box.sagernet.org/"))!) {
-                        Label("Documentation", systemImage: "doc.on.doc.fill")
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.accentColor)
-                    .contextMenu {
-                        Link(destination: URL(string: String(localized: "https://sing-box.sagernet.org/changelog/"))!) {
-                            Text("Changelog")
-                        }
-                        Link(destination: URL(string: String(localized: "https://sing-box.sagernet.org/configuration/"))!) {
-                            Text("Configuration")
-                        }
-                    }
-                    Link(destination: URL(string: String("https://github.com/SagerNet/sing-box"))!) {
-                        Label("Source Code", systemImage: "pills.fill")
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.accentColor)
-                    .contextMenu {
-                        Link(destination: URL(string: String("https://github.com/SagerNet/sing-box/releases"))!) {
-                            Text("Releases")
-                        }
-                    }
-                    RequestReviewButton {
-                        Label("Rate on the App Store", systemImage: "text.bubble.fill")
-                    }
-                    #if os(macOS)
-                        if Variant.useSystemExtension {
-                            Tabs.sponsors.navigationLink
-                        }
-                    #endif
-                }
-            #endif
+            vpn4tvAboutSection
         }
+        .task { hwid = await HwidService.get() }
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in
             Self.destinationView(for: page)
