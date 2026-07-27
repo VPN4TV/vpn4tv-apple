@@ -127,7 +127,11 @@ public enum ConfigGenerator {
         if fakeDns {
             servers.append(["type": "fakeip", "tag": "dns-fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18"])
         }
-        var rules: [[String: Any]] = [["outbound": "any", "server": "dns-direct"]]
+        // sing-box 1.12+: the `{outbound: "any", server: "dns-direct"}` rule is
+        // deprecated; dial-field/domain resolution now uses
+        // route.default_domain_resolver (set in buildRoute). Keep only the
+        // fakeip/reject query-type rules here.
+        var rules: [[String: Any]] = []
         if fakeDns {
             rules.append(["query_type": ["HTTPS", "SVCB"], "action": "reject"])
             rules.append(["query_type": ["A", "AAAA"], "server": "dns-fakeip"])
@@ -163,7 +167,15 @@ public enum ConfigGenerator {
             ["protocol": "dns", "action": "hijack-dns"],
         ]
         if allTcpBridged { rules.append(["network": "udp", "outbound": "direct"]) }
-        return ["rules": rules, "auto_detect_interface": true, "final": "select"]
+        // sing-box 1.12+: resolve outbound-server domains + dial fields via
+        // dns-direct (replaces the deprecated `{outbound:"any"}` DNS rule and
+        // silences the "missing route.default_domain_resolver" warning).
+        return [
+            "rules": rules,
+            "auto_detect_interface": true,
+            "final": "select",
+            "default_domain_resolver": ["server": "dns-direct"],
+        ]
     }
 
     enum ConfigError: Error { case noProxies }

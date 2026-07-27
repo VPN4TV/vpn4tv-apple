@@ -61,17 +61,17 @@ public enum ApplicationLocale {
         if !candidates.contains("en") {
             candidates.append("en")
         }
-        var lastError: NSError?
+        // Best-effort: libbox only registers non-default locales (essentially
+        // zh_CN); en/en_US/es aren't in its registry and Set() returns an error,
+        // but the default (en_US) messages are already active. Setting the locale
+        // is cosmetic (deprecation strings) and must NEVER block tunnel start, so
+        // we try the candidates and swallow failure.
         for candidate in candidates {
             var localeError: NSError?
             LibboxSetLocale(candidate, &localeError)
             if localeError == nil {
                 return
             }
-            lastError = localeError
-        }
-        if let lastError {
-            throw lastError
         }
     }
 
