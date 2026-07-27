@@ -165,7 +165,33 @@ public struct SettingView: View {
         @State private var showRemoteControl = false
     #endif
 
+    @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var hwid = ""
+    @State private var fakeDnsOn = true
+    @State private var autoConnectOn = false
+
+    // VPN4TV: connection toggles ported from Android Settings — FakeDNS (DNS-block
+    // bypass, default on) and a single "connect automatically" that drives the
+    // always-on on-demand rule (vs the buried OnDemandRules screen).
+    @ViewBuilder private var vpn4tvConnectionSection: some View {
+        Section("Connection") {
+            Toggle(isOn: $fakeDnsOn) {
+                Label("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled")
+            }
+            .onChangeCompat(of: fakeDnsOn) { value in
+                Task { await SharedPreferences.fakeDnsEnabled.set(value) }
+            }
+            Toggle(isOn: $autoConnectOn) {
+                Label("Connect automatically", systemImage: "bolt.horizontal.circle")
+            }
+            .onChangeCompat(of: autoConnectOn) { value in
+                Task {
+                    await SharedPreferences.onDemandEnabled.set(value)
+                    try? await environments.extensionProfile?.updateOnDemand(enabled: value, useDefaultRules: true)
+                }
+            }
+        }
+    }
 
     // VPN4TV: brand + support About section, shown on ALL platforms (upstream's
     // was tvOS-hidden and linked only to sing-box). Version + core + copyable
@@ -244,9 +270,14 @@ public struct SettingView: View {
                     }
                 #endif
             }
+            vpn4tvConnectionSection
             vpn4tvAboutSection
         }
-        .task { hwid = await HwidService.get() }
+        .task {
+            hwid = await HwidService.get()
+            fakeDnsOn = await SharedPreferences.fakeDnsEnabled.get()
+            autoConnectOn = await SharedPreferences.onDemandEnabled.get()
+        }
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in
             Self.destinationView(for: page)
