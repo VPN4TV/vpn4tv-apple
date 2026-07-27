@@ -150,16 +150,18 @@ public struct VPN4TVHomeView: View {
                     }
                 } label: {
                     HStack(spacing: 6) {
+                        Text(group.selected.isEmpty ? "auto" : group.selected)
+                            .lineLimit(1)
+                            .layoutPriority(1)
                         if let selectedItem, selectedItem.urlTestDelay > 0 {
-                            Circle().fill(selectedItem.delayColor).frame(width: 8, height: 8)
+                            Circle().fill(selectedItem.delayColor).frame(width: 7, height: 7)
                             Text(selectedItem.delayString)
                                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
-                        Text(group.selected)
-                            .lineLimit(1)
                         Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption)
+                            .font(.caption).foregroundStyle(.secondary)
                     }
+                    .fixedSize()
                 }
             }
         }
