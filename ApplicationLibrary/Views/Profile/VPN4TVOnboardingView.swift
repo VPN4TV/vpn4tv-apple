@@ -44,10 +44,15 @@ public struct VPN4TVOnboardingView: View {
                     }
                 #else
                     codeText
-                    Link(destination: URL(string: viewModel.telegramURL)!) {
+                    Link(destination: URL(string: viewModel.telegramDeepLink)!) {
                         Label("Open Telegram", systemImage: "paperplane.fill")
                     }
                     .buttonStyle(.borderedProminent)
+                    Link(destination: URL(string: viewModel.telegramProxyURL)!) {
+                        Label("Telegram won't open? Use our proxy", systemImage: "shield.lefthalf.filled")
+                    }
+                    .buttonStyle(.bordered)
+                    .font(.footnote)
                     qr.frame(width: 200, height: 200)
                 #endif
 

@@ -13686,6 +13686,35 @@
           }
         }
       }
+    },
+    "Telegram won't open? Use our proxy": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не открывается Telegram? Используйте наш прокси"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 打不开？使用我们的代理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram 打不開？使用我們的代理"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلگرام باز نمی‌شود؟ از پراکسی ما استفاده کنید"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

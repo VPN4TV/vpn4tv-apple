@@ -23,8 +23,14 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     public init() {}
 
-    /// telegram deep link encoded in the QR (phone scans → opens the bot).
+    /// https link encoded in the QR (a phone camera scan opens the bot via the
+    /// t.me universal link).
     public var telegramURL: String { "https://telegram.me/VPN4TV_Bot?start=\(uuid)" }
+    /// tg:// deep link for the on-device "Open Telegram" button — opens the
+    /// Telegram app directly instead of a browser (whose site may be blocked).
+    public var telegramDeepLink: String { "tg://resolve?domain=VPN4TV_Bot&start=\(uuid)" }
+    /// MTProto proxy fallback for when Telegram itself can't connect.
+    public let telegramProxyURL = "tg://proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
     /// "D DDD DDD DDD" grouping for the on-screen code.
     public var codeDisplay: String {
         let c = Array(code10)
