@@ -19,6 +19,9 @@ public struct NewProfileMenuView: View {
     #endif
     #if os(macOS)
         @State private var showNewProfile = false
+        // macOS presents the onboarding as a sheet — macOSBody has no
+        // NavigationStack, so a FormNavigationLink would render inactive.
+        @State private var showVPN4TVOnboarding = false
     #endif
 
     public init() {}
@@ -69,6 +72,18 @@ public struct NewProfileMenuView: View {
                     dismiss()
                 })
                 .environmentObject(environments)
+            }
+            .sheet(isPresented: $showVPN4TVOnboarding) {
+                NavigationStack {
+                    VPN4TVOnboardingView()
+                        .environmentObject(environments)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Done") { showVPN4TVOnboarding = false }
+                            }
+                        }
+                }
+                .frame(minWidth: 500, minHeight: 480)
             }
             .sheet(item: $localImportRequest) { request in
                 NewProfileView(localImportRequest: request, onSuccess: { profile in
@@ -144,12 +159,20 @@ public struct NewProfileMenuView: View {
         FormView {
             Section {
                 // VPN4TV: primary onboarding — QR/code via the Telegram bot.
-                FormNavigationLink {
-                    VPN4TVOnboardingView()
-                        .environmentObject(environments)
-                } label: {
-                    Label("Add VPN4TV subscription", systemImage: "qrcode")
-                }
+                #if os(macOS)
+                    FormButton {
+                        showVPN4TVOnboarding = true
+                    } label: {
+                        Label("Add VPN4TV subscription", systemImage: "qrcode")
+                    }
+                #else
+                    FormNavigationLink {
+                        VPN4TVOnboardingView()
+                            .environmentObject(environments)
+                    } label: {
+                        Label("Add VPN4TV subscription", systemImage: "qrcode")
+                    }
+                #endif
                 #if os(tvOS)
                     FormNavigationLink {
                         ImportProfileView(onComplete: {

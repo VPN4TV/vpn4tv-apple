@@ -131,7 +131,10 @@ public struct DashboardView: View {
         } else if environments.extensionProfileLoading {
             ProgressView()
         } else if let profile = environments.extensionProfile {
-            activeDashboardView
+            // VPN4TV: Android-style single-screen Home in place of the upstream
+            // multi-card dashboard. Other tabs (Groups/Connections/Settings/Logs)
+            // stay reachable via the tab bar / sidebar.
+            VPN4TVHomeView()
                 .environmentObject(profile)
                 .onChangeCompat(of: profile.status) { status in
                     #if os(macOS)
