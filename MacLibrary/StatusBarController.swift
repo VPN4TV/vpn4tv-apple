@@ -534,9 +534,11 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         if speedMode == .disabled || status == nil || !status!.trafficAvailable {
             title = ""
         } else if speedMode == .enabled {
-            title = "\(VTFormatBytes(status!.uplink))/s\n\(VTFormatBytes(status!.downlink))/s"
+            // VPN4TV: show cumulative session traffic, not speed — users read a
+            // low/zero idle speed as a bug and flood support.
+            title = "↑ \(VTFormatBytes(status!.uplinkTotal))\n↓ \(VTFormatBytes(status!.downlinkTotal))"
         } else {
-            title = "\(VTFormatBytes(status!.uplink + status!.downlink))/s"
+            title = VTFormatBytes(status!.uplinkTotal + status!.downlinkTotal)
         }
 
         let shouldUseIconOnly = title.isEmpty
