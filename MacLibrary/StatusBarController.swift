@@ -534,9 +534,9 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         if speedMode == .disabled || status == nil || !status!.trafficAvailable {
             title = ""
         } else if speedMode == .enabled {
-            title = "\(LibboxFormatBytes(status!.uplink))/s\n\(LibboxFormatBytes(status!.downlink))/s"
+            title = "\(VTFormatBytes(status!.uplink))/s\n\(VTFormatBytes(status!.downlink))/s"
         } else {
-            title = "\(LibboxFormatBytes(status!.uplink + status!.downlink))/s"
+            title = "\(VTFormatBytes(status!.uplink + status!.downlink))/s"
         }
 
         let shouldUseIconOnly = title.isEmpty
