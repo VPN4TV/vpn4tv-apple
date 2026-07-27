@@ -8,13 +8,9 @@ public enum Variant {
         public static let useSystemExtension = false
     #endif
 
-    #if os(iOS)
-        public static let applicationName = "SFI"
-    #elseif os(macOS)
-        public static let applicationName = "SFM"
-    #elseif os(tvOS)
-        public static let applicationName = "SFT"
-    #endif
+    // VPN4TV: branding for the app + the VPN configuration name shown in
+    // System Settings (was the per-target SFI/SFM/SFT).
+    public static let applicationName = "VPN4TV"
 
     public static let isBeta = VTVersion().contains("-")
 

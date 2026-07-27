@@ -46,15 +46,32 @@ public enum ApplicationLocale {
     }
 
     public static func apply(_ identifier: String? = nil) throws {
-        let identifier = identifier?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        var localeError: NSError?
-        LibboxSetLocale(
-            identifier.flatMap { $0.isEmpty ? nil : $0 } ?? preferredIdentifier,
-            &localeError
-        )
-        if let localeError {
-            throw localeError
+        let requested = (identifier?.trimmingCharacters(in: .whitespacesAndNewlines))
+            .flatMap { $0.isEmpty ? nil : $0 } ?? preferredIdentifier
+        // VPN4TV: libbox (sing-box) rejects any locale it doesn't ship with a
+        // hard error — e.g. a system locale of es-AR aborted tunnel start with
+        // "unsupported locale: es-AR". Fall back full-id -> base language ->
+        // English so an unsupported system locale never blocks the VPN.
+        var candidates = [requested]
+        if let base = requested.replacingOccurrences(of: "_", with: "-")
+            .split(separator: "-").first.map(String.init), base != requested
+        {
+            candidates.append(base)
+        }
+        if !candidates.contains("en") {
+            candidates.append("en")
+        }
+        var lastError: NSError?
+        for candidate in candidates {
+            var localeError: NSError?
+            LibboxSetLocale(candidate, &localeError)
+            if localeError == nil {
+                return
+            }
+            lastError = localeError
+        }
+        if let lastError {
+            throw lastError
         }
     }
 
