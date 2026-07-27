@@ -273,9 +273,7 @@ public struct SettingView: View {
                 #endif
                 Tabs.onDemandRules.navigationLink
                 Tabs.profileOverride.navigationLink
-                #if !os(tvOS)
-                    remoteControlLink
-                #endif
+                // VPN4TV: remote control was removed from this fork — no entry.
                 #if JAILBREAK
                     FormNavigationLink {
                         JailbreakView()
@@ -299,25 +297,4 @@ public struct SettingView: View {
         #endif
     }
 
-    #if !os(tvOS)
-        private var remoteControlLink: some View {
-            #if os(iOS)
-                NavigationLink(isActive: $showRemoteControl) {
-                    Tabs.remoteControl.contentView
-                } label: {
-                    Tabs.remoteControl.label
-                }
-                .onReceive(NotificationCenter.default.publisher(for: .navigateToSettingsPage)) { notification in
-                    guard let page = notification.object as? SettingsPage, page == .remoteControl else { return }
-                    Task {
-                        // Wait for the tab switch to install this view before pushing.
-                        try? await Task.sleep(nanoseconds: NSEC_PER_MSEC * 300)
-                        showRemoteControl = true
-                    }
-                }
-            #else
-                Tabs.remoteControl.navigationLink
-            #endif
-        }
-    #endif
 }
