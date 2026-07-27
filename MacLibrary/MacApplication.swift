@@ -156,7 +156,9 @@ public struct MacApplication: Scene {
 
     private func hide(closeApp: Bool) {
         Task {
-            if await SharedPreferences.menuBarExtraInBackground.get() {
+            // With the tray shown, quitting/closing hides to the tray; without
+            // it, behave like a normal app.
+            if await SharedPreferences.showMenuBarExtra.get() {
                 hide0(closeApp: closeApp)
             } else {
                 if closeApp {

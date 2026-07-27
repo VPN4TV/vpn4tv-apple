@@ -42,17 +42,10 @@ open class ApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNotificat
         let launchedAsLogInItem =
             event?.eventID == kAEOpenApplication &&
             event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        let shouldShowWindow = Variant.screenshotMode ||
-            Variant.inDebug ||
-            !launchedAsLogInItem ||
-            !SharedPreferences.showMenuBarExtra.getBlocking() ||
-            !SharedPreferences.menuBarExtraInBackground.getBlocking()
-        if shouldShowWindow {
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-        } else {
-            NSApp.windows.first?.close()
-        }
+        // VPN4TV: always show the window on launch (the old background-only mode
+        // is gone along with its toggle; the tray only affects window CLOSE).
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
         Task {
             do {
                 try await ProfileUpdateTask.configure()

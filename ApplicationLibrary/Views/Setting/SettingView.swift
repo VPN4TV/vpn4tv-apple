@@ -211,11 +211,17 @@ public struct SettingView: View {
                 Text(verbatim: "VPN4TV \(Bundle.main.version)")
                     .foregroundStyle(.secondary)
             }
-            HStack {
-                Label("Core", systemImage: "shippingbox")
-                Spacer()
-                Text(verbatim: VTVersion())
-                    .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+            // Tapping the core row opens the Core service screen (data size,
+            // working directory, beta flags) — no separate top-level menu entry.
+            FormNavigationLink {
+                CoreView()
+            } label: {
+                HStack {
+                    Label("Core", systemImage: "shippingbox")
+                    Spacer()
+                    Text(verbatim: VTVersion())
+                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                }
             }
             Button {
                 #if os(macOS)
@@ -259,7 +265,7 @@ public struct SettingView: View {
         FormView {
             Section {
                 Tabs.app.navigationLink
-                Tabs.core.navigationLink
+                // VPN4TV: the Core screen moved under About -> tapping the Core row.
                 #if !os(tvOS)
                     Tabs.packetTunnel.navigationLink
                 #endif

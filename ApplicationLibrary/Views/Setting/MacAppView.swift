@@ -30,7 +30,6 @@ public struct AppView: View {
         @State private var startAtLogin = false
         @Environment(\.showMenuBarExtra) private var showMenuBarExtra
         @Environment(\.menuBarExtraSpeedMode) private var menuBarExtraSpeedMode
-        @State private var menuBarExtraInBackground = false
         @State private var systemExtensionInstalled = false
         @State private var helperStatusLoaded = false
         @State private var rootHelperRegistrationStatus: SMAppService.Status = .notRegistered
@@ -64,7 +63,7 @@ public struct AppView: View {
                     }
 
                     #if os(macOS)
-                        FormToggle("Start At Login", "Launch the application when the system is logged in. If enabled at the same time as `Show in Menu Bar` and `Keep Menu Bar in Background`, the application interface will not be opened automatically.", $startAtLogin) { newValue in
+                        FormToggle("Start At Login", "Launch the application when you log in to the system.", $startAtLogin) { newValue in
                             updateLoginItems(newValue)
                         }
 
@@ -72,14 +71,15 @@ public struct AppView: View {
                             .onChangeCompat(of: showMenuBarExtra.wrappedValue) { newValue in
                                 Task {
                                     await SharedPreferences.showMenuBarExtra.set(newValue)
-                                    if !newValue {
-                                        menuBarExtraInBackground = false
-                                    }
                                 }
                             }
 
                         if showMenuBarExtra.wrappedValue {
-                            Picker("Real-time Speed", selection: menuBarExtraSpeedMode) {
+                            // VPN4TV: the tray shows session traffic totals now
+                            // (not speed), and closing the window always keeps the
+                            // app in the tray — the old "Keep Menu Bar in
+                            // Background" toggle is obsolete.
+                            Picker("Menu Bar Traffic", selection: menuBarExtraSpeedMode) {
                                 ForEach(MenuBarExtraSpeedMode.allCases, id: \.rawValue) { mode in
                                     Text(mode.name).tag(mode.rawValue)
                                 }
@@ -89,13 +89,6 @@ public struct AppView: View {
                                     await SharedPreferences.menuBarExtraSpeedMode.set(newValue)
                                 }
                             }
-
-                            Toggle("Keep Menu Bar in Background", isOn: $menuBarExtraInBackground)
-                                .onChangeCompat(of: menuBarExtraInBackground) { newValue in
-                                    Task {
-                                        await SharedPreferences.menuBarExtraInBackground.set(newValue)
-                                    }
-                                }
                         }
 
                     #endif
@@ -318,7 +311,6 @@ public struct AppView: View {
         selectedLanguage = Self.currentLanguage()
         #if os(macOS)
             startAtLogin = SMAppService.mainApp.status == .enabled
-            menuBarExtraInBackground = await SharedPreferences.menuBarExtraInBackground.get()
             if Variant.useSystemExtension {
                 systemExtensionInstalled = await SystemExtension.isInstalled()
                 let trackString = await SharedPreferences.updateTrack.get()

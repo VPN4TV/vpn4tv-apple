@@ -11,9 +11,9 @@ import Foundation
             case .disabled:
                 return NSLocalizedString("Disabled", comment: "")
             case .enabled:
-                return NSLocalizedString("Enabled", comment: "")
+                return NSLocalizedString("Separate (↑/↓)", comment: "")
             case .unified:
-                return NSLocalizedString("Unified", comment: "")
+                return NSLocalizedString("Combined", comment: "")
             }
         }
     }
