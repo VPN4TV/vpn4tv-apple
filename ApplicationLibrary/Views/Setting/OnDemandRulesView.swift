@@ -13,17 +13,17 @@ private enum OnDemandMode: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .disabled: String(localized: "Disabled")
-        case .alwaysOn: String(localized: "Always On")
-        case .enabled: String(localized: "Enabled")
+        case .disabled: String(localized: "Manual only")
+        case .alwaysOn: String(localized: "Always connected")
+        case .enabled: String(localized: "By rules")
         }
     }
 
     var description: String {
         switch self {
-        case .disabled: String(localized: "VPN will not connect automatically.")
-        case .alwaysOn: String(localized: "Automatically connect VPN on any network.")
-        case .enabled: String(localized: "Automatically connect or disconnect VPN based on rules.")
+        case .disabled: String(localized: "The VPN connects only when you press Connect. The system never starts it by itself.")
+        case .alwaysOn: String(localized: "The system keeps the VPN connected on every network — including after a reboot or closing the app — and reconnects automatically if the connection drops.")
+        case .enabled: String(localized: "The system connects or disconnects the VPN according to the rules below (Wi-Fi network, connection type, and so on). Rules are checked top to bottom — the first match wins.")
         }
     }
 }

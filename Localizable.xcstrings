@@ -14129,6 +14129,180 @@
           }
         }
       }
+    },
+    "Manual only": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только вручную"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅手动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅手動"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط دستی"
+          }
+        }
+      }
+    },
+    "Always connected": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всегда подключён"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始终连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始終連線"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همیشه متصل"
+          }
+        }
+      }
+    },
+    "By rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По правилам"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依規則"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طبق قوانین"
+          }
+        }
+      }
+    },
+    "The VPN connects only when you press Connect. The system never starts it by itself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN подключается только по кнопке «Подключить». Система никогда не запускает его сама."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在你按下“连接”时 VPN 才会连接。系统不会自行启动它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅在你按下「連線」時 VPN 才會連線。系統不會自行啟動它。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN فقط وقتی متصل می‌شود که دکمه اتصال را بزنید. سیستم هرگز خودش آن را راه‌اندازی نمی‌کند."
+          }
+        }
+      }
+    },
+    "The system keeps the VPN connected on every network — including after a reboot or closing the app — and reconnects automatically if the connection drops.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Система сама держит VPN подключённым в любой сети — в том числе после перезагрузки или закрытия приложения — и автоматически переподключает при обрыве."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统在任何网络上都保持 VPN 连接——包括重启或关闭应用之后——断线时自动重连。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統在任何網路上都保持 VPN 連線——包括重新開機或關閉應用程式之後——斷線時自動重連。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیستم VPN را در هر شبکه‌ای متصل نگه می‌دارد — حتی پس از راه‌اندازی مجدد یا بستن برنامه — و در صورت قطع، به‌طور خودکار دوباره متصل می‌کند."
+          }
+        }
+      }
+    },
+    "The system connects or disconnects the VPN according to the rules below (Wi-Fi network, connection type, and so on). Rules are checked top to bottom — the first match wins.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Система подключает или отключает VPN по правилам ниже (сеть Wi-Fi, тип подключения и т.д.). Правила проверяются сверху вниз — срабатывает первое совпавшее."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统按下方规则连接或断开 VPN（Wi-Fi 网络、连接类型等）。规则自上而下检查——首个匹配生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統按下方規則連線或斷開 VPN（Wi-Fi 網路、連線類型等）。規則由上而下檢查——首個符合者生效。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سیستم طبق قوانین زیر VPN را متصل یا قطع می‌کند (شبکه Wi-Fi، نوع اتصال و غیره). قوانین از بالا به پایین بررسی می‌شوند — اولین مورد منطبق اعمال می‌شود."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
