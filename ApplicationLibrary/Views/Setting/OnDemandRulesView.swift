@@ -112,7 +112,12 @@ public struct OnDemandRulesView: View {
                 }
             }
         } footer: {
-            Text(mode.description)
+            // Explain all three modes at once, not just the selected one.
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(OnDemandMode.allCases) { m in
+                    Text(.init("**\(m.name)** — \(m.description)"))
+                }
+            }
         }
     }
 
