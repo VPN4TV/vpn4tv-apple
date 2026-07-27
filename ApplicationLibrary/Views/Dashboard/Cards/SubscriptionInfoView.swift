@@ -30,18 +30,19 @@ struct SubscriptionInfoView: View {
     }
 
     var body: some View {
-        Group {
+        // NOTE: the loading .task must hang off a real container, not a `Group`
+        // that collapses to EmptyView when there is no data yet — SwiftUI drops
+        // the task in that case and the info would never load.
+        VStack(alignment: .leading, spacing: 4) {
             if let info, info.expireEpochSec != nil || info.total != nil {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !isOwn, let traffic = trafficText {
-                        Label(traffic, systemImage: "arrow.up.arrow.down")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }
-                    if let (text, expired) = expiryText {
-                        Label(text, systemImage: "calendar")
-                            .font(.footnote)
-                            .foregroundStyle(expired ? .red : .secondary)
-                    }
+                if !isOwn, let traffic = trafficText {
+                    Label(traffic, systemImage: "arrow.up.arrow.down")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if let (text, expired) = expiryText {
+                    Label(text, systemImage: "calendar")
+                        .font(.footnote)
+                        .foregroundStyle(expired ? .red : .secondary)
                 }
             }
         }
