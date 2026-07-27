@@ -45,6 +45,16 @@ struct SubscriptionInfoView: View {
                 }
             }
         }
-        .task(id: profileID) { info = await SubscriptionInfo.load(profileID: profileID) }
+        .task(id: profileID) {
+            info = await SubscriptionInfo.load(profileID: profileID)
+            // Nothing stored yet (profile added before userinfo was persisted,
+            // or imported another way) — fetch it once from the subscription.
+            if info == nil, let remoteURL, !remoteURL.isEmpty {
+                if let fetched = try? await SubscriptionInfo.fetch(remoteURL, headers: await HwidService.deviceHeaders()).userInfo {
+                    await SubscriptionInfo.persist(fetched, profileID: profileID)
+                    info = fetched
+                }
+            }
+        }
     }
 }
