@@ -65,7 +65,7 @@ public struct SettingView: View {
             case .packetTunnel:
                 return String(localized: "Packet Tunnel")
             case .onDemandRules:
-                return String(localized: "On Demand Rules")
+                return String(localized: "Automatic Start")
             case .profileOverride:
                 return String(localized: "Profile Override")
             case .remoteControl:
@@ -168,7 +168,6 @@ public struct SettingView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var hwid = ""
     @State private var fakeDnsOn = true
-    @State private var autoConnectOn = false
 
     // VPN4TV: connection toggles ported from Android Settings — FakeDNS (DNS-block
     // bypass, default on) and a single "connect automatically" that drives the
@@ -181,22 +180,8 @@ public struct SettingView: View {
             .onChangeCompat(of: fakeDnsOn) { value in
                 Task { await SharedPreferences.fakeDnsEnabled.set(value) }
             }
-            // Simple switch over the same prefs the On-Demand Rules screen uses:
-            // reflects EITHER mode as on; ON = Always On (default rules); OFF
-            // clears both alwaysOn and onDemandEnabled so it can't desync with
-            // that screen (which sets alwaysOn XOR onDemandEnabled).
-            Toggle(isOn: $autoConnectOn) {
-                Label("Connect automatically", systemImage: "bolt.horizontal.circle")
-            }
-            .onChangeCompat(of: autoConnectOn) { value in
-                Task {
-                    await SharedPreferences.alwaysOn.set(value)
-                    if !value {
-                        await SharedPreferences.onDemandEnabled.set(false)
-                    }
-                    try? await environments.extensionProfile?.updateOnDemand(enabled: value, useDefaultRules: true)
-                }
-            }
+            // Auto-connect lives in the Automatic Start screen (on-demand modes);
+            // a duplicate toggle here was redundant.
             // Bring-your-own-key import lives in Settings, matching Android.
             #if os(tvOS)
                 FormNavigationLink {
@@ -295,9 +280,6 @@ public struct SettingView: View {
         .task {
             hwid = await HwidService.get()
             fakeDnsOn = await SharedPreferences.fakeDnsEnabled.get()
-            let alwaysOn = await SharedPreferences.alwaysOn.get()
-            let onDemand = await SharedPreferences.onDemandEnabled.get()
-            autoConnectOn = alwaysOn || onDemand
         }
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in
