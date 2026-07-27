@@ -22,12 +22,21 @@ public enum AppConfiguration {
         return String(appGroupID[..<dotIndex])
     }
 
+    // VPN4TV: the packet-tunnel appex bundle ids are capitalized + platform-
+    // specific in the project (and registered as such: .Extension / .TVExtension
+    // / .macOSExtension). These MUST match the embedded appex, or
+    // NETunnelProviderManager fails to start with "the VPN app that uses the VPN
+    // configuration is not installed".
     public static var extensionBundleID: String {
-        "\(packageName).extension"
+        #if os(tvOS)
+            "\(packageName).TVExtension"
+        #else
+            "\(packageName).Extension"
+        #endif
     }
 
     public static var systemExtensionBundleID: String {
-        "\(packageName).system"
+        "\(packageName).macOSExtension"
     }
 
     #if os(macOS)

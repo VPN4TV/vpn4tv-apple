@@ -334,7 +334,27 @@ public class ExtensionProfile: ObservableObject {
         if managers.isEmpty {
             return nil
         }
-        let profile = ExtensionProfile(managers[0])
+        // VPN4TV self-heal: an earlier build saved the wrong
+        // providerBundleIdentifier (lowercase ".extension"). Such a manager
+        // starts with "the VPN app that uses the VPN configuration is not
+        // installed". Drop any manager whose provider doesn't match the current
+        // appex so the app reinstalls a valid one.
+        let expected = Variant.useSystemExtension
+            ? AppConfiguration.systemExtensionBundleID
+            : AppConfiguration.extensionBundleID
+        var valid: [NETunnelProviderManager] = []
+        for manager in managers {
+            let providerID = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier
+            if providerID == expected {
+                valid.append(manager)
+            } else {
+                try? await manager.removeFromPreferences()
+            }
+        }
+        if valid.isEmpty {
+            return nil
+        }
+        let profile = ExtensionProfile(valid[0])
         if profile.status == .disconnected {
             schedulePromoteOOMDraft()
         }
