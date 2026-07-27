@@ -181,12 +181,19 @@ public struct SettingView: View {
             .onChangeCompat(of: fakeDnsOn) { value in
                 Task { await SharedPreferences.fakeDnsEnabled.set(value) }
             }
+            // Simple switch over the same prefs the On-Demand Rules screen uses:
+            // reflects EITHER mode as on; ON = Always On (default rules); OFF
+            // clears both alwaysOn and onDemandEnabled so it can't desync with
+            // that screen (which sets alwaysOn XOR onDemandEnabled).
             Toggle(isOn: $autoConnectOn) {
                 Label("Connect automatically", systemImage: "bolt.horizontal.circle")
             }
             .onChangeCompat(of: autoConnectOn) { value in
                 Task {
-                    await SharedPreferences.onDemandEnabled.set(value)
+                    await SharedPreferences.alwaysOn.set(value)
+                    if !value {
+                        await SharedPreferences.onDemandEnabled.set(false)
+                    }
                     try? await environments.extensionProfile?.updateOnDemand(enabled: value, useDefaultRules: true)
                 }
             }
@@ -288,7 +295,9 @@ public struct SettingView: View {
         .task {
             hwid = await HwidService.get()
             fakeDnsOn = await SharedPreferences.fakeDnsEnabled.get()
-            autoConnectOn = await SharedPreferences.onDemandEnabled.get()
+            let alwaysOn = await SharedPreferences.alwaysOn.get()
+            let onDemand = await SharedPreferences.onDemandEnabled.get()
+            autoConnectOn = alwaysOn || onDemand
         }
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in
