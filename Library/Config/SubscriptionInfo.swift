@@ -35,16 +35,29 @@ public enum SubscriptionInfo {
         var req = URLRequest(url: url)
         req.timeoutInterval = 30
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        let (data, response) = try await URLSession.shared.data(for: req)
-        let content = String(data: data, encoding: .utf8) ?? ""
-        let http = response as? HTTPURLResponse
-        func header(_ name: String) -> String? { http?.value(forHTTPHeaderField: name) }
-        return SubscriptionFetchResult(
-            content: content,
-            title: decodeTitle(header("profile-title")),
-            updateIntervalHours: header("profile-update-interval").flatMap { Int($0) },
-            userInfo: parseUserInfo(header("subscription-userinfo"))
-        )
+        do {
+            let (data, response) = try await URLSession.shared.data(for: req)
+            let content = String(data: data, encoding: .utf8) ?? ""
+            let http = response as? HTTPURLResponse
+            func header(_ name: String) -> String? { http?.value(forHTTPHeaderField: name) }
+            return SubscriptionFetchResult(
+                content: content,
+                title: decodeTitle(header("profile-title")),
+                updateIntervalHours: header("profile-update-interval").flatMap { Int($0) },
+                userInfo: parseUserInfo(header("subscription-userinfo"))
+            )
+        } catch {
+            // VPN4TV: DNS/URLSession blocked → fall back to the infra anchor
+            // (SNI-pinned bell IP + api→bell mirror). Body only; the userinfo
+            // headers are lost on this path, but recovering the config matters most.
+            guard let data = await InfraAnchor.get(urlString, headers: headers, timeout: 30) else {
+                throw error
+            }
+            return SubscriptionFetchResult(
+                content: String(data: data, encoding: .utf8) ?? "",
+                title: nil, updateIntervalHours: nil, userInfo: nil
+            )
+        }
     }
 
     /// "upload=N; download=N; total=N; expire=epoch_sec" -> fields.

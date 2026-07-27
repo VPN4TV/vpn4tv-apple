@@ -130,6 +130,7 @@ public struct VPN4TVHomeView: View {
 
     @ViewBuilder private var serverSelector: some View {
         if let group = serverGroup, !group.items.isEmpty {
+            let selectedItem = group.items.first { $0.tag == group.selected }
             HStack {
                 Text("Server")
                     .foregroundStyle(.secondary)
@@ -139,15 +140,21 @@ public struct VPN4TVHomeView: View {
                         Button {
                             groupModel.selectOutbound(groupTag: group.tag, outboundTag: item.tag)
                         } label: {
+                            let delay = item.urlTestDelay > 0 ? " · \(item.delayString)" : ""
                             if item.tag == group.selected {
-                                Label(item.tag, systemImage: "checkmark")
+                                Label(item.tag + delay, systemImage: "checkmark")
                             } else {
-                                Text(item.tag)
+                                Text(item.tag + delay)
                             }
                         }
                     }
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        if let selectedItem, selectedItem.urlTestDelay > 0 {
+                            Circle().fill(selectedItem.delayColor).frame(width: 8, height: 8)
+                            Text(selectedItem.delayString)
+                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                        }
                         Text(group.selected)
                             .lineLimit(1)
                         Image(systemName: "chevron.up.chevron.down")

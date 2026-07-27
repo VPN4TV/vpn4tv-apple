@@ -239,6 +239,18 @@ public class ExtensionProfile: ObservableObject {
             ])
         }
 
+        // VPN4TV: if the persisted subscription is expired (or the config file is
+        // empty), refresh via the converter before starting — avoids repeatedly
+        // connecting to a dead/absent config. Best-effort: keep the old config on
+        // failure so an offline start still uses what we have.
+        if profile.type == .remote, let id = profile.id {
+            let emptyConfig = ((try? await profile.readAsync())?.isEmpty ?? true)
+            let expired = await SubscriptionInfo.load(profileID: id)?.isExpired ?? false
+            if emptyConfig || expired {
+                try? await SubscriptionUpdater.update(profile)
+            }
+        }
+
         var configContent = try await profile.readAsync()
         // VPN4TV: DNS-resilience transforms, applied app-side (network exists
         // before the tunnel). Probe the reachable DoH/UDP resolver, rewrite
