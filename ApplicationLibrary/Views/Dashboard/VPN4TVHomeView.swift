@@ -1,3 +1,4 @@
+import Combine
 import Libbox
 import Library
 import NetworkExtension
@@ -20,6 +21,7 @@ public struct VPN4TVHomeView: View {
     @State private var showOnboarding = false
     @State private var didAutoOnboard = false
     @State private var isUpdating = false
+    @State private var status: LibboxStatusMessage?
     @State private var alert: AlertState?
 
     public init() {}
@@ -57,6 +59,7 @@ public struct VPN4TVHomeView: View {
         .onReceive(environments.commandClient.$groups) { groups in
             groupModel.setGroups(groups)
         }
+        .onReceive(environments.commandClient.statusPublisher) { status = $0 }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
         .sheet(isPresented: $showOnboarding, onDismiss: { Task { await reload() } }) {
@@ -175,7 +178,22 @@ public struct VPN4TVHomeView: View {
             if profile.status.isConnectedStrict {
                 serverSelector
                     .frame(maxWidth: 360)
+                trafficTotals
             }
+        }
+    }
+
+    // Session traffic totals only — no per-second speed (that reads as noise to
+    // users, per product decision).
+    @ViewBuilder private var trafficTotals: some View {
+        if let status {
+            HStack(spacing: 20) {
+                Label(VTFormatBytes(status.uplinkTotal), systemImage: "arrow.up")
+                Label(VTFormatBytes(status.downlinkTotal), systemImage: "arrow.down")
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
         }
     }
 
