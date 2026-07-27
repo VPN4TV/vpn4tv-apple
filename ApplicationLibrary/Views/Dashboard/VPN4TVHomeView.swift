@@ -4,19 +4,22 @@ import NetworkExtension
 import SwiftUI
 
 // VPN4TV: Android-style single-screen Home (clone of vpn4tv-native HomeScreen).
-// Title + subscription card + big connect button + a pinned "Add VPN4TV
-// subscription" button, with auto-onboarding on first launch (no profiles).
-// Shown as the Dashboard tab content; the other tabs stay reachable.
+// Title + subscription card + server selector + big connect button + a pinned
+// "Add VPN4TV subscription" button, with a manual subscription-update action and
+// auto-onboarding on first launch (no profiles). Shown as the Dashboard tab
+// content; the other tabs stay reachable.
 @MainActor
 public struct VPN4TVHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var environments: ExtensionEnvironments
     @EnvironmentObject private var profile: ExtensionProfile
+    @StateObject private var groupModel = GroupListViewModel()
 
     @State private var profiles: [Profile] = []
     @State private var selectedProfileID: Int64 = -1
     @State private var showOnboarding = false
     @State private var didAutoOnboard = false
+    @State private var isUpdating = false
     @State private var alert: AlertState?
 
     public init() {}
@@ -25,12 +28,19 @@ public struct VPN4TVHomeView: View {
         profiles.first { $0.id == selectedProfileID } ?? profiles.first
     }
 
+    // The user-facing outbound group to switch servers with (the "select"
+    // selector, else the first selectable group).
+    private var serverGroup: OutboundGroup? {
+        groupModel.groups.first { $0.type == "selector" && $0.selectable }
+            ?? groupModel.groups.first { $0.selectable }
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             header
-            Spacer(minLength: 24)
+            Spacer(minLength: 16)
             connectSection
-            Spacer(minLength: 24)
+            Spacer(minLength: 16)
             addButton
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,10 +48,14 @@ public struct VPN4TVHomeView: View {
         .alert($alert)
         .onAppear {
             environments.connect()
+            groupModel.connect()
             Task { await reload() }
         }
         .onChangeCompat(of: scenePhase) { phase in
             if phase == .active { environments.connect() }
+        }
+        .onReceive(environments.commandClient.$groups) { groups in
+            groupModel.setGroups(groups)
         }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
@@ -61,13 +75,28 @@ public struct VPN4TVHomeView: View {
         }
     }
 
-    // MARK: - header (title + subscription + optional profile picker)
+    // MARK: - header (title + update + subscription + profile picker)
 
     private var header: some View {
         VStack(spacing: 12) {
-            Text("VPN4TV")
-                .font(.largeTitle.bold())
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                Text("VPN4TV")
+                    .font(.largeTitle.bold())
+                Spacer()
+                if selectedProfile?.remoteURL?.isEmpty == false {
+                    Button {
+                        Task { await updateSubscription() }
+                    } label: {
+                        if isUpdating {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .disabled(isUpdating)
+                    .help("Update subscription")
+                }
+            }
 
             if let sel = selectedProfile, let id = sel.id {
                 SubscriptionInfoView(profileID: id, remoteURL: sel.remoteURL)
@@ -85,6 +114,38 @@ public struct VPN4TVHomeView: View {
                     Task {
                         await SharedPreferences.selectedProfileID.set(id)
                         environments.selectedProfileUpdate.send()
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - server selector
+
+    @ViewBuilder private var serverSelector: some View {
+        if let group = serverGroup, !group.items.isEmpty {
+            HStack {
+                Text("Server")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Menu {
+                    ForEach(group.items, id: \.tag) { item in
+                        Button {
+                            groupModel.selectOutbound(groupTag: group.tag, outboundTag: item.tag)
+                        } label: {
+                            if item.tag == group.selected {
+                                Label(item.tag, systemImage: "checkmark")
+                            } else {
+                                Text(item.tag)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(group.selected)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption)
                     }
                 }
             }
@@ -110,6 +171,11 @@ public struct VPN4TVHomeView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(environments.emptyProfiles || !profile.status.isEnabled)
+
+            if profile.status.isConnectedStrict {
+                serverSelector
+                    .frame(maxWidth: 360)
+            }
         }
     }
 
@@ -158,7 +224,26 @@ public struct VPN4TVHomeView: View {
         .controlSize(.large)
     }
 
-    // MARK: - data
+    // MARK: - actions
+
+    private func updateSubscription() async {
+        guard let sel = selectedProfile, !isUpdating else { return }
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            try await SubscriptionUpdater.update(sel)
+            // Reload the running tunnel so the new config takes effect live.
+            if profile.status.isConnectedStrict {
+                try? await BlockingIO.run {
+                    try CommandTarget.standaloneClient().serviceReload()
+                }
+            }
+            environments.profileUpdate.send()
+            await reload()
+        } catch {
+            alert = AlertState(action: "update subscription", error: error)
+        }
+    }
 
     private func reload() async {
         let list = (try? await ProfileManager.list()) ?? []
@@ -166,7 +251,6 @@ public struct VPN4TVHomeView: View {
         await MainActor.run {
             profiles = list
             selectedProfileID = list.contains(where: { $0.id == selected }) ? selected : (list.first?.id ?? -1)
-            // Auto-onboard once on first launch when there are no subscriptions.
             if list.isEmpty, !didAutoOnboard {
                 didAutoOnboard = true
                 showOnboarding = true
