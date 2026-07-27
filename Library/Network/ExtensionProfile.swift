@@ -252,7 +252,7 @@ public class ExtensionProfile: ObservableObject {
 
         // VPN4TV: pass bridge sidecar configs (xray/outline/wireproxy) written
         // next to the profile config to the NE, which starts the embedded bridges.
-        let baseDir = profile.type == .icloud ? FilePath.iCloudDirectory : FilePath.sharedDirectory
+        let baseDir: URL = profile.type == .icloud ? FilePath.iCloudDirectory : FilePath.sharedDirectory
         let configFile = baseDir.appendingPathComponent(profile.path).path
         let sidecars = ConfigGenerator.readSidecars(configPath: configFile)
         if let x = sidecars.xray { options[BridgeOrchestrator.optionXray] = NSString(string: x) }

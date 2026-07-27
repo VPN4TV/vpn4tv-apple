@@ -104,7 +104,9 @@ struct ReportFileContentView: View {
                 try? FileManager.default.removeItem(at: strippedURL.appendingPathComponent(ReportArchive.nativeLogFileName))
             }
             var error: NSError?
-            LibboxCreateZipArchive(strippedURL.path, tempURL.path, encrypt, &error)
+            // VPN4TV libbox doesn't support age encryption; always a plain zip.
+            _ = encrypt
+            LibboxCreateZipArchive(strippedURL.path, tempURL.path, &error)
             try? FileManager.default.removeItem(at: strippedURL)
             if let error {
                 throw error
@@ -148,11 +150,6 @@ struct ReportFileContentView: View {
                                 Text("Configuration files may contain private content and should not be made public.")
                             }
                         }
-                    }
-                    Section {
-                        Toggle("Encrypt with age for Project S", isOn: $useAgeEncryption)
-                    } footer: {
-                        Text("[age](https://github.com/filosottile/age) is a modern and secure asymmetric encryption tool. When enabled, the zip file is encrypted with this project's public key so it can be posted publicly, e.g. in GitHub issues.")
                     }
                     Section {
                         FormButton {

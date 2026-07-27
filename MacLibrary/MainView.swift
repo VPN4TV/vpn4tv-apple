@@ -21,10 +21,6 @@ public struct MainView: View {
         AnyView(ProfileEditorWrapperView(text: text, isEditable: isEditable))
     }
 
-    private let ghosttyConfigEditor: (Binding<String>) -> AnyView = { text in
-        AnyView(GhosttyConfigEditorWrapperView(text: text))
-    }
-
     private let screenshotDefaultPixelHeight: CGFloat = 1000
 
     public init() {
@@ -98,19 +94,8 @@ public struct MainView: View {
         .alert($viewModel.alert)
         .globalChecks()
         .toolbar {
-            if environments.remoteServer != nil || !remoteServers.isEmpty {
-                ToolbarItem(placement: .navigation) {
-                    remoteControlPicker
-                }
-            }
-            if environments.remoteServer != nil {
-                ToolbarItem(placement: .navigation) {
-                    disconnectButton
-                }
-            } else {
-                ToolbarItem(placement: .navigation) {
-                    StartStopButton()
-                }
+            ToolbarItem(placement: .navigation) {
+                StartStopButton()
             }
             if viewModel.selection == .dashboard {
                 ToolbarItem(placement: .automatic) {
@@ -162,7 +147,6 @@ public struct MainView: View {
         .environment(\.importProfile, $viewModel.importProfile)
         .environment(\.importRemoteProfile, $viewModel.importRemoteProfile)
         .environment(\.profileEditor, profileEditor)
-        .environment(\.ghosttyConfigEditor, ghosttyConfigEditor)
         .handlesExternalEvents(preferring: [], allowing: ["*"])
         .onOpenURL(perform: viewModel.openURL)
         .sheet(isPresented: $showCardManagement, onDismiss: {
@@ -176,26 +160,6 @@ public struct MainView: View {
                 await reloadRemoteServers()
             }
         }
-    }
-
-    private var remoteControlPicker: some View {
-        Menu {
-            RemoteControlMenuItems(servers: remoteServers)
-        } label: {
-            Text(environments.remoteServer?.displayName ?? String(localized: "Local Device"))
-        }
-    }
-
-    private var disconnectButton: some View {
-        Button {
-            environments.exitRemoteControl()
-        } label: {
-            HStack(spacing: 8) {
-                RemoteUptimeText(commandClient: environments.commandClient)
-                Label("Disconnect", systemImage: "antenna.radiowaves.left.and.right.slash")
-            }
-        }
-        .labelStyle(.iconOnly)
     }
 
     private func reloadRemoteServers() async {

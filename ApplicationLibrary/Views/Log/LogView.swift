@@ -306,7 +306,6 @@ private struct LogViewContent: View {
                 } label: {
                     Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
                 }
-                RemoteControlMenuItems(servers: remoteServers)
             } label: {
                 Label("Others", systemImage: "line.3.horizontal.circle")
             }

@@ -9,7 +9,6 @@ public struct MacApplication: Scene {
     @State private var showMenuBarExtra = false
     @State private var menuBarExtraSpeedMode = MenuBarExtraSpeedMode.enabled.rawValue
     @StateObject private var environments = ExtensionEnvironments()
-    @StateObject private var peerStore = TailscaleSSHPeerStore()
     @StateObject private var updateManager = UpdateManager()
     @State private var statusBarController: StatusBarController?
     @State private var showUpdateCheckPrompt = false
@@ -30,7 +29,6 @@ public struct MacApplication: Scene {
                 .environment(\.showMenuBarExtra, $showMenuBarExtra)
                 .environment(\.menuBarExtraSpeedMode, $menuBarExtraSpeedMode)
                 .environmentObject(environments)
-                .environmentObject(peerStore)
                 .environmentObject(updateManager)
                 .alert(
                     "Check Update",
@@ -101,15 +99,6 @@ public struct MacApplication: Scene {
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 700, height: 500)
-
-        WindowGroup(for: TailscaleSSHPresentedSession.self) { $session in
-            TailscaleSSHTerminalWindow(session: session)
-                .environmentObject(peerStore)
-        }
-        .defaultSize(width: 880, height: 560)
-        .commands {
-            TerminalCommands()
-        }
     }
 
     private func initialize() async {

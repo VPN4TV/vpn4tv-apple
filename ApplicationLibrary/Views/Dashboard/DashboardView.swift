@@ -88,7 +88,6 @@ public struct DashboardView: View {
                 } label: {
                     Label("Dashboard Items", systemImage: "square.grid.2x2")
                 }
-                RemoteControlMenuItems(servers: remoteServers)
             } label: {
                 Label("Others", systemImage: "line.3.horizontal.circle")
             }
