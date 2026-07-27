@@ -5871,7 +5871,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "導入"
+            "value": "匯入"
           }
         }
       }
@@ -13886,6 +13886,238 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتصال خودکار"
+          }
+        }
+      }
+    },
+    "Import from link or key": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт по ссылке или ключу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过链接或密钥导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過連結或金鑰匯入"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن با پیوند یا کلید"
+          }
+        }
+      }
+    },
+    "Import over local network": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт по локальной сети"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过本地网络导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過區域網路匯入"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن از طریق شبکه محلی"
+          }
+        }
+      }
+    },
+    "Paste a subscription link (https://…) or key (vless:// / vmess:// / trojan:// / ss://). Multiple lines allowed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте ссылку подписки (https://…) или ключ (vless:// / vmess:// / trojan:// / ss://). Можно несколько строк."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴订阅链接（https://…）或密钥（vless:// / vmess:// / trojan:// / ss://）。支持多行。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上訂閱連結（https://…）或金鑰（vless:// / vmess:// / trojan:// / ss://）。支援多行。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند اشتراک (https://…) یا کلید (vless:// / vmess:// / trojan:// / ss://) را بچسبانید. چند خط مجاز است."
+          }
+        }
+      }
+    },
+    "Paste a key or subscription link": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте ключ или ссылку подписки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴密钥或订阅链接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上金鑰或訂閱連結"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید یا پیوند اشتراک را بچسبانید"
+          }
+        }
+      }
+    },
+    "On a phone connected to the same Wi-Fi, open this address and paste your key or subscription.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На телефоне в той же сети Wi-Fi откройте этот адрес и вставьте ключ или подписку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同一 Wi-Fi 的手机上打开此地址并粘贴密钥或订阅。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在同一 Wi-Fi 的手機上開啟此位址並貼上金鑰或訂閱。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در تلفنی که به همان Wi-Fi متصل است این نشانی را باز کنید و کلید یا اشتراک را بچسبانید."
+          }
+        }
+      }
+    },
+    "Open on your phone": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте на телефоне"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在手机上打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在手機上開啟"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در تلفن خود باز کنید"
+          }
+        }
+      }
+    },
+    "Waiting for the local network…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидание локальной сети…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待本地网络…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待區域網路…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در انتظار شبکه محلی…"
+          }
+        }
+      }
+    },
+    "Import from link or key (title)": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт по ссылке или ключу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过链接或密钥导入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過連結或金鑰匯入"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن با پیوند یا کلید"
           }
         }
       }

@@ -190,6 +190,20 @@ public struct SettingView: View {
                     try? await environments.extensionProfile?.updateOnDemand(enabled: value, useDefaultRules: true)
                 }
             }
+            // Bring-your-own-key import lives in Settings, matching Android.
+            #if os(tvOS)
+                FormNavigationLink {
+                    LanImportView().environmentObject(environments)
+                } label: {
+                    Label("Import over local network", systemImage: "network")
+                }
+            #else
+                FormNavigationLink {
+                    PasteImportView().environmentObject(environments)
+                } label: {
+                    Label("Import from link or key", systemImage: "link")
+                }
+            #endif
         }
     }
 
