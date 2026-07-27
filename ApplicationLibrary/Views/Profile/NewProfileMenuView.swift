@@ -22,6 +22,7 @@ public struct NewProfileMenuView: View {
         // macOS presents the onboarding as a sheet — macOSBody has no
         // NavigationStack, so a FormNavigationLink would render inactive.
         @State private var showVPN4TVOnboarding = false
+        @State private var showPasteImport = false
     #endif
 
     public init() {}
@@ -84,6 +85,18 @@ public struct NewProfileMenuView: View {
                         }
                 }
                 .frame(minWidth: 500, minHeight: 480)
+            }
+            .sheet(isPresented: $showPasteImport) {
+                NavigationStack {
+                    PasteImportView()
+                        .environmentObject(environments)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Done") { showPasteImport = false }
+                            }
+                        }
+                }
+                .frame(minWidth: 500, minHeight: 420)
             }
             .sheet(item: $localImportRequest) { request in
                 NewProfileView(localImportRequest: request, onSuccess: { profile in
@@ -181,6 +194,27 @@ public struct NewProfileMenuView: View {
                         .environmentObject(environments)
                     } label: {
                         Label("Import from iPhone or iPad", systemImage: "iphone.and.arrow.forward")
+                    }
+                    // VPN4TV: LAN web import (open a URL on a phone, paste a key).
+                    FormNavigationLink {
+                        LanImportView().environmentObject(environments)
+                    } label: {
+                        Label("Import over local network", systemImage: "network")
+                    }
+                #endif
+
+                #if os(macOS)
+                    // VPN4TV: paste a link/key (sheet — macOSBody has no NavigationStack).
+                    FormButton {
+                        showPasteImport = true
+                    } label: {
+                        Label("Import from link or key", systemImage: "link")
+                    }
+                #elseif os(iOS)
+                    FormNavigationLink {
+                        PasteImportView().environmentObject(environments)
+                    } label: {
+                        Label("Import from link or key", systemImage: "link")
                     }
                 #endif
 
