@@ -62,7 +62,7 @@ public struct OnDemandRulesView: View {
                 }
             }
         }
-        .navigationTitle("Automatic Start")
+        .navigationTitle("Auto-Connect")
         .onDisappear {
             loadTask?.cancel()
         }

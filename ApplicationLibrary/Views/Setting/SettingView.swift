@@ -65,7 +65,7 @@ public struct SettingView: View {
             case .packetTunnel:
                 return String(localized: "Packet Tunnel")
             case .onDemandRules:
-                return String(localized: "Automatic Start")
+                return String(localized: "Auto-Connect")
             case .profileOverride:
                 return String(localized: "Profile Override")
             case .remoteControl:
