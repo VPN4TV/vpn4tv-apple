@@ -7,26 +7,13 @@ public extension Profile {
         if type != .remote {
             return
         }
-        let url = remoteURL
-        let remoteContent = try await HTTPClient.getStringAsync(url)
-        try await BlockingIO.run {
-            var error: NSError?
-            LibboxCheckConfig(remoteContent, &error)
-            if let error {
-                throw error
-            }
-        }
-        await MainActor.run {
-            lastUpdated = Date()
-        }
-        try await ProfileManager.update(self)
-        do {
-            let oldContent = try await readAsync()
-            if oldContent == remoteContent {
-                return
-            }
-        } catch {}
-        try await writeAsync(remoteContent)
+        // VPN4TV: the remote URL returns a subscription (proxy URIs / Xray-JSON /
+        // base64 / AmneziaVPN vpn://), NOT a sing-box config. Route every update
+        // path (auto ProfileUpdateTask, ProfileCard, ProfilePickerSheet,
+        // EditProfileViewModel, IntentsExtension) through the same converter
+        // onboarding uses — the old code wrote the body verbatim, which produced
+        // an invalid config for VPN4TV profiles.
+        try await SubscriptionUpdater.update(self)
         try await onProfileUpdated()
     }
 

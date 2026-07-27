@@ -56,6 +56,9 @@ public struct VPN4TVHomeView: View {
         .onChangeCompat(of: scenePhase) { phase in
             if phase == .active { environments.connect() }
         }
+        .onChangeCompat(of: profile.status) { status in
+            if status.isConnectedStrict { FakeDnsHealthCheck.runIfNeeded(profile) }
+        }
         .onReceive(environments.commandClient.$groups) { groups in
             groupModel.setGroups(groups)
         }
@@ -219,6 +222,9 @@ public struct VPN4TVHomeView: View {
             if profile.status.isConnected {
                 try await profile.stop()
             } else {
+                // User-initiated connect: re-enable FakeDNS (clear a prior
+                // session's self-heal auto-disable) so it's retried on this network.
+                await SharedPreferences.fakeDnsAutoDisabled.set(false)
                 try await profile.start()
             }
         } catch {

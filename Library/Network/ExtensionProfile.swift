@@ -248,6 +248,13 @@ public class ExtensionProfile: ObservableObject {
         let probedDns = await DnsProber.probe()
         configContent = ConfigTransforms.injectProbedDns(configContent, probedDns)
         configContent = await ConfigTransforms.injectResolvedHosts(configContent)
+        // VPN4TV: strip FakeDNS when the user disabled it or the post-connect
+        // health self-heal flagged the fakeip path as broken on this network.
+        let fakeDnsEnabled = await SharedPreferences.fakeDnsEnabled.get()
+        let fakeDnsAutoDisabled = await SharedPreferences.fakeDnsAutoDisabled.get()
+        if !fakeDnsEnabled || fakeDnsAutoDisabled {
+            configContent = ConfigTransforms.stripFakeDns(configContent)
+        }
         options["configContent"] = NSString(string: configContent)
 
         // VPN4TV: pass bridge sidecar configs (xray/outline/wireproxy) written

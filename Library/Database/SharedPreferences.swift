@@ -84,6 +84,13 @@ public enum SharedPreferences {
 
     public static let systemProxyEnabled = Preference<Bool>("system_proxy_enabled", defaultValue: true)
 
+    // VPN4TV: FakeDNS control. `fakeDnsEnabled` is the user toggle (default on —
+    // needed to bypass DNS blocking). `fakeDnsAutoDisabled` is a session flag set
+    // by the post-connect health self-heal when the fakeip path is provably
+    // broken but the proxy is alive; both cause stripFakeDns in prepareStartOptions.
+    public static let fakeDnsEnabled = Preference<Bool>("fake_dns_enabled", defaultValue: true)
+    public static let fakeDnsAutoDisabled = Preference<Bool>("fake_dns_auto_disabled", defaultValue: false)
+
     #if os(tvOS)
         public static let commandServerPort = Preference<Int32>("command_server_port", defaultValue: 0)
         public static let commandServerSecret = Preference<String>("command_server_secret", defaultValue: "")
