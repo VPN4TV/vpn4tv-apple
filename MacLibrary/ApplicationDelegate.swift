@@ -85,7 +85,10 @@ open class ApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNotificat
     }
 
     public func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
-        Variant.inDebug || !SharedPreferences.menuBarExtraInBackground.getBlocking()
+        // VPN4TV: when the menu-bar (tray) item is shown, closing the window must
+        // keep the app alive in the tray — not quit. Only terminate on last
+        // window close if there is no tray item at all.
+        !SharedPreferences.showMenuBarExtra.getBlocking()
     }
 
     public func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
