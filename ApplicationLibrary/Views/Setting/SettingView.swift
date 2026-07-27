@@ -265,13 +265,10 @@ public struct SettingView: View {
         FormView {
             Section {
                 Tabs.app.navigationLink
-                // VPN4TV: the Core screen moved under About -> tapping the Core row.
-                #if !os(tvOS)
-                    Tabs.packetTunnel.navigationLink
-                #endif
+                // VPN4TV: Core moved under About; Packet Tunnel + Profile
+                // Override moved to Advanced Settings at the bottom; remote
+                // control was removed from this fork.
                 Tabs.onDemandRules.navigationLink
-                Tabs.profileOverride.navigationLink
-                // VPN4TV: remote control was removed from this fork — no entry.
                 #if JAILBREAK
                     FormNavigationLink {
                         JailbreakView()
@@ -282,6 +279,12 @@ public struct SettingView: View {
             }
             vpn4tvConnectionSection
             vpn4tvAboutSection
+            Section("Advanced Settings") {
+                #if !os(tvOS)
+                    Tabs.packetTunnel.navigationLink
+                #endif
+                Tabs.profileOverride.navigationLink
+            }
         }
         .task {
             hwid = await HwidService.get()
