@@ -144,6 +144,7 @@ public struct VPN4TVHomeView: View {
                 Text("Server")
             }
             .pickerStyle(.menu)
+            .fixedSize()
         }
     }
 
