@@ -129,7 +129,6 @@ struct MainView: View {
                 onConnectionsTap: { showConnections = true }
             )
             Divider()
-            RemoteUptimeText(commandClient: environments.commandClient)
             Button {
                 environments.exitRemoteControl()
             } label: {

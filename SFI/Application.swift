@@ -7,7 +7,6 @@ import SwiftUI
 struct Application: App {
     @UIApplicationDelegateAdaptor private var appDelegate: ApplicationDelegate
     @StateObject private var environments = ExtensionEnvironments()
-    @StateObject private var peerStore = TailscaleSSHPeerStore()
 
     init() {
         Task { @MainActor in
@@ -19,7 +18,6 @@ struct Application: App {
         WindowGroup {
             MainView()
                 .environmentObject(environments)
-                .environmentObject(peerStore)
         }
     }
 }
