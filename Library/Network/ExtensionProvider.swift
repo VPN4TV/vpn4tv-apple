@@ -225,6 +225,25 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
     }
 
+    private func startServiceWithWatchdog(_ configContent: String, _ options: LibboxOverrideOptions) async throws {
+        let timeoutSeconds: UInt64 = 20
+        let server = commandServer
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask {
+                try await BlockingIO.run {
+                    try server!.startOrReloadService(configContent, options: options)
+                }
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: timeoutSeconds * NSEC_PER_SEC)
+                CrashUpload.upload(VTDebugGoroutineDump(), kind: "hang")
+                throw ExtensionStartupError("service start timed out after \(timeoutSeconds)s; goroutine dump uploaded")
+            }
+            defer { group.cancelAll() }
+            try await group.next()
+        }
+    }
+
     private func startService() async throws {
         guard let configContent = tunnelOptions?["configContent"] as? String else {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
@@ -247,7 +266,11 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
         let options = LibboxOverrideOptions()
         do {
-            try commandServer!.startOrReloadService(configContent, options: options)
+            // VPN4TV: watchdog — a hung libbox start would hang the NE until the
+            // OS reaps it, invisible in the field. Race the (blocking) start
+            // against a timeout; on timeout, upload a goroutine dump (kind=hang)
+            // and fail cleanly so the tunnel errors out instead of wedging.
+            try await startServiceWithWatchdog(configContent, options)
         } catch {
             throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
         }
