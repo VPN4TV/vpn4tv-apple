@@ -130,39 +130,20 @@ public struct VPN4TVHomeView: View {
 
     @ViewBuilder private var serverSelector: some View {
         if let group = serverGroup, !group.items.isEmpty {
-            let selectedItem = group.items.first { $0.tag == group.selected }
-            HStack {
-                Text("Server")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Menu {
-                    ForEach(group.items, id: \.tag) { item in
-                        Button {
-                            groupModel.selectOutbound(groupTag: group.tag, outboundTag: item.tag)
-                        } label: {
-                            let delay = item.urlTestDelay > 0 ? " · \(item.delayString)" : ""
-                            if item.tag == group.selected {
-                                Label(item.tag + delay, systemImage: "checkmark")
-                            } else {
-                                Text(item.tag + delay)
-                            }
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        if let selectedItem, selectedItem.urlTestDelay > 0 {
-                            Circle().fill(selectedItem.delayColor).frame(width: 7, height: 7)
-                            Text(selectedItem.delayString)
-                                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-                        }
-                        Text(group.selected.isEmpty ? "auto" : group.selected)
-                            .lineLimit(1)
-                            .layoutPriority(1)
-                    }
-                    .fixedSize()
+            // Native Picker(.menu) renders the selected item's own label as the
+            // collapsed value — no custom-menu-label clipping (which hid the name).
+            Picker(selection: Binding(
+                get: { group.selected },
+                set: { groupModel.selectOutbound(groupTag: group.tag, outboundTag: $0) }
+            )) {
+                ForEach(group.items, id: \.tag) { item in
+                    Text(item.urlTestDelay > 0 ? "\(item.tag) · \(item.delayString)" : item.tag)
+                        .tag(item.tag)
                 }
-                .menuIndicator(.visible)
+            } label: {
+                Text("Server")
             }
+            .pickerStyle(.menu)
         }
     }
 
