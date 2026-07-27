@@ -28,7 +28,7 @@ public struct VPN4TVOnboardingView: View {
     public var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                Text("Add VPN4TV subscription")
+                Text("Add Subscription")
                     .font(.title2).fontWeight(.bold)
                 Text("Scan the QR in Telegram, or send the code to @VPN4TV_Bot.")
                     .font(.subheadline).foregroundStyle(.secondary)

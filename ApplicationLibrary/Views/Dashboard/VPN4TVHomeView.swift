@@ -229,7 +229,7 @@ public struct VPN4TVHomeView: View {
         Button {
             showOnboarding = true
         } label: {
-            Label("Add VPN4TV subscription", systemImage: "qrcode")
+            Label("Add subscription via Telegram →", systemImage: "paperplane.fill")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
