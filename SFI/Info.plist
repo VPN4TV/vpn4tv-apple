@@ -2,14 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>BasePackageIdentifier</key>
-	<string>$(BASE_PACKAGE_IDENTIFIER)</string>
 	<key>AppGroupIdentifier</key>
 	<string>$(APP_GROUP_IDENTIFIER)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>$(BASE_PACKAGE_IDENTIFIER).update_profiles</string>
 	</array>
+	<key>BasePackageIdentifier</key>
+	<string>$(BASE_PACKAGE_IDENTIFIER)</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -47,9 +47,26 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>sing-box</string>
+				<string>vless</string>
+				<string>vmess</string>
+				<string>ss</string>
+				<string>shadowsocks</string>
+				<string>trojan</string>
+				<string>hysteria2</string>
+				<string>hy2</string>
+				<string>hysteria</string>
+				<string>tuic</string>
+				<string>wg</string>
+				<string>wireguard</string>
+				<string>vpn</string>
 			</array>
 		</dict>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSApplicationServices</key>
 	<dict>
 		<key>Advertises</key>
@@ -64,6 +81,10 @@
 			</dict>
 		</array>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Camera access is required to scan QR codes for importing profiles.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>As a universal proxy platform, sing-box configures routing according to your configuration.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.$(BASE_PACKAGE_IDENTIFIER)</key>
@@ -131,14 +152,5 @@
 			</dict>
 		</dict>
 	</array>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>As a universal proxy platform, sing-box configures routing according to your configuration.</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
-	<key>NSCameraUsageDescription</key>
-	<string>Camera access is required to scan QR codes for importing profiles.</string>
 </dict>
 </plist>

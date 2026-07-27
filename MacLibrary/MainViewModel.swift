@@ -9,6 +9,7 @@ public class MainViewModel: BaseViewModel {
     @Published public var selection: NavigationPage
     @Published public var importProfile: LibboxProfileContent?
     @Published public var importRemoteProfile: LibboxImportRemoteProfile?
+    private weak var environments: ExtensionEnvironments?
 
     public init(selection: NavigationPage = .dashboard) {
         self.selection = selection
@@ -16,6 +17,7 @@ public class MainViewModel: BaseViewModel {
     }
 
     public func onAppear(environments: ExtensionEnvironments) {
+        self.environments = environments
         environments.postReload()
         #if !DEBUG
             if Variant.useSystemExtension {
@@ -50,6 +52,16 @@ public class MainViewModel: BaseViewModel {
         } else if url.pathExtension == "bpf" {
             Task {
                 await importURLProfile(url)
+            }
+        } else if ProxyURIImporter.canHandle(url) {
+            Task {
+                do {
+                    try await ProxyURIImporter.importURL(url)
+                    environments?.profileUpdate.send()
+                    environments?.selectedProfileUpdate.send()
+                } catch {
+                    alert = AlertState(action: "import profile from URL", error: error)
+                }
             }
         } else {
             alert = AlertState(errorMessage: String(localized: "Handled unknown URL \(url.absoluteString)"))

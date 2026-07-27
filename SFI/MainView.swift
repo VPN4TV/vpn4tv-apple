@@ -394,6 +394,16 @@ struct MainView: View {
             } catch {
                 alert = AlertState(action: "import profile from URL", error: error)
             }
+        } else if ProxyURIImporter.canHandle(url) {
+            Task {
+                do {
+                    try await ProxyURIImporter.importURL(url)
+                    environments.profileUpdate.send()
+                    environments.selectedProfileUpdate.send()
+                } catch {
+                    alert = AlertState(action: "import profile from URL", error: error)
+                }
+            }
         } else {
             alert = AlertState(errorMessage: String(localized: "Handled unknown URL \(url.absoluteString)"))
         }
