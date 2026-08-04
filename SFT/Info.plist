@@ -32,6 +32,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>sing-box</string>
+				<string>vpn4tv</string>
 			</array>
 		</dict>
 	</array>

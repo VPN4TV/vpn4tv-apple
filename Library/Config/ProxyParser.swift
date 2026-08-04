@@ -195,6 +195,27 @@ public enum ProxyParser {
     /// Outline dynamic access key. Nothing is fetched here: the URL travels into
     /// the profile and is resolved before every connect, which is what makes a
     /// rotated server reach the user.
+    /// Our own link: `vpn4tv://<base64url>`, optionally with a `#name`. The
+    /// payload is whatever the user would otherwise paste — a subscription URL,
+    /// server links or a config. Returns nil when this is not our link or the
+    /// payload decodes to noise, so callers fall through to normal handling.
+    public static func decodeVpn4tvLink(_ content: String) -> String? {
+        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.lowercased().hasPrefix("vpn4tv://") else { return nil }
+        var payload = String(trimmed.dropFirst("vpn4tv://".count))
+        if let hash = payload.firstIndex(of: "#") { payload = String(payload[payload.startIndex ..< hash]) }
+        payload = payload.trimmingCharacters(in: .whitespaces)
+        guard !payload.isEmpty else { return nil }
+        var base64 = payload.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while base64.count % 4 != 0 { base64 += "=" }
+        guard let data = Data(base64Encoded: base64),
+              let decoded = String(data: data, encoding: .utf8)?
+              .trimmingCharacters(in: .whitespacesAndNewlines)
+        else { return nil }
+        // Base64 never fails loudly, so check the result is something usable.
+        return decoded.contains("://") || decoded.hasPrefix("{") ? decoded : nil
+    }
+
     private static func parseOutlineDynamicKey(_ uri: String) -> ProxyConfig? {
         let withoutFragment = uri.split(separator: "#", maxSplits: 1).first.map(String.init) ?? uri
         let httpsURL = "https://" + withoutFragment.replacingOccurrences(of: "ssconf://", with: "")

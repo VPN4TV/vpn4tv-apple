@@ -11,7 +11,7 @@ public enum ProxyURIImporter {
     public static let schemes: Set<String> = [
         "vless", "vmess", "ss", "shadowsocks", "trojan",
         "hysteria2", "hy2", "hysteria", "tuic",
-        "wg", "wireguard", "vpn",
+        "wg", "wireguard", "vpn", "vpn4tv",
     ]
 
     public static func canHandle(_ url: URL) -> Bool {
@@ -23,6 +23,12 @@ public enum ProxyURIImporter {
     /// profile. Returns the created profile's name. Throws on parse/gen failure.
     @discardableResult
     public static func importURL(_ url: URL) async throws -> String {
+        // vpn4tv:// wraps whatever the user would otherwise paste. Unwrap first:
+        // ManualImporter already turns a subscription URL into an updatable
+        // profile, which a snapshot here would not be.
+        if let unwrapped = ProxyParser.decodeVpn4tvLink(url.absoluteString) {
+            return try await ManualImporter.importText(unwrapped)
+        }
         let proxies = ProxyParser.parseSubscription(url.absoluteString)
         guard !proxies.isEmpty else {
             throw NSError(domain: "ProxyURIImporter", code: -2,

@@ -59,6 +59,7 @@
 				<string>wg</string>
 				<string>wireguard</string>
 				<string>vpn</string>
+				<string>vpn4tv</string>
 			</array>
 		</dict>
 	</array>
