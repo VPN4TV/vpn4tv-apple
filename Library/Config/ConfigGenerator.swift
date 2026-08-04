@@ -38,9 +38,17 @@ public enum ConfigGenerator {
         // outline-managed (ss SIP002)
         var outlineUrls: [String] = []
         for i in procs.indices {
-            guard let url = procs[i].outlineUrl else { continue }
+            // A dynamic key has no server yet; it is marked and fetched later.
+            let entry: String
+            if let dynamic = procs[i].outlineDynamicUrl {
+                entry = OutlineConfigGenerator.dynamicPrefix + dynamic
+            } else if let url = procs[i].outlineUrl {
+                entry = url
+            } else {
+                continue
+            }
             let port = BridgePorts.base + BridgePorts.outlineOffset + outlineUrls.count
-            outlineUrls.append(url)
+            outlineUrls.append(entry)
             procs[i].outbound = socksLoopback(tag: procs[i].tag, port: port)
         }
 
@@ -247,8 +255,16 @@ enum XrayConfigGenerator {
 }
 
 enum OutlineConfigGenerator {
+    /// Marks an entry that still has to be fetched from a dynamic key.
+    static let dynamicPrefix = "dynamic:"
+
     static func build(_ outlineUrls: [String], firstPort: Int) -> String {
-        let endpoints = outlineUrls.enumerated().map { ["url": $1, "port": firstPort + $0] as [String: Any] }
+        let endpoints = outlineUrls.enumerated().map { index, value -> [String: Any] in
+            if value.hasPrefix(dynamicPrefix) {
+                return ["dynamicUrl": String(value.dropFirst(dynamicPrefix.count)), "port": firstPort + index]
+            }
+            return ["url": value, "port": firstPort + index]
+        }
         return JSON.string(["endpoints": endpoints])
     }
 }

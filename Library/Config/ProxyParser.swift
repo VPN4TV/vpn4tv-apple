@@ -28,6 +28,7 @@ public enum ProxyParser {
         if t.hasPrefix("hysteria2://") || t.hasPrefix("hy2://") { return parseHysteria2(t) }
         if t.hasPrefix("trojan://") { return parseTrojan(t) }
         if t.hasPrefix("ss://") { return parseShadowsocks(t) }
+        if t.hasPrefix("ssconf://") { return parseOutlineDynamicKey(t) }
         if t.hasPrefix("naive+https://") || t.hasPrefix("naive+quic://") { return parseNaive(t) }
         if t.hasPrefix("wg://") { return parseWgUri(t) }
         return nil
@@ -190,6 +191,20 @@ public enum ProxyParser {
     }
 
     // MARK: - SHADOWSOCKS
+
+    /// Outline dynamic access key. Nothing is fetched here: the URL travels into
+    /// the profile and is resolved before every connect, which is what makes a
+    /// rotated server reach the user.
+    private static func parseOutlineDynamicKey(_ uri: String) -> ProxyConfig? {
+        let withoutFragment = uri.split(separator: "#", maxSplits: 1).first.map(String.init) ?? uri
+        let httpsURL = "https://" + withoutFragment.replacingOccurrences(of: "ssconf://", with: "")
+        guard let host = URL(string: httpsURL)?.host, !host.isEmpty else { return nil }
+        let fragment = uri.split(separator: "#", maxSplits: 1).dropFirst().first.map(String.init)
+        let tag = fragment?.removingPercentEncoding ?? host
+        var config = ProxyConfig(tag: tag.isEmpty ? host : tag, type: "shadowsocks", server: host, serverPort: 0, outbound: [:])
+        config.outlineDynamicUrl = httpsURL
+        return config
+    }
 
     private static func parseShadowsocks(_ uri: String) -> ProxyConfig? {
         let withoutScheme = String(uri.dropFirst("ss://".count))

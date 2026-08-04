@@ -254,10 +254,17 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // sidecar configs are passed by the app in the tunnel options. Runs on
         // both start and reload (startService is the shared path). No-op when the
         // profile uses no bridge transports.
+        // Outline dynamic keys (ssconf://) are fetched now rather than at import:
+        // the provider rotates servers behind them, so a key resolved once goes
+        // stale. Falls back to the last key that worked when the host is blocked.
+        var outlineConfig = tunnelOptions?[BridgeOrchestrator.optionOutline] as? String
+        if let current = outlineConfig {
+            outlineConfig = await OutlineDynamicKeys.resolve(current)
+        }
         do {
             try BridgeOrchestrator.startAll(
                 xray: tunnelOptions?[BridgeOrchestrator.optionXray] as? String,
-                outline: tunnelOptions?[BridgeOrchestrator.optionOutline] as? String,
+                outline: outlineConfig,
                 wireproxy: tunnelOptions?[BridgeOrchestrator.optionWireproxy] as? String
             )
         } catch {

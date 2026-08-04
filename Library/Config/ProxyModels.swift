@@ -28,6 +28,10 @@ public struct ProxyConfig {
     /// Outline-style Shadowsocks (SIP002 prefix): original ss:// URL, dialed by
     /// outline-sdk via LibboxStartOutlineBridge.
     var outlineUrl: String? = nil
+    /// Outline dynamic access key (ssconf://), kept as the https:// URL. Never
+    /// resolved at import — the provider rotates servers behind it, so the key
+    /// is fetched before every connect.
+    var outlineDynamicUrl: String? = nil
     /// AmneziaWG (awg 2.0): wg-quick INI, run by wireproxy-awg via
     /// LibboxStartWireproxyBridge.
     var awgIni: String? = nil
