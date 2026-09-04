@@ -527,6 +527,13 @@ public enum ProxyParser {
             if let v = params["path"] { xs["path"] = v }
             if let v = params["host"] { xs["host"] = v }
             if let v = params["mode"] { xs["mode"] = v }
+            // `extra` carries the rest of the transport settings — xmux above all.
+            // xray-core unmarshals it into the transport config itself and then
+            // re-applies host/path/mode, so it is passed through as an object.
+            if let raw = params["extra"], let data = raw.data(using: .utf8),
+               let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                xs["extra"] = parsed
+            }
             stream["xhttpSettings"] = xs
         }
         return [
