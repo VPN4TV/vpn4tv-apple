@@ -36,6 +36,10 @@ public enum HwidService {
             "x-hwid": await get(),
             "x-device-os": deviceOS,
             "x-ver-os": Bundle.main.version,
+            // The app version in its own header — see the desktop client: the
+            // backend gates protocols on it, and x-ver-os means the OS version
+            // on Android, so it cannot carry both.
+            "x-app-ver": Bundle.main.version,
             "User-Agent": "VPN4TV-Apple/\(Bundle.main.version)",
         ]
     }
