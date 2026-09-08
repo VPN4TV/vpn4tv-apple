@@ -31,7 +31,34 @@ public enum ProxyParser {
         if t.hasPrefix("ssconf://") { return parseOutlineDynamicKey(t) }
         if t.hasPrefix("naive+https://") || t.hasPrefix("naive+quic://") { return parseNaive(t) }
         if t.hasPrefix("wg://") { return parseWgUri(t) }
+        if t.hasPrefix("olcrtc://") { return parseOlcrtc(t) }
         return nil
+    }
+
+    /// olcrtc://<provider>?<transport>[<params>]@<room>#<key>$<comment>
+    ///
+    /// Only the comment is needed here, for the tag; the link goes to the bridge
+    /// whole. The room is a URL for Jitsi, so this is not a real URI and the
+    /// generic parser must stay away from it.
+    private static func parseOlcrtc(_ uri: String) -> ProxyConfig? {
+        let body = String(uri.dropFirst("olcrtc://".count))
+        var comment = ""
+        var withoutComment = body
+        if let dollar = body.lastIndex(of: "$") {
+            comment = (String(body[body.index(after: dollar)...]).removingPercentEncoding ?? "").trimmingCharacters(in: .whitespaces)
+            withoutComment = String(body[..<dollar])
+        }
+        guard let question = withoutComment.firstIndex(of: "?"), question > withoutComment.startIndex,
+              let at = withoutComment.firstIndex(of: "@"), at > question,
+              let hash = withoutComment.lastIndex(of: "#"), hash > at
+        else { return nil }
+        let provider = withoutComment[..<question].lowercased()
+        let room = String(withoutComment[withoutComment.index(after: at)..<hash])
+        let key = String(withoutComment[withoutComment.index(after: hash)...])
+        guard !room.isEmpty, key.count == 64, key.allSatisfy({ $0.isHexDigit }) else { return nil }
+        let server = URL(string: room)?.host ?? room
+        return ProxyConfig(tag: comment.isEmpty ? "olcRTC \(provider)" : comment, type: "olcrtc",
+                           server: server, serverPort: 0, outbound: [:], olcrtcUrl: uri)
     }
 
     public static func parseSubscription(_ content: String) -> [ProxyConfig] {

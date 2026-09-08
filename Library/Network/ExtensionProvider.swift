@@ -265,7 +265,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             try BridgeOrchestrator.startAll(
                 xray: tunnelOptions?[BridgeOrchestrator.optionXray] as? String,
                 outline: outlineConfig,
-                wireproxy: tunnelOptions?[BridgeOrchestrator.optionWireproxy] as? String
+                wireproxy: tunnelOptions?[BridgeOrchestrator.optionWireproxy] as? String,
+                olcrtc: tunnelOptions?[BridgeOrchestrator.optionOlcrtc] as? String
             )
         } catch {
             throw ExtensionStartupError("(packet-tunnel) error: start bridges: \(error.localizedDescription)")

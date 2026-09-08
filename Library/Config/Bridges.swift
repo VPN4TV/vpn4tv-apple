@@ -88,6 +88,32 @@ enum WireproxyBridge {
     }
 }
 
+enum OlcrtcBridge {
+    private static let logger = Logger(category: "OlcrtcBridge")
+    private static let lock = NSLock()
+    private(set) static var running = false
+
+    static func start(_ configJSON: String) throws {
+        lock.lock(); defer { lock.unlock() }
+        if running { stopLocked() }
+        var error: NSError?
+        LibboxStartOlcrtcBridge(configJSON, &error)
+        if let error { logger.error("start olcrtc failed: \(error.localizedDescription)"); throw error }
+        running = true
+        logger.info("olcrtc bridge started")
+    }
+
+    static func stop() { lock.lock(); defer { lock.unlock() }; stopLocked() }
+
+    private static func stopLocked() {
+        guard running else { return }
+        var error: NSError?
+        LibboxStopOlcrtcBridge(&error)
+        if let error { logger.error("stop olcrtc failed: \(error.localizedDescription)") }
+        running = false
+    }
+}
+
 /// Starts/stops all bridges together, from the sidecar JSONs the app passes in
 /// the NE start options. Call startAll before the sing-box service starts and
 /// stopAll after it stops. A start failure tears down every bridge and rethrows.
@@ -95,12 +121,14 @@ enum BridgeOrchestrator {
     static let optionXray = "vpn4tvXrayConfig"
     static let optionOutline = "vpn4tvOutlineConfig"
     static let optionWireproxy = "vpn4tvWireproxyConfig"
+    static let optionOlcrtc = "vpn4tvOlcrtcConfig"
 
-    static func startAll(xray: String?, outline: String?, wireproxy: String?) throws {
+    static func startAll(xray: String?, outline: String?, wireproxy: String?, olcrtc: String? = nil) throws {
         do {
             if let xray, !xray.isEmpty { try XrayBridge.start(xray) }
             if let outline, !outline.isEmpty { try OutlineBridge.start(outline) }
             if let wireproxy, !wireproxy.isEmpty { try WireproxyBridge.start(wireproxy) }
+            if let olcrtc, !olcrtc.isEmpty { try OlcrtcBridge.start(olcrtc) }
         } catch {
             stopAll()
             throw error
@@ -111,5 +139,6 @@ enum BridgeOrchestrator {
         XrayBridge.stop()
         OutlineBridge.stop()
         WireproxyBridge.stop()
+        OlcrtcBridge.stop()
     }
 }

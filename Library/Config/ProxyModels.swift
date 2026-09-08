@@ -35,6 +35,10 @@ public struct ProxyConfig {
     /// AmneziaWG (awg 2.0): wg-quick INI, run by wireproxy-awg via
     /// LibboxStartWireproxyBridge.
     var awgIni: String? = nil
+    /// olcRTC link (olcrtc://): TCP over a WebRTC "call" on a whitelisted
+    /// meeting service, run by LibboxStartOlcrtcBridge. The core parses the
+    /// link itself; the app only carries it.
+    var olcrtcUrl: String? = nil
 }
 
 /// DNS extracted from a subscription (Xray JSON path). remoteDns detours THROUGH
@@ -52,6 +56,15 @@ public struct GeneratedConfig {
     public let xrayJSON: String?
     public let outlineJSON: String?
     public let wireproxyJSON: String?
+    public let olcrtcJSON: String?
+
+    public init(singbox: String, xrayJSON: String?, outlineJSON: String?, wireproxyJSON: String?, olcrtcJSON: String? = nil) {
+        self.singbox = singbox
+        self.xrayJSON = xrayJSON
+        self.outlineJSON = outlineJSON
+        self.wireproxyJSON = wireproxyJSON
+        self.olcrtcJSON = olcrtcJSON
+    }
 }
 
 extension ProxyConfig {

@@ -13,6 +13,7 @@ enum BridgePorts {
     static let base = 42890                 // xray bucket
     static let outlineOffset = 1000         // outline bucket = base + 1000
     static let wgOffset = 2000              // wireproxy bucket = base + 2000
+    static let olcrtcOffset = 3000          // olcrtc bucket = base + 3000
 }
 
 public enum ConfigGenerator {
@@ -63,6 +64,18 @@ public enum ConfigGenerator {
             procs[i].outbound = ob
         }
 
+        // olcRTC: the link goes to the bridge whole; ipv4_only so the CONNECT
+        // names an IP — the far end dials exactly what it is asked for.
+        var olcrtcUrls: [String] = []
+        for i in procs.indices {
+            guard let url = procs[i].olcrtcUrl else { continue }
+            let port = BridgePorts.base + BridgePorts.olcrtcOffset + olcrtcUrls.count
+            olcrtcUrls.append(url)
+            var ob = socksLoopback(tag: procs[i].tag, port: port)
+            ob["domain_strategy"] = "ipv4_only"
+            procs[i].outbound = ob
+        }
+
         // Dedupe tags (sing-box requires unique outbound tags)
         var seen = Set<String>()
         for i in procs.indices {
@@ -95,8 +108,9 @@ public enum ConfigGenerator {
         let xrayJSON = xrayOutbounds.isEmpty ? nil : XrayConfigGenerator.build(xrayOutbounds).0
         let outlineJSON = outlineUrls.isEmpty ? nil : OutlineConfigGenerator.build(outlineUrls, firstPort: BridgePorts.base + BridgePorts.outlineOffset)
         let wgJSON = wgInis.isEmpty ? nil : WgConfigGenerator.build(wgInis, firstPort: BridgePorts.base + BridgePorts.wgOffset)
+        let olcrtcJSON = olcrtcUrls.isEmpty ? nil : OlcrtcConfigGenerator.build(olcrtcUrls, firstPort: BridgePorts.base + BridgePorts.olcrtcOffset)
 
-        return GeneratedConfig(singbox: JSON.string(config), xrayJSON: xrayJSON, outlineJSON: outlineJSON, wireproxyJSON: wgJSON)
+        return GeneratedConfig(singbox: JSON.string(config), xrayJSON: xrayJSON, outlineJSON: outlineJSON, wireproxyJSON: wgJSON, olcrtcJSON: olcrtcJSON)
     }
 
     private static func socksLoopback(tag: String, port: Int) -> [String: Any] {
@@ -107,11 +121,11 @@ public enum ConfigGenerator {
     // MARK: - DNS
 
     private static func fakeDnsEnabled(_ proxies: [ProxyConfig]) -> Bool {
-        !proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil }
+        !proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil || $0.olcrtcUrl != nil }
     }
 
     private static func buildDns(_ proxies: [ProxyConfig]) -> [String: Any] {
-        let allTcpBridged = proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil }
+        let allTcpBridged = proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil || $0.olcrtcUrl != nil }
         let proxyTag: String? = allTcpBridged ? nil : "select"
         let dns = ProxyParser.lastDns
 
@@ -169,7 +183,7 @@ public enum ConfigGenerator {
     }
 
     private static func buildRoute(_ proxies: [ProxyConfig]) -> [String: Any] {
-        let allTcpBridged = proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil }
+        let allTcpBridged = proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil || $0.olcrtcUrl != nil }
         var rules: [[String: Any]] = [
             ["action": "sniff"],
             ["protocol": "dns", "action": "hijack-dns"],
@@ -193,6 +207,7 @@ public enum ConfigGenerator {
     static func xraySidecarPath(_ configPath: String) -> String { configPath + ".xray.json" }
     static func outlineSidecarPath(_ configPath: String) -> String { configPath + ".outline.json" }
     static func wireproxySidecarPath(_ configPath: String) -> String { configPath + ".wg.json" }
+    static func olcrtcSidecarPath(_ configPath: String) -> String { configPath + ".olcrtc.json" }
 
     /// Write the sing-box config to configPath and each sidecar next to it,
     /// deleting stale sidecars the new result no longer needs. Mirrors Android
@@ -202,6 +217,7 @@ public enum ConfigGenerator {
         try writeOrDelete(xraySidecarPath(configPath), result.xrayJSON)
         try writeOrDelete(outlineSidecarPath(configPath), result.outlineJSON)
         try writeOrDelete(wireproxySidecarPath(configPath), result.wireproxyJSON)
+        try writeOrDelete(olcrtcSidecarPath(configPath), result.olcrtcJSON)
     }
 
     private static func writeOrDelete(_ path: String, _ content: String?) throws {
@@ -214,12 +230,12 @@ public enum ConfigGenerator {
 
     /// Read the sidecar bridge configs sitting next to configPath (nil if absent).
     /// The app passes these into the NE start options; the NE starts the bridges.
-    public static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?) {
+    public static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?, olcrtc: String?) {
         func read(_ p: String) -> String? {
             guard FileManager.default.fileExists(atPath: p) else { return nil }
             return try? String(contentsOfFile: p, encoding: .utf8)
         }
-        return (read(xraySidecarPath(configPath)), read(outlineSidecarPath(configPath)), read(wireproxySidecarPath(configPath)))
+        return (read(xraySidecarPath(configPath)), read(outlineSidecarPath(configPath)), read(wireproxySidecarPath(configPath)), read(olcrtcSidecarPath(configPath)))
     }
 }
 
@@ -265,6 +281,13 @@ enum OutlineConfigGenerator {
             }
             return ["url": value, "port": firstPort + index]
         }
+        return JSON.string(["endpoints": endpoints])
+    }
+}
+
+enum OlcrtcConfigGenerator {
+    static func build(_ urls: [String], firstPort: Int) -> String {
+        let endpoints = urls.enumerated().map { ["url": $1, "port": firstPort + $0] as [String: Any] }
         return JSON.string(["endpoints": endpoints])
     }
 }
