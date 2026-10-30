@@ -13,8 +13,11 @@ public extension Profile {
         // EditProfileViewModel, IntentsExtension) through the same converter
         // onboarding uses — the old code wrote the body verbatim, which produced
         // an invalid config for VPN4TV profiles.
-        try await SubscriptionUpdater.update(self)
-        try await onProfileUpdated()
+        // Reload a running tunnel only for a changed config: a reload drops every
+        // connection, and the hourly updates mostly bring nothing new.
+        if try await SubscriptionUpdater.update(self).changed {
+            try await onProfileUpdated()
+        }
     }
 
     nonisolated func onProfileUpdated() async throws {

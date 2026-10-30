@@ -100,7 +100,7 @@ public struct VPN4TVHomeView: View {
                         }
                     }
                     .disabled(isUpdating)
-                    .help("Update subscription")
+                    .help("Update key")
                 }
             }
 
@@ -235,7 +235,7 @@ public struct VPN4TVHomeView: View {
         Button {
             showOnboarding = true
         } label: {
-            Label("Add subscription via Telegram →", systemImage: "paperplane.fill")
+            Label("Add key via Telegram →", systemImage: "paperplane.fill")
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
@@ -251,12 +251,12 @@ public struct VPN4TVHomeView: View {
         isUpdating = true
         defer { isUpdating = false }
         do {
-            try await SubscriptionUpdater.update(sel)
-            // Reload the running tunnel so the new config takes effect live.
-            if profile.status.isConnectedStrict {
-                try? await BlockingIO.run {
-                    try CommandTarget.standaloneClient().serviceReload()
-                }
+            let result = try await SubscriptionUpdater.update(sel)
+            // Apply a changed config to the running tunnel. reloadService hands the
+            // extension fresh start options from disk; a bare serviceReload would
+            // only replay the config the tunnel started with.
+            if result.changed, profile.status.isConnectedStrict {
+                try? await profile.reloadService()
             }
             environments.profileUpdate.send()
             await reload()

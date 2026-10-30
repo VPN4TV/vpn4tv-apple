@@ -168,6 +168,7 @@ public struct SettingView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var hwid = ""
     @State private var fakeDnsOn = true
+    @State private var bypassLanOn = true
 
     // VPN4TV: connection toggles ported from Android Settings — FakeDNS (DNS-block
     // bypass, default on) and a single "connect automatically" that drives the
@@ -179,6 +180,12 @@ public struct SettingView: View {
             }
             .onChangeCompat(of: fakeDnsOn) { value in
                 Task { await SharedPreferences.fakeDnsEnabled.set(value) }
+            }
+            Toggle(isOn: $bypassLanOn) {
+                Label("Bypass LAN", systemImage: "house")
+            }
+            .onChangeCompat(of: bypassLanOn) { value in
+                Task { await SharedPreferences.bypassLan.set(value) }
             }
             // Auto-connect lives in the Automatic Start screen (on-demand modes);
             // a duplicate toggle here was redundant.
@@ -289,6 +296,7 @@ public struct SettingView: View {
         .task {
             hwid = await HwidService.get()
             fakeDnsOn = await SharedPreferences.fakeDnsEnabled.get()
+            bypassLanOn = await SharedPreferences.bypassLan.get()
         }
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in

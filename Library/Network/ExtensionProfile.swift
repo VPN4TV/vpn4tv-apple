@@ -92,7 +92,7 @@ public class ExtensionProfile: ObservableObject {
                     return
                 }
             #endif
-            // VPN4TV: LibboxPromoteOOMDraft not in our libbox
+            LibboxPromoteOOMDraft()
         }
     }
 
@@ -266,6 +266,10 @@ public class ExtensionProfile: ObservableObject {
         let fakeDnsAutoDisabled = await SharedPreferences.fakeDnsAutoDisabled.get()
         if !fakeDnsEnabled || fakeDnsAutoDisabled {
             configContent = ConfigTransforms.stripFakeDns(configContent)
+        }
+        // VPN4TV: LAN destinations go direct unless the user turned it off.
+        if await SharedPreferences.bypassLan.get() {
+            configContent = ConfigTransforms.injectBypassLanRule(configContent)
         }
         options["configContent"] = NSString(string: configContent)
 

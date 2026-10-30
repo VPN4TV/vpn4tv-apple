@@ -90,6 +90,9 @@ public enum SharedPreferences {
     // broken but the proxy is alive; both cause stripFakeDns in prepareStartOptions.
     public static let fakeDnsEnabled = Preference<Bool>("fake_dns_enabled", defaultValue: true)
     public static let fakeDnsAutoDisabled = Preference<Bool>("fake_dns_auto_disabled", defaultValue: false)
+    // VPN4TV: LAN destinations go direct (ConfigTransforms.injectBypassLanRule);
+    // default on, like Android.
+    public static let bypassLan = Preference<Bool>("bypass_lan", defaultValue: true)
 
     #if os(tvOS)
         public static let commandServerPort = Preference<Int32>("command_server_port", defaultValue: 0)

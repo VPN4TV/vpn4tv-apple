@@ -9,7 +9,9 @@ import Foundation
 /// Loopback SOCKS ports for the embedded bridges. Must match between the
 /// socks outbounds in the sing-box config and the bridge sidecar configs.
 enum BridgePorts {
-    static let socksHost = "127.0.0.127"
+    // VPN4TV: 127.0.0.127 (what Android uses) does not exist on Darwin: XNU only
+    // assigns 127.0.0.1 to lo0, so the bridges are told to listen there.
+    static let socksHost = "127.0.0.1"
     static let base = 42890                 // xray bucket
     static let outlineOffset = 1000         // outline bucket = base + 1000
     static let wgOffset = 2000              // wireproxy bucket = base + 2000
@@ -17,6 +19,9 @@ enum BridgePorts {
 }
 
 public enum ConfigGenerator {
+    /// The FakeDNS ranges; injectBypassLanRule carves them out of the LAN bypass.
+    static let fakeIPInet4Range = "198.18.0.0/15"
+    static let fakeIPInet6Range = "fc00::/18"
 
     public static func generateFull(_ input: [ProxyConfig]) throws -> GeneratedConfig {
         guard !input.isEmpty else { throw ConfigError.noProxies }
@@ -115,7 +120,7 @@ public enum ConfigGenerator {
 
     private static func socksLoopback(tag: String, port: Int) -> [String: Any] {
         ["type": "socks", "tag": tag, "server": BridgePorts.socksHost, "server_port": port,
-         "version": "5", "network": "tcp", "bind_interface": "lo"]
+         "version": "5", "network": "tcp"]
     }
 
     // MARK: - DNS
@@ -147,7 +152,7 @@ public enum ConfigGenerator {
             ["type": directType, "tag": "dns-direct", "server": directServer],
         ]
         if fakeDns {
-            servers.append(["type": "fakeip", "tag": "dns-fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18"])
+            servers.append(["type": "fakeip", "tag": "dns-fakeip", "inet4_range": fakeIPInet4Range, "inet6_range": fakeIPInet6Range])
         }
         // sing-box 1.12+: the `{outbound: "any", server: "dns-direct"}` rule is
         // deprecated; dial-field/domain resolution now uses
@@ -277,9 +282,9 @@ enum OutlineConfigGenerator {
     static func build(_ outlineUrls: [String], firstPort: Int) -> String {
         let endpoints = outlineUrls.enumerated().map { index, value -> [String: Any] in
             if value.hasPrefix(dynamicPrefix) {
-                return ["dynamicUrl": String(value.dropFirst(dynamicPrefix.count)), "port": firstPort + index]
+                return ["dynamicUrl": String(value.dropFirst(dynamicPrefix.count)), "port": firstPort + index, "listen": BridgePorts.socksHost]
             }
-            return ["url": value, "port": firstPort + index]
+            return ["url": value, "port": firstPort + index, "listen": BridgePorts.socksHost]
         }
         return JSON.string(["endpoints": endpoints])
     }
@@ -287,14 +292,14 @@ enum OutlineConfigGenerator {
 
 enum OlcrtcConfigGenerator {
     static func build(_ urls: [String], firstPort: Int) -> String {
-        let endpoints = urls.enumerated().map { ["url": $1, "port": firstPort + $0] as [String: Any] }
+        let endpoints = urls.enumerated().map { ["url": $1, "port": firstPort + $0, "listen": BridgePorts.socksHost] as [String: Any] }
         return JSON.string(["endpoints": endpoints])
     }
 }
 
 enum WgConfigGenerator {
     static func build(_ inis: [String], firstPort: Int) -> String {
-        let endpoints = inis.enumerated().map { ["ini": $1, "port": firstPort + $0] as [String: Any] }
+        let endpoints = inis.enumerated().map { ["ini": $1, "port": firstPort + $0, "listen": BridgePorts.socksHost] as [String: Any] }
         return JSON.string(["endpoints": endpoints])
     }
 }

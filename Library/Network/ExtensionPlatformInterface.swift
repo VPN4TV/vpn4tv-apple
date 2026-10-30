@@ -44,12 +44,17 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             settings.mtu = NSNumber(value: options.getMTU())
 
             var dnsSettings: NEDNSSettings?
-            // VPN4TV: our libbox exposes a single DNS server via StringBox
-            // (no DNSMode constant, no iterator) — read it directly.
-            if let dnsServer = try? options.getDNSServerAddress(), !dnsServer.value.isEmpty {
-                let newDNSSettings = NEDNSSettings(servers: [dnsServer.value])
-                settings.dnsSettings = newDNSSettings
-                dnsSettings = newDNSSettings
+            if options.getDNSMode()!.value != LibboxDNSModeDisabled {
+                let dnsServerIterator = try options.getDNSServerAddress()
+                var dnsServers: [String] = []
+                while dnsServerIterator.hasNext() {
+                    dnsServers.append(dnsServerIterator.next())
+                }
+                if !dnsServers.isEmpty {
+                    let newDNSSettings = NEDNSSettings(servers: dnsServers)
+                    settings.dnsSettings = newDNSSettings
+                    dnsSettings = newDNSSettings
+                }
             }
 
             var ipv4Address: [String] = []
@@ -598,10 +603,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         nil
     }
 
-    public func systemCertificates() -> (any LibboxStringIteratorProtocol)? {
-        nil
-    }
-
     public func usePlatformShell() -> Bool {
         #if os(macOS)
             return Variant.useSystemExtension
@@ -667,6 +668,25 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         #endif
     }
 
+    // VPN4TV: the shell sessions and the platform bridge were removed from this
+    // app (9b4a388); the core still requires the methods, so they refuse.
+    public func openShellSession(_: LibboxPlatformUser?, command _: String?, environ _: (any LibboxStringIteratorProtocol)?, term _: String?, rows _: Int32, cols _: Int32) throws -> any LibboxShellSessionProtocol {
+        throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
+            NSLocalizedDescriptionKey: "shell sessions are not supported",
+        ])
+    }
+
+    public func lookupUser(_: String?) throws -> LibboxPlatformUser {
+        throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
+            NSLocalizedDescriptionKey: "user lookup is not supported",
+        ])
+    }
+
+    public func createBridge(_: LibboxBridgeOptions?) throws -> any LibboxBridgeSessionProtocol {
+        throw NSError(domain: "ExtensionPlatformInterface", code: -1, userInfo: [
+            NSLocalizedDescriptionKey: "the platform bridge is not supported",
+        ])
+    }
 }
 
 #if os(macOS)

@@ -176,14 +176,14 @@ public struct NewProfileMenuView: View {
                     FormButton {
                         showVPN4TVOnboarding = true
                     } label: {
-                        Label("Add subscription via Telegram →", systemImage: "paperplane.fill")
+                        Label("Add key via Telegram →", systemImage: "paperplane.fill")
                     }
                 #else
                     FormNavigationLink {
                         VPN4TVOnboardingView()
                             .environmentObject(environments)
                     } label: {
-                        Label("Add subscription via Telegram →", systemImage: "paperplane.fill")
+                        Label("Add key via Telegram →", systemImage: "paperplane.fill")
                     }
                 #endif
                 #if os(tvOS)

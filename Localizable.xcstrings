@@ -13463,31 +13463,31 @@
         }
       }
     },
-    "Update subscription": {
+    "Update key": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновить подписку"
+            "value": "Обновить ключ"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "更新订阅"
+            "value": "更新密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "更新訂閱"
+            "value": "更新金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "به‌روزرسانی اشتراک"
+            "value": "به‌روزرسانی کلید"
           }
         }
       }
@@ -14507,31 +14507,31 @@
         }
       }
     },
-    "Add subscription via Telegram →": {
+    "Add key via Telegram →": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавить подписку через Telegram →"
+            "value": "Добавить ключ через Telegram →"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "通过 Telegram 添加订阅 →"
+            "value": "通过 Telegram 添加密钥 →"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "透過 Telegram 新增訂閱 →"
+            "value": "透過 Telegram 新增金鑰 →"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "افزودن اشتراک از طریق تلگرام ←"
+            "value": "افزودن کلید از طریق تلگرام ←"
           }
         }
       }
@@ -14561,6 +14561,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "افزودن اشتراک"
+          }
+        }
+      }
+    },
+    "Bypass LAN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обход локальной сети"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绕过局域网"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繞過區域網路"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دور زدن شبکه محلی"
           }
         }
       }

@@ -62,7 +62,9 @@ public enum ProxyParser {
     }
 
     public static func parseSubscription(_ content: String) -> [ProxyConfig] {
-        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Our own link carries the real payload; everything below works on that.
+        let source = decodeVpn4tvLink(content) ?? content
+        let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // AmneziaVPN vpn:// (base64url + 4-byte length + zlib JSON). Legacy path —
         // the bot now forwards wg:// verbatim. TODO: port zlib inflate (Compression).
@@ -92,7 +94,7 @@ public enum ProxyParser {
         }
 
         // base64-wrapped subscription, else newline-separated URIs
-        let decoded = tryBase64Subscription(content) ?? content
+        let decoded = tryBase64Subscription(source) ?? source
         return decoded.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).compactMap { parse(String($0)) }
     }
 

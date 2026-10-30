@@ -104,9 +104,9 @@ struct ReportFileContentView: View {
                 try? FileManager.default.removeItem(at: strippedURL.appendingPathComponent(ReportArchive.nativeLogFileName))
             }
             var error: NSError?
-            // VPN4TV libbox doesn't support age encryption; always a plain zip.
-            _ = encrypt
-            LibboxCreateZipArchive(strippedURL.path, tempURL.path, &error)
+            // VPN4TV: the core can age-encrypt the archive, but only to SagerNet's
+            // key, and our reports never go there; always a plain zip.
+            LibboxCreateZipArchive(strippedURL.path, tempURL.path, false, &error)
             try? FileManager.default.removeItem(at: strippedURL)
             if let error {
                 throw error

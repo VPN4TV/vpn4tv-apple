@@ -80,6 +80,52 @@ public enum ConfigTransforms {
         return JSON.string(root)
     }
 
+    /// Insert a route rule sending private destinations (RFC1918, link-local,
+    /// ULA, multicast) to "direct", so LAN traffic stays on the local network:
+    /// Chromecast, NAS, router admin, printers keep working with the VPN on.
+    /// The FakeDNS ranges are carved out: fc00::/18 lies inside ULA, and an app
+    /// may still hold a fake address from an earlier session after FakeDNS was
+    /// turned off. Sent direct it can only fail on the LAN; through the proxy
+    /// the server recovers the domain from the request. Placed after the
+    /// leading sniff and hijack-dns rules so DNS still goes through the tunnel.
+    /// Idempotent: a config that already has an ip_is_private rule (plain or
+    /// inside a logical rule) is returned unchanged. Mirrors
+    /// BoxService.injectBypassLanRule.
+    public static func injectBypassLanRule(_ jsonText: String) -> String {
+        guard var root = JSON.object(jsonText), var route = root["route"] as? [String: Any],
+              let oldRules = route["rules"] as? [[String: Any]] else { return jsonText }
+        func isPrivateRule(_ rule: [String: Any]) -> Bool {
+            (rule["ip_is_private"] as? Bool ?? false)
+                || ((rule["rules"] as? [[String: Any]])?.contains(where: isPrivateRule) ?? false)
+        }
+        if oldRules.contains(where: isPrivateRule) { return jsonText }
+
+        let bypassRule: [String: Any] = [
+            "type": "logical", "mode": "and",
+            "rules": [
+                ["ip_is_private": true],
+                ["ip_cidr": [ConfigGenerator.fakeIPInet4Range, ConfigGenerator.fakeIPInet6Range], "invert": true],
+            ],
+            "action": "route", "outbound": "direct",
+        ]
+        // [leading sniff/hijack-dns prelude] + [bypass] + [rest]: the prelude sets
+        // up state for later matching, and the bypass must come before any rule
+        // that could route LAN traffic through a proxy.
+        var rebuilt: [[String: Any]] = []
+        var placed = false
+        for rule in oldRules {
+            if !placed, rule.str("action") != "sniff", rule.str("action") != "hijack-dns" {
+                rebuilt.append(bypassRule)
+                placed = true
+            }
+            rebuilt.append(rule)
+        }
+        if !placed { rebuilt.append(bypassRule) }
+        route["rules"] = rebuilt
+        root["route"] = route
+        return JSON.string(root)
+    }
+
     /// Remove the fakeip server, its rules, the HTTPS/SVCB reject rule, and
     /// cache_file — for when the user disables FakeDNS. Mirrors BoxService.stripFakeDns.
     public static func stripFakeDns(_ jsonText: String) -> String {

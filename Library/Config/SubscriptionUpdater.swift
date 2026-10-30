@@ -10,6 +10,9 @@ public enum SubscriptionUpdater {
     public struct Result {
         public let userInfo: SubscriptionUserInfo?
         public let updateIntervalHours: Int?
+        /// The config or a bridge sidecar differs from what was stored. Only then
+        /// is anything written, and only then should a running tunnel reload.
+        public let changed: Bool
     }
 
     /// Fetch `profile.remoteURL`, convert, and overwrite the profile's config +
@@ -36,8 +39,18 @@ public enum SubscriptionUpdater {
         if let checkErr { throw checkErr }
 
         let absPath = FilePath.sharedDirectory.appendingPathComponent(profile.path).path
-        try await BlockingIO.run {
-            try ConfigGenerator.writeAll(configPath: absPath, generated)
+        // A reload drops every connection, and the head asks for an update every
+        // hour, most of which bring nothing new: report whether anything changed.
+        let changed = try await BlockingIO.run {
+            let oldConfig = try? String(contentsOfFile: absPath, encoding: .utf8)
+            let old = ConfigGenerator.readSidecars(configPath: absPath)
+            let changed = oldConfig != generated.singbox
+                || old.xray != generated.xrayJSON || old.outline != generated.outlineJSON
+                || old.wireproxy != generated.wireproxyJSON || old.olcrtc != generated.olcrtcJSON
+            if changed {
+                try ConfigGenerator.writeAll(configPath: absPath, generated)
+            }
+            return changed
         }
 
         if let id = profile.id {
@@ -49,6 +62,6 @@ public enum SubscriptionUpdater {
         }
         try await ProfileManager.update(profile)
 
-        return Result(userInfo: fetched.userInfo, updateIntervalHours: fetched.updateIntervalHours)
+        return Result(userInfo: fetched.userInfo, updateIntervalHours: fetched.updateIntervalHours, changed: changed)
     }
 }

@@ -152,7 +152,9 @@ enum B64 {
     }
 
     static func decode(_ input: String) -> Data? {
-        var s = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Subscriptions often come wrapped at 76 columns; Data(base64Encoded:)
+        // rejects any whitespace, and base64 itself never contains it.
+        var s = String(input.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) })
         s = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         // pad to multiple of 4
         let rem = s.count % 4

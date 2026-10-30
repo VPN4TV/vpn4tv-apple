@@ -175,7 +175,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if let setupError {
             throw ExtensionStartupError("(packet-tunnel) error: setup service: \(setupError.localizedDescription)")
         }
-        // VPN4TV: LibboxPromoteOOMDraft not in our libbox
+        LibboxPromoteOOMDraft()
 
         var error: NSError?
         commandServer = LibboxNewCommandServer(platformInterface, platformInterface, &error)
@@ -249,22 +249,16 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
         }
 
-        // VPN4TV: start the embedded bridges (xray/outline/wireproxy) BEFORE the
-        // sing-box service so its socks->loopback outbounds can reach them. The
-        // sidecar configs are passed by the app in the tunnel options. Runs on
-        // both start and reload (startService is the shared path). No-op when the
-        // profile uses no bridge transports.
-        // Outline dynamic keys (ssconf://) are fetched now rather than at import:
-        // the provider rotates servers behind them, so a key resolved once goes
-        // stale. Falls back to the last key that worked when the host is blocked.
-        var outlineConfig = tunnelOptions?[BridgeOrchestrator.optionOutline] as? String
-        if let current = outlineConfig {
-            outlineConfig = await OutlineDynamicKeys.resolve(current)
-        }
+        // VPN4TV: bring the embedded bridges (xray/outline/wireproxy/olcrtc) in
+        // line with the profile BEFORE the sing-box service starts, so its
+        // socks->loopback outbounds can reach them. The sidecar configs are passed
+        // by the app in the tunnel options. Runs on both start and reload
+        // (startService is the shared path); see BridgeOrchestrator.sync. No-op
+        // when the profile uses no bridge transports.
         do {
-            try BridgeOrchestrator.startAll(
+            try await BridgeOrchestrator.sync(
                 xray: tunnelOptions?[BridgeOrchestrator.optionXray] as? String,
-                outline: outlineConfig,
+                outline: tunnelOptions?[BridgeOrchestrator.optionOutline] as? String,
                 wireproxy: tunnelOptions?[BridgeOrchestrator.optionWireproxy] as? String,
                 olcrtc: tunnelOptions?[BridgeOrchestrator.optionOlcrtc] as? String
             )
@@ -278,7 +272,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             // OS reaps it, invisible in the field. Race the (blocking) start
             // against a timeout; on timeout, upload a goroutine dump (kind=hang)
             // and fail cleanly so the tunnel errors out instead of wedging.
-            try await startServiceWithWatchdog(configContent, options)
+            // The bridges require the BridgeAuth pair; it goes into the config in
+            // memory only, never into the stored profile.
+            try await startServiceWithWatchdog(BridgeAuth.applyToSingbox(configContent), options)
         } catch {
             throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
         }
