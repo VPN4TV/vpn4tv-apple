@@ -69,7 +69,7 @@ extension Dictionary where Key == String, Value == Any {
 
 // MARK: - URI parsing (android.net.Uri.parse equivalent for proxy links)
 
-/// Minimal proxy-URI parser: scheme://[user[:pass]]@host[:port][?query][#fragment].
+/// Minimal proxy-URI parser: scheme://[user[:pass]]@host[:port][/path][?query][#fragment].
 /// Handles the fields ProxyParser needs (userInfo raw+decoded, host, port,
 /// fragment, query params). Not a full RFC 3986 parser — targeted at proxy links.
 struct ProxyURI {
@@ -77,6 +77,9 @@ struct ProxyURI {
     var userInfoEncoded: String? = nil
     var host: String? = nil
     var port: Int = -1
+    /// Port text as written. Hysteria2 links may carry a port list here
+    /// ("8443,9443,20000-40000"), which leaves `port` at -1.
+    var portSpec: String? = nil
     var fragment: String? = nil          // percent-decoded
     var query: [String: String] = [:]    // percent-decoded keys/values
 
@@ -111,10 +114,15 @@ struct ProxyURI {
             u.userInfoEncoded = String(s[s.startIndex..<atIdx])
             s = String(s[s.index(after: atIdx)...])
         }
+        // a path ends the authority: "host:8443/?sni=…" keeps its port
+        if let slashIdx = s.firstIndex(of: "/") {
+            s = String(s[s.startIndex..<slashIdx])
+        }
         // host:port ([ipv6]:port supported)
-        if let (h, p) = ProxyURI.splitHostPort(s) {
+        if let (h, spec) = ProxyURI.splitHostPortSpec(s) {
             u.host = h.isEmpty ? nil : h
-            u.port = p
+            u.portSpec = spec
+            u.port = spec.flatMap { Int($0) } ?? -1
         } else {
             u.host = s.isEmpty ? nil : s
         }
@@ -123,23 +131,26 @@ struct ProxyURI {
 
     /// host:port or [ipv6]:port → (host, port|-1)
     static func splitHostPort(_ s: String) -> (String, Int)? {
+        guard let (host, spec) = splitHostPortSpec(s) else { return nil }
+        return (host, spec.flatMap { Int($0) } ?? -1)
+    }
+
+    /// host:port or [ipv6]:port → (host, port text as written|nil)
+    static func splitHostPortSpec(_ s: String) -> (String, String?)? {
         if s.isEmpty { return nil }
         if s.hasPrefix("[") {
             guard let close = s.firstIndex(of: "]") else { return nil }
             let host = String(s[s.index(after: s.startIndex)..<close])
-            var port = -1
             let after = s.index(after: close)
             if after < s.endIndex, s[after] == ":" {
-                port = Int(s[s.index(after: after)...]) ?? -1
+                return (host, String(s[s.index(after: after)...]))
             }
-            return (host, port)
+            return (host, nil)
         }
         if let colon = s.lastIndex(of: ":") {
-            let host = String(s[s.startIndex..<colon])
-            let port = Int(s[s.index(after: colon)...]) ?? -1
-            return (host, port)
+            return (String(s[s.startIndex..<colon]), String(s[s.index(after: colon)...]))
         }
-        return (s, -1)
+        return (s, nil)
     }
 }
 

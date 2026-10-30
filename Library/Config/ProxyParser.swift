@@ -154,7 +154,8 @@ public enum ProxyParser {
     private static func parseHysteria2(_ uri: String) -> ProxyConfig? {
         let normalized = uri.replacingOccurrences(of: "hy2://", with: "hysteria2://")
         guard let u = ProxyURI.parse(normalized), let password = u.userInfo, let host = u.host else { return nil }
-        let port = u.port > 0 ? u.port : 443
+        let hopPorts = u.portSpec.flatMap(hysteria2HopPorts)
+        let port = hopPorts?.first?.lowerBound ?? hysteria2SinglePort(u.portSpec) ?? 443
         let name = u.fragment ?? host
         let p = u.query
         let sni = p["sni"] ?? host
@@ -165,11 +166,51 @@ public enum ProxyParser {
         var tls: [String: Any] = ["enabled": true, "server_name": sni]
         if insecure { tls["insecure"] = true }
         var ob: [String: Any] = [
-            "type": "hysteria2", "tag": name, "server": host, "server_port": port,
+            "type": "hysteria2", "tag": name, "server": host,
             "password": password, "tls": tls,
         ]
+        if let hopPorts {
+            // Port hopping, in the form the backend's node check dials.
+            ob["server_ports"] = hopPorts.map { "\($0.lowerBound):\($0.upperBound)" }
+            ob["hop_interval"] = "30s"
+        } else {
+            ob["server_port"] = port
+        }
         if !obfsType.isEmpty { ob["obfs"] = ["type": obfsType, "password": obfsPassword] }
         return ProxyConfig(tag: name, type: "hysteria2", server: host, serverPort: port, outbound: ob)
+    }
+
+    /// The port list a hysteria2 link may carry in place of one port
+    /// ("8443,9443,20000-40000"), as ranges for the core's server_ports.
+    /// nil for a single port or none, which stays server_port, and for a
+    /// malformed list, which the core would reject: such a link keeps the
+    /// 443 fallback.
+    private static func hysteria2HopPorts(_ spec: String) -> [ClosedRange<Int>]? {
+        guard spec.contains(",") || spec.contains("-") else { return nil }
+        var ranges: [ClosedRange<Int>] = []
+        for entry in spec.split(separator: ",", omittingEmptySubsequences: false) {
+            let bounds = entry.split(separator: "-", omittingEmptySubsequences: false)
+            guard bounds.count <= 2 else { return nil }
+            var ports: [Int] = []
+            for bound in bounds {
+                guard !bound.isEmpty, bound.allSatisfy({ $0.isASCII && $0.isNumber }),
+                      let port = Int(bound), (1 ... 65535).contains(port) else { return nil }
+                ports.append(port)
+            }
+            guard let first = ports.first, let last = ports.last, first <= last else { return nil }
+            ranges.append(first ... last)
+        }
+        return ranges
+    }
+
+    /// A single port as the link writes it: ASCII digits in 1...65535, the same
+    /// rule as each hop entry. Anything else (65536, +8443) keeps the 443
+    /// fallback, as on Android and the desktop, instead of a server_port the
+    /// core rejects together with the whole subscription.
+    private static func hysteria2SinglePort(_ spec: String?) -> Int? {
+        guard let spec, !spec.isEmpty, spec.allSatisfy({ $0.isASCII && $0.isNumber }),
+              let port = Int(spec), (1 ... 65535).contains(port) else { return nil }
+        return port
     }
 
     // MARK: - TROJAN
