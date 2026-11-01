@@ -14593,6 +14593,93 @@
           }
         }
       }
+    },
+    "Everything through VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё через VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部走 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部走 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همه‌چیز از طریق VPN"
+          }
+        }
+      }
+    },
+    "Off: Russian sites and services (.ru, .рф, Yandex, VK, banks, Gosuslugi) open directly, bypassing the VPN. On: everything goes through the VPN.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выключено: российские сайты и сервисы (.ru, .рф, Яндекс, VK, банки, Госуслуги) открываются напрямую, мимо VPN. Включено: всё идёт через VPN."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭：俄罗斯网站和服务（.ru、.рф、Yandex、VK、银行、Gosuslugi）直接连接，不经过 VPN。开启：所有流量都经过 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉：俄羅斯網站和服務（.ru、.рф、Yandex、VK、銀行、Gosuslugi）直接連線，不經過 VPN。開啟：所有流量都經過 VPN。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خاموش: سایت‌ها و سرویس‌های روسی (.ru، .рф، Yandex، VK، بانک‌ها، Gosuslugi) مستقیم و بدون VPN باز می‌شوند. روشن: همه‌چیز از طریق VPN می‌رود."
+          }
+        }
+      }
+    },
+    "Torrents always go direct, outside the VPN, under the terms of use.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Торренты всегда идут напрямую, без VPN, — по правилам использования."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根据使用条款，种子下载始终直接连接，不经过 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依照使用條款，種子下載一律直接連線，不經過 VPN。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طبق شرایط استفاده، تورنت‌ها همیشه مستقیم و بدون VPN می‌روند."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

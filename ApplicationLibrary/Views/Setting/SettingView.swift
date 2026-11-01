@@ -169,6 +169,10 @@ public struct SettingView: View {
     @State private var hwid = ""
     @State private var fakeDnsOn = true
     @State private var bypassLanOn = true
+    @State private var allThroughVpnOn = false
+    @State private var reloading = false
+    @State private var reloadAgain = false
+    @State private var alert: AlertState?
 
     // VPN4TV: connection toggles ported from Android Settings — FakeDNS (DNS-block
     // bypass, default on) and a single "connect automatically" that drives the
@@ -204,6 +208,78 @@ public struct SettingView: View {
                 }
             #endif
         }
+    }
+
+    // VPN4TV: "Everything through VPN" — off: Russian sites and services go
+    // direct (Russia direct, put in by the extension at every start and
+    // reload). Unlike the toggles above it applies at once: a change reloads a
+    // connected tunnel. Its own section, the explanation and the torrents note
+    // right under the toggle: on Apple TV the focus scrolls the form, and a
+    // note further down might never come into view. On the Mac they go in the
+    // label, as FormToggle does there.
+    @ViewBuilder private var vpn4tvRoutingSection: some View {
+        #if os(macOS)
+            Section {
+                allThroughVpnToggle {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label("Everything through VPN", systemImage: "globe")
+                        Text("Off: Russian sites and services (.ru, .рф, Yandex, VK, banks, Gosuslugi) open directly, bypassing the VPN. On: everything goes through the VPN.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text("Torrents always go direct, outside the VPN, under the terms of use.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        #else
+            Section {
+                allThroughVpnToggle {
+                    Label("Everything through VPN", systemImage: "globe")
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Off: Russian sites and services (.ru, .рф, Yandex, VK, banks, Gosuslugi) open directly, bypassing the VPN. On: everything goes through the VPN.")
+                    Text("Torrents always go direct, outside the VPN, under the terms of use.")
+                        .font(.caption2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        #endif
+    }
+
+    private func allThroughVpnToggle(@ViewBuilder label: () -> some View) -> some View {
+        Toggle(isOn: $allThroughVpnOn, label: label)
+            .onChangeCompat(of: allThroughVpnOn) { value in
+                Task {
+                    // .task loading the saved value lands here too: only a real change reloads.
+                    guard await SharedPreferences.allThroughVpn.get() != value else { return }
+                    await SharedPreferences.allThroughVpn.set(value)
+                    await reloadIfConnected()
+                }
+            }
+    }
+
+    /// Reload a connected tunnel so a change applies now. Changes made while a
+    /// reload is under way are merged into one more reload after it, so two
+    /// reloads never run in the extension at once.
+    private func reloadIfConnected() async {
+        if reloading {
+            reloadAgain = true
+            return
+        }
+        reloading = true
+        defer { reloading = false }
+        repeat {
+            reloadAgain = false
+            guard let profile = environments.extensionProfile, profile.status.isConnectedStrict else { return }
+            do {
+                try await profile.reloadService()
+            } catch {
+                alert = AlertState(action: "reload service", error: error)
+                return
+            }
+        } while reloadAgain
     }
 
     // VPN4TV: brand + support About section, shown on ALL platforms (upstream's
@@ -285,6 +361,7 @@ public struct SettingView: View {
                 #endif
             }
             vpn4tvConnectionSection
+            vpn4tvRoutingSection
             vpn4tvAboutSection
             Section("Advanced Settings") {
                 #if !os(tvOS)
@@ -297,7 +374,9 @@ public struct SettingView: View {
             hwid = await HwidService.get()
             fakeDnsOn = await SharedPreferences.fakeDnsEnabled.get()
             bypassLanOn = await SharedPreferences.bypassLan.get()
+            allThroughVpnOn = await SharedPreferences.allThroughVpn.get()
         }
+        .alert($alert)
         #if os(macOS)
         .formNavigationDestination(for: SettingsPage.self) { page in
             Self.destinationView(for: page)
