@@ -10,8 +10,9 @@ public enum SubscriptionUpdater {
     public struct Result {
         public let userInfo: SubscriptionUserInfo?
         public let updateIntervalHours: Int?
-        /// The config or a bridge sidecar differs from what was stored. Only then
-        /// is anything written, and only then should a running tunnel reload.
+        /// The config or a bridge sidecar differs from what was stored, or
+        /// what our server says about Russia direct does. Only then is anything
+        /// written, and only then should a running tunnel reload.
         public let changed: Bool
     }
 
@@ -53,8 +54,13 @@ public enum SubscriptionUpdater {
             return changed
         }
 
+        // Russia direct as our server has it for this subscription: from a
+        // successful answer only; a change reloads the running tunnel even when
+        // the config stayed as it was.
+        var routingChanged = false
         if let id = profile.id {
             await SubscriptionInfo.persist(fetched.userInfo, profileID: id)
+            routingChanged = await SubscriptionInfo.persistRuDirect(fetched.ruDirect, profileID: id)
         }
         profile.lastUpdated = Date()
         if let hours = fetched.updateIntervalHours {
@@ -62,6 +68,6 @@ public enum SubscriptionUpdater {
         }
         try await ProfileManager.update(profile)
 
-        return Result(userInfo: fetched.userInfo, updateIntervalHours: fetched.updateIntervalHours, changed: changed)
+        return Result(userInfo: fetched.userInfo, updateIntervalHours: fetched.updateIntervalHours, changed: changed || routingChanged)
     }
 }

@@ -129,6 +129,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             var fetchedTitle: String?
             var fetchedIntervalHours: Int?
             var fetchedUserInfo: SubscriptionUserInfo?
+            var fetchedRuDirect: RuDirectHeaders?
             for entry in configs {
                 let e = entry.trimmingCharacters(in: .whitespacesAndNewlines)
                 if e.hasPrefix("http://") || e.hasPrefix("https://") {
@@ -138,6 +139,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                     fetchedTitle = fetchedTitle ?? r.title
                     fetchedIntervalHours = fetchedIntervalHours ?? r.updateIntervalHours
                     fetchedUserInfo = fetchedUserInfo ?? r.userInfo
+                    fetchedRuDirect = fetchedRuDirect ?? r.ruDirect
                 } else {
                     combined += e + "\n"
                 }
@@ -179,6 +181,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             try await ProfileManager.create(profile)
             if let id = profile.id {
                 await SubscriptionInfo.persist(fetchedUserInfo, profileID: id)
+                await SubscriptionInfo.persistRuDirect(fetchedRuDirect, profileID: id)
                 await SharedPreferences.selectedProfileID.set(id)
             }
             isDone = true

@@ -42,6 +42,7 @@ public enum ManualImporter {
         try await ProfileManager.create(profile)
         if let id = profile.id {
             await SubscriptionInfo.persist(fetched.userInfo, profileID: id)
+            await SubscriptionInfo.persistRuDirect(fetched.ruDirect, profileID: id)
             await SharedPreferences.selectedProfileID.set(id)
         }
         return name
