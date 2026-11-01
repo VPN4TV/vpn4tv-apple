@@ -272,6 +272,23 @@ public class ExtensionProfile: ObservableObject {
             configContent = ConfigTransforms.injectBypassLanRule(configContent)
         }
         options["configContent"] = NSString(string: configContent)
+        // VPN4TV: Russia direct goes into the config in the extension, at every
+        // start and reload (RussiaDirectRuntime), so a start from the system's
+        // snapshot of these options gets it too; here only what decides it.
+        let ruDirect: String
+        if await SharedPreferences.allThroughVpn.get() {
+            ruDirect = "user"
+        } else if let id = profile.id, await SubscriptionInfo.ruDirectOff(profileID: id) {
+            ruDirect = "head"
+        } else {
+            ruDirect = "on"
+        }
+        options[RussiaDirectRuntime.optionState] = NSString(string: ruDirect)
+        if let id = profile.id {
+            let extra = await SubscriptionInfo.ruVpnExtra(profileID: id)
+            options[RussiaDirectRuntime.optionExtra] = NSString(string: extra.joined(separator: ","))
+        }
+        options[RussiaDirectRuntime.optionDnsFallback] = await NSNumber(value: SharedPreferences.ruDirectDnsFallback.get())
 
         // VPN4TV: pass bridge sidecar configs (xray/outline/wireproxy) written
         // next to the profile config to the NE, which starts the embedded bridges.

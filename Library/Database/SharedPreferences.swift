@@ -93,6 +93,21 @@ public enum SharedPreferences {
     // VPN4TV: LAN destinations go direct (ConfigTransforms.injectBypassLanRule);
     // default on, like Android.
     public static let bypassLan = Preference<Bool>("bypass_lan", defaultValue: true)
+    // VPN4TV: "Everything through VPN", the off switch of Russia direct
+    // (RussiaDirect). Off by default: Russian sites and services go direct, for
+    // everyone without a question, updated installs included. On by default in
+    // Ukrainian time zones, where Russian sites are blocked locally, until the
+    // user picks a side: the default is read anew while the key has no entry.
+    // To re-default everyone later, rename the key.
+    public static var allThroughVpn: Preference<Bool> {
+        Preference<Bool>("all_through_vpn", defaultValue: RussiaDirect.inUkrainianTimeZone())
+    }
+
+    // VPN4TV: session flag set by the app's dns-ru self-check
+    // (RussiaDirectDnsCheck) when Yandex does not answer through the tunnel
+    // while the proxy does: Russian names then resolve through dns-direct.
+    // Cleared by a connect the user asks for, like fakeDnsAutoDisabled.
+    public static let ruDirectDnsFallback = Preference<Bool>("ru_direct_dns_fallback", defaultValue: false)
 
     #if os(tvOS)
         public static let commandServerPort = Preference<Int32>("command_server_port", defaultValue: 0)

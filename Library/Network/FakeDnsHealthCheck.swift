@@ -71,8 +71,9 @@ public enum FakeDnsHealthCheck {
     }
 
     /// TCP-connect to a stable anycast IP:443 through the tunnel (no DNS). Success
-    /// on either = the selected outbound is forwarding.
-    private static func probeProxyAliveByIP() async -> Bool {
+    /// on either = the selected outbound is forwarding. Russia direct's dns-ru
+    /// self-check (RussiaDirectDnsCheck) asks it too.
+    static func probeProxyAliveByIP() async -> Bool {
         for ip in ["1.1.1.1", "8.8.8.8"] {
             if await tcpConnect(host: ip, port: 443, timeout: 5) { return true }
         }

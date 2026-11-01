@@ -12,6 +12,9 @@ public class ExtensionStartupError: Error {
     }
 }
 
+/// VPN4TV: the start watchdog gave up on the core; a start that failed this way is not retried.
+public final class ServiceStartTimeout: ExtensionStartupError {}
+
 extension ExtensionStartupError: LocalizedError {
     public var errorDescription: String? {
         message

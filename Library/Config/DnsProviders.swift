@@ -17,6 +17,8 @@ public enum DnsProviders {
         /// DoH cert carries IP SANs → the raw IP is usable as a sing-box https DNS server.
         let ipCertSan: Bool
         /// RU-jurisdiction: last resort for the probe only, NEVER in the in-app chain.
+        /// (Russia direct's dns-ru asks Yandex for Russian names only, outside the
+        /// tunnel: RussiaDirectLists.dnsRuServer, not this registry.)
         let lastResort: Bool
         init(name: String, dohUrls: [String], jsonUrls: [String] = [], udpIps: [String] = [], ipCertSan: Bool = false, lastResort: Bool = false) {
             self.name = name; self.dohUrls = dohUrls; self.jsonUrls = jsonUrls

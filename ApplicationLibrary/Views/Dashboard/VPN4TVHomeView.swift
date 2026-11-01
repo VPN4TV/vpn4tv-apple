@@ -57,7 +57,10 @@ public struct VPN4TVHomeView: View {
             if phase == .active { environments.connect() }
         }
         .onChangeCompat(of: profile.status) { status in
-            if status.isConnectedStrict { FakeDnsHealthCheck.runIfNeeded(profile) }
+            if status.isConnectedStrict {
+                FakeDnsHealthCheck.runIfNeeded(profile)
+                RussiaDirectDnsCheck.runIfNeeded(profile)
+            }
         }
         .onReceive(environments.commandClient.$groups) { groups in
             groupModel.setGroups(groups)
@@ -221,6 +224,8 @@ public struct VPN4TVHomeView: View {
                 // User-initiated connect: re-enable FakeDNS (clear a prior
                 // session's self-heal auto-disable) so it's retried on this network.
                 await SharedPreferences.fakeDnsAutoDisabled.set(false)
+                // Likewise dns-ru for Russia direct's Russian names.
+                await SharedPreferences.ruDirectDnsFallback.set(false)
                 try await profile.start()
             }
         } catch {

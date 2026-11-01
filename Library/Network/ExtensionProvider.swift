@@ -16,6 +16,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     private lazy var platformInterface = ExtensionPlatformInterface(self)
     public var tunnelOptions: [String: NSObject]?
     private var startOptionsURL: URL?
+    /// VPN4TV: the tunnel is stopping; a failed start is not retried then.
+    private var stopping = false
+    private let russiaDirect = RussiaDirectRuntime.shared
 
     public struct OverridePreferences {
         public var includeAllNetworks: Bool = false
@@ -177,6 +180,16 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         LibboxPromoteOOMDraft()
 
+        // VPN4TV: Russia direct. Its crash guard keeps its marks next to the
+        // start options; a start of the tunnel is a new session for it.
+        stopping = false
+        russiaDirect.configure(basePath: basePath) { content in
+            var error: NSError?
+            LibboxCheckConfig(content, &error)
+            return error.map { $0.localizedDescription }
+        }
+        russiaDirect.newSession()
+
         var error: NSError?
         commandServer = LibboxNewCommandServer(platformInterface, platformInterface, &error)
         if let error {
@@ -225,6 +238,20 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
     }
 
+    /// VPN4TV: one line for support after every start and reload: whether
+    /// Russia direct is in and why not. Into the core's log (the Logs screen),
+    /// after the start, since a start clears that log.
+    private func logRussiaDirect(_ prepared: RussiaDirectRuntime.Prepared) {
+        let line = prepared.line
+        if prepared.warn {
+            Self.logger.warning("\(line, privacy: .public)")
+        } else {
+            Self.logger.info("\(line, privacy: .public)")
+        }
+        // libbox log levels: 3 warn, 4 info.
+        commandServer?.writeMessage(prepared.warn ? 3 : 4, message: (prepared.warn ? "WARN " : "INFO ") + line)
+    }
+
     private func startServiceWithWatchdog(_ configContent: String, _ options: LibboxOverrideOptions) async throws {
         let timeoutSeconds: UInt64 = 20
         let server = commandServer
@@ -237,7 +264,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             group.addTask {
                 try await Task.sleep(nanoseconds: timeoutSeconds * NSEC_PER_SEC)
                 CrashUpload.upload(VTDebugGoroutineDump(), kind: "hang")
-                throw ExtensionStartupError("service start timed out after \(timeoutSeconds)s; goroutine dump uploaded")
+                throw ServiceStartTimeout("service start timed out after \(timeoutSeconds)s; goroutine dump uploaded")
             }
             defer { group.cancelAll() }
             try await group.next()
@@ -267,17 +294,53 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
 
         let options = LibboxOverrideOptions()
+        // The bridges require the BridgeAuth pair; it goes into the config in
+        // memory only, never into the stored profile. That is the base, the
+        // config without Russia direct: what a start that fails with it is
+        // retried with (RussiaDirectRuntime).
+        let base = BridgeAuth.applyToSingbox(configContent)
+        var routed = await russiaDirect.prepare(base, startOptions: tunnelOptions)
         do {
             // VPN4TV: watchdog — a hung libbox start would hang the NE until the
             // OS reaps it, invisible in the field. Race the (blocking) start
             // against a timeout; on timeout, upload a goroutine dump (kind=hang)
             // and fail cleanly so the tunnel errors out instead of wedging.
-            // The bridges require the BridgeAuth pair; it goes into the config in
-            // memory only, never into the stored profile.
-            try await startServiceWithWatchdog(BridgeAuth.applyToSingbox(configContent), options)
-        } catch {
+            try await startServiceWithWatchdog(routed.content, options)
+        } catch let error as ServiceStartTimeout {
+            // Not retried: a second wait would outlast what the system gives a
+            // start. With Russia direct in, it costs the block (crash guard).
+            if routed.guarded { russiaDirect.startHung() }
             throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
+        } catch {
+            // A start that fails with Russia direct is retried without it; if
+            // that fails too, the block was not the cause and the error is the
+            // one the user saw before. Without it means with the torrents rule
+            // alone: torrents go direct in every mode.
+            let fallback = RussiaDirectRuntime.torrentsOnly(base, reason: "session")
+            if routed.content == base || routed.content == fallback || stopping {
+                russiaDirect.onStopped()
+                throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
+            }
+            Self.logger.warning("start with Russia direct failed, retrying without it: \(error.localizedDescription, privacy: .public)")
+            do {
+                try await startServiceWithWatchdog(fallback, options)
+            } catch let retryError {
+                russiaDirect.onStopped()
+                throw ExtensionStartupError("(packet-tunnel) error: start service: \(retryError.localizedDescription)")
+            }
+            russiaDirect.rolledBack(error.localizedDescription)
+            routed = RussiaDirectRuntime.Prepared(
+                content: fallback,
+                state: "off (session: the start with it failed: \(error.localizedDescription))",
+                warn: true
+            )
         }
+        logRussiaDirect(routed)
+        russiaDirect.onRunning(routed) { [weak self] in
+            guard let self else { return false }
+            return self.commandServer != nil && !self.stopping
+        }
+        russiaDirect.publish(routed)
         #if os(macOS)
             if !Variant.useSystemExtension, commandServer!.needWIFIState() {
                 locationManager = CLLocationManager()
@@ -306,6 +369,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         } catch {
             writeMessage("(packet-tunnel) stop service: \(error.localizedDescription)")
         }
+        // VPN4TV: a stop in order, not a crash: Russia direct's crash guard comes off.
+        russiaDirect.onStopped()
         // VPN4TV: stop the embedded bridges after the sing-box service closes.
         BridgeOrchestrator.stopAll()
         platformInterface.reset()
@@ -322,6 +387,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
     override open func stopTunnel(with reason: NEProviderStopReason) async {
         writeMessage("(packet-tunnel) stopping, reason: \(reason)")
+        stopping = true
         stopService()
         if let server = commandServer {
             try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
