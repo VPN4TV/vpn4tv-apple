@@ -126,7 +126,9 @@ public enum ConfigGenerator {
             "inbounds": [[
                 "type": "tun", "tag": "tun-in",
                 "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
-                "auto_route": true, "strict_route": true, "stack": "mixed",
+                // VPN4TV: no "stack": sing-tun picks mixed by itself, and gvisor
+                // under includeAllNetworks, which refuses a pinned mixed.
+                "auto_route": true, "strict_route": true,
             ]],
             "outbounds": buildOutbounds(procs),
             "route": buildRoute(procs),

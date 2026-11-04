@@ -345,6 +345,8 @@ public class ExtensionProfile: ObservableObject {
         // VPN4TV: the cache file, where the core remembers the chosen server,
         // also in configs saved before the generator always wrote it.
         configContent = ConfigTransforms.ensureCacheFile(configContent)
+        // VPN4TV: and without the pinned mixed stack, which includeAllNetworks refuses.
+        configContent = ConfigTransforms.dropMixedStack(configContent)
         // VPN4TV: strip FakeDNS when the user disabled it or the post-connect
         // health self-heal flagged the fakeip path as broken on this network.
         let fakeDnsEnabled = await SharedPreferences.fakeDnsEnabled.get()

@@ -155,6 +155,23 @@ public enum ConfigTransforms {
         return JSON.string(root)
     }
 
+    /// VPN4TV: the tun inbound without "stack": "mixed", which configs saved
+    /// before the generator stopped writing it still pin. With no stack sing-tun
+    /// picks mixed by itself, so nothing changes, except under includeAllNetworks
+    /// (Settings > Packet Tunnel): a pinned mixed fails every start there, an
+    /// empty stack is gvisor. Any other stack a config names stays.
+    public static func dropMixedStack(_ jsonText: String) -> String {
+        guard var root = JSON.object(jsonText),
+              var inbounds = root["inbounds"] as? [[String: Any]],
+              inbounds.contains(where: { $0.str("type") == "tun" && $0.str("stack") == "mixed" })
+        else { return jsonText }
+        for i in inbounds.indices where inbounds[i].str("type") == "tun" && inbounds[i].str("stack") == "mixed" {
+            inbounds[i].removeValue(forKey: "stack")
+        }
+        root["inbounds"] = inbounds
+        return JSON.string(root)
+    }
+
     /// Remove the fakeip server, its rules, the HTTPS/SVCB reject rule, and
     /// the fake addresses from the cache file — for when the user disables
     /// FakeDNS. Mirrors BoxService.stripFakeDns. VPN4TV: the cache file itself
