@@ -109,6 +109,10 @@ public enum SharedPreferences {
     // Cleared by a connect the user asks for, like fakeDnsAutoDisabled.
     public static let ruDirectDnsFallback = Preference<Bool>("ru_direct_dns_fallback", defaultValue: false)
 
+    // VPN4TV: the build whose generator shape the saved configs were last brought
+    // to (SavedConfigUpgrade runs ConfigUpgrade once when the build changes).
+    public static let savedConfigUpgradeBuild = Preference<String>("saved_config_upgrade_build", defaultValue: "")
+
     #if os(tvOS)
         public static let commandServerPort = Preference<Int32>("command_server_port", defaultValue: 0)
         public static let commandServerSecret = Preference<String>("command_server_secret", defaultValue: "")

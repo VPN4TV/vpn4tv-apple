@@ -145,7 +145,7 @@ public enum ConfigGenerator {
     /// UDP goes as XUDP inside the same TCP connection, which xray takes on
     /// through the outbound it was given; no network limit. As Native 5.4.0
     /// (ConfigGenerator.toXrayBridgeOutbound), without bind_interface (see BridgePorts).
-    private static func xrayBridgeOutbound(tag: String, port: Int) -> [String: Any] {
+    static func xrayBridgeOutbound(tag: String, port: Int) -> [String: Any] {
         ["type": "vless", "tag": tag, "server": BridgePorts.socksHost, "server_port": port,
          "uuid": BridgeAuth.uuidPlaceholder, "packet_encoding": "xudp"]
     }

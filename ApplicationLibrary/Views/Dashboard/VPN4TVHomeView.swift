@@ -51,7 +51,14 @@ public struct VPN4TVHomeView: View {
         .onAppear {
             environments.connect()
             groupModel.connect()
-            Task { await reload() }
+            Task {
+                // Saved configs to the current generator's shape, once per build,
+                // before anything reads them; a running tunnel takes the change.
+                if await SavedConfigUpgrade.runIfNeeded(), profile.status.isConnectedStrict {
+                    try? await profile.reloadService()
+                }
+                await reload()
+            }
         }
         .onChangeCompat(of: scenePhase) { phase in
             if phase == .active { environments.connect() }
