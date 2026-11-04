@@ -56,9 +56,10 @@ public struct VPN4TVHomeView: View {
             groupModel.connect()
             Task {
                 // Saved configs to the current generator's shape, once per build,
-                // before anything reads them; a running tunnel takes the change.
-                if await SavedConfigUpgrade.runIfNeeded(), profile.status.isConnectedStrict {
-                    try? await profile.reloadService()
+                // before anything reads them; a running tunnel takes the change,
+                // a stopped one gets fresh saved start options.
+                if await SavedConfigUpgrade.runIfNeeded() {
+                    try? await profile.applyProfileChange()
                 }
                 await reload()
             }
@@ -153,8 +154,16 @@ public struct VPN4TVHomeView: View {
                 .onChangeCompat(of: selectedProfileID) { id in
                     guard id != -1 else { return }
                     Task {
+                        // reload() sets the picker from the stored selection as
+                        // well: only a new pick switches the tunnel to it.
+                        guard await SharedPreferences.selectedProfileID.get() != id else { return }
                         await SharedPreferences.selectedProfileID.set(id)
                         environments.selectedProfileUpdate.send()
+                        do {
+                            try await environments.applySelectedProfile()
+                        } catch {
+                            alert = AlertState(action: "reload service", error: error)
+                        }
                     }
                 }
             } else if let sel = selectedProfile {
@@ -369,9 +378,10 @@ public struct VPN4TVHomeView: View {
             let result = try await SubscriptionUpdater.update(sel)
             // Apply a changed config to the running tunnel. reloadService hands the
             // extension fresh start options from disk; a bare serviceReload would
-            // only replay the config the tunnel started with.
-            if result.changed, profile.status.isConnectedStrict {
-                try? await profile.reloadService()
+            // only replay the config the tunnel started with. A stopped tunnel
+            // gets fresh saved start options for a start by the system.
+            if result.changed {
+                try? await profile.applyProfileChange()
             }
             environments.profileUpdate.send()
             await reload()

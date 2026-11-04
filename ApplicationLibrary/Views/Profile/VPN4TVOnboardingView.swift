@@ -76,7 +76,13 @@ public struct VPN4TVOnboardingView: View {
         }
         .onAppear { viewModel.start(extensionProfile: environments.extensionProfile) }
         .onDisappear { viewModel.stop() }
-        .onChangeCompat(of: viewModel.isDone) { done in if done { dismiss() } }
+        .onChangeCompat(of: viewModel.isDone) { done in
+            guard done else { return }
+            // VPN4TV: the new profile is the selected one: saved start options
+            // for a start by the system (the tunnel was stopped for the poll).
+            Task { try? await environments.applySelectedProfile() }
+            dismiss()
+        }
         .onChangeCompat(of: scenePhase) { phase in if phase == .active { viewModel.pokeOnResume() } }
     }
 }

@@ -183,13 +183,25 @@ public struct SettingView: View {
                 Label("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled")
             }
             .onChangeCompat(of: fakeDnsOn) { value in
-                Task { await SharedPreferences.fakeDnsEnabled.set(value) }
+                Task {
+                    // VPN4TV: .task loading the saved value lands here too: only a
+                    // real change rewrites the saved start options, which a start
+                    // by the system (Control Center, on-demand) runs with.
+                    guard await SharedPreferences.fakeDnsEnabled.get() != value else { return }
+                    await SharedPreferences.fakeDnsEnabled.set(value)
+                    await environments.extensionProfile?.refreshStartOptionsSnapshot()
+                }
             }
             Toggle(isOn: $bypassLanOn) {
                 Label("Bypass LAN", systemImage: "house")
             }
             .onChangeCompat(of: bypassLanOn) { value in
-                Task { await SharedPreferences.bypassLan.set(value) }
+                Task {
+                    // VPN4TV: as FakeDNS above.
+                    guard await SharedPreferences.bypassLan.get() != value else { return }
+                    await SharedPreferences.bypassLan.set(value)
+                    await environments.extensionProfile?.refreshStartOptionsSnapshot()
+                }
             }
             // Auto-connect lives in the Automatic Start screen (on-demand modes);
             // a duplicate toggle here was redundant.
@@ -262,7 +274,8 @@ public struct SettingView: View {
 
     /// Reload a connected tunnel so a change applies now. Changes made while a
     /// reload is under way are merged into one more reload after it, so two
-    /// reloads never run in the extension at once.
+    /// reloads never run in the extension at once. VPN4TV: a stopped tunnel
+    /// gets fresh saved start options instead, for a start by the system.
     private func reloadIfConnected() async {
         if reloading {
             reloadAgain = true
@@ -272,7 +285,11 @@ public struct SettingView: View {
         defer { reloading = false }
         repeat {
             reloadAgain = false
-            guard let profile = environments.extensionProfile, profile.status.isConnectedStrict else { return }
+            guard let profile = environments.extensionProfile else { return }
+            guard profile.status.isConnectedStrict else {
+                await profile.refreshStartOptionsSnapshot()
+                return
+            }
             do {
                 try await profile.reloadService()
             } catch {

@@ -316,6 +316,14 @@ public class ExtensionEnvironments: ObservableObject {
         }
     }
 
+    /// VPN4TV: after the selection changed or a profile came in (the Home
+    /// picker, LAN or paste import, a deep link, onboarding): a connected tunnel
+    /// switches to it at once, a stopped one gets fresh saved start options for
+    /// a start by the system (ExtensionProfile.applyProfileChange).
+    public func applySelectedProfile() async throws {
+        try await extensionProfile?.applyProfileChange()
+    }
+
     /// Whether a service daemon (local extension or remote server) is available
     /// for command client calls.
     public var serviceAvailable: Bool {

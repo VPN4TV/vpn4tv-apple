@@ -23,9 +23,10 @@ public extension Profile {
     nonisolated func onProfileUpdated() async throws {
         if await SharedPreferences.selectedProfileID.get() == id {
             if let profile = try? await ExtensionProfile.load() {
-                if await profile.status == .connected {
-                    try await profile.reloadService()
-                }
+                // VPN4TV: a stopped tunnel gets fresh saved start options, so a
+                // start by the system (Control Center, on-demand) runs the new
+                // config, not the one of the last start from the app.
+                try await profile.applyProfileChange()
             }
         }
     }

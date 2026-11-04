@@ -139,6 +139,12 @@ public class ExtensionProfile: ObservableObject {
 
     public func updateOnDemand(enabled: Bool, useDefaultRules: Bool) async throws {
         guard let manager else { return }
+        // VPN4TV: armed on-demand starts the tunnel from the saved start options:
+        // bring them up to date first.
+        if enabled, !status.isConnected {
+            await refreshStartOptionsSnapshot()
+        }
+        await loadManager()
         manager.isOnDemandEnabled = enabled
         if !enabled {
             if let proto = manager.protocolConfiguration as? NETunnelProviderProtocol {
@@ -173,6 +179,12 @@ public class ExtensionProfile: ObservableObject {
         isPreparing = true
         defer { isPreparing = false }
         try await fetchProfile()
+        // VPN4TV: the options first, saved where starts by the system read them,
+        // and only then the configuration with on-demand armed: once it is saved
+        // the system may start the tunnel by itself, from those saved options.
+        let options = try await prepareStartOptions(.start)
+        Self.writeStartOptionsSnapshot(options)
+        await loadManager()
         manager.isEnabled = true
         let alwaysOn = await SharedPreferences.alwaysOn.get()
         let onDemandEnabled = await SharedPreferences.onDemandEnabled.get()
@@ -202,8 +214,18 @@ public class ExtensionProfile: ObservableObject {
             }
         #endif
         try await manager.saveToPreferences()
-        let options = try await prepareStartOptions(.start)
-        try manager.connection.startVPNTunnel(options: options)
+        do {
+            try manager.connection.startVPNTunnel(options: options)
+        } catch {
+            // VPN4TV: with on-demand armed the save may already have started it
+            // (from the options saved above).
+            let current = manager.connection.status
+            if current == .connecting || current == .connected {
+                logger.info("startVPNTunnel: already \(current == .connected ? "connected" : "connecting"): \(error.localizedDescription)")
+                return
+            }
+            throw error
+        }
     }
 
     public func reloadService() async throws {
@@ -245,6 +267,9 @@ public class ExtensionProfile: ObservableObject {
         /// refresh (its callers have just updated, or changed a setting); only
         /// server names without a fresh answer in the cache are resolved.
         case reload
+        /// The saved start options for starts by the system: nothing from the
+        /// network, only what is cached.
+        case snapshot
     }
 
     /// VPN4TV: what an expired subscription's refresh may hold up a start for;
@@ -293,7 +318,7 @@ public class ExtensionProfile: ObservableObject {
         let hosts = ConfigTransforms.serverHosts(configContent)
         let preferred = await DnsProber.cached()?.passed ?? []
         async let probedDns: DnsProber.DnsResult? = mode == .start ? DnsProber.forStart() : DnsProber.cached()
-        async let pinned = DoHResolver.preResolve(hosts, budget: Self.resolveBudget, preferred: preferred)
+        async let pinned = DoHResolver.preResolve(hosts, budget: Self.resolveBudget, network: mode != .snapshot, preferred: preferred)
         configContent = await ConfigTransforms.injectProbedDns(configContent, probedDns)
         configContent = await ConfigTransforms.injectResolvedHosts(configContent, pinned)
         // VPN4TV: strip FakeDNS when the user disabled it or the post-connect
@@ -406,6 +431,72 @@ public class ExtensionProfile: ObservableObject {
         }
     }
 
+    // MARK: - VPN4TV: saved start options
+
+    /// VPN4TV: starts by the system (Control Center, the VPN switch in
+    /// Settings, on-demand, the widget) carry no options; the extension then
+    /// replays start_options.plist (ExtensionProvider.resolveStartOptions),
+    /// which it writes itself only at a start or reload from the app. The app
+    /// rewrites it whenever what goes into it changes, so such a start runs the
+    /// current profile and settings.
+    private nonisolated static func writeStartOptionsSnapshot(_ options: [String: NSObject]) {
+        #if os(macOS)
+            // The system extension keeps its copy in its own home directory.
+            if Variant.useSystemExtension { return }
+        #endif
+        guard (options["configContent"] as? String)?.isEmpty == false else { return }
+        let url = FilePath.sharedDirectory.appendingPathComponent(ExtensionStartOptions.snapshotFileName)
+        do {
+            try ExtensionStartOptions.encode(options).write(to: url, options: .atomic)
+        } catch {
+            logger.warning("write start options: \(error.localizedDescription)")
+        }
+    }
+
+    /// VPN4TV: rebuild the saved start options from the selected profile and
+    /// the current settings, with nothing from the network (the cached DNS probe
+    /// and server names). For a setting that applies at the next start.
+    public func refreshStartOptionsSnapshot() async {
+        guard !isMock, manager != nil else { return }
+        do {
+            let options = try await prepareStartOptions(.snapshot)
+            Self.writeStartOptionsSnapshot(options)
+        } catch {
+            logger.debug("start options snapshot: \(error.localizedDescription)")
+        }
+    }
+
+    /// VPN4TV: the selected profile, its config or a setting that goes into
+    /// the start options changed: a connected tunnel reloads with it at once,
+    /// otherwise the saved start options are rewritten for the next start.
+    public func applyProfileChange() async throws {
+        if status.isConnectedStrict {
+            try await reloadService()
+        } else {
+            await refreshStartOptionsSnapshot()
+        }
+    }
+
+    /// VPN4TV: Control Center, the widget and Shortcuts save the same
+    /// configuration from other processes; saving the copy loaded at launch
+    /// after that fails (configurationStale). Load it again before each save.
+    private func loadManager() async {
+        guard let manager else { return }
+        do {
+            try await manager.loadFromPreferences()
+        } catch {
+            logger.warning("load VPN configuration: \(error.localizedDescription)")
+            return
+        }
+        if let observer, manager.connection !== connection {
+            NotificationCenter.default.removeObserver(observer)
+            self.observer = nil
+            register()
+        }
+        connection = manager.connection
+        status = manager.connection.status
+    }
+
     public func fetchProfile() async throws {
         let profileID = await SharedPreferences.selectedProfileID.get()
         if let profile = try await ProfileManager.get(profileID), profile.type == .icloud {
@@ -422,6 +513,7 @@ public class ExtensionProfile: ObservableObject {
             return
         }
         guard let manager else { return }
+        await loadManager()
         if manager.isOnDemandEnabled {
             if let proto = manager.protocolConfiguration as? NETunnelProviderProtocol {
                 var config = proto.providerConfiguration ?? [:]
@@ -429,15 +521,25 @@ public class ExtensionProfile: ObservableObject {
                 proto.providerConfiguration = config
             }
             manager.isOnDemandEnabled = false
-            try await manager.saveToPreferences()
+            // VPN4TV: a failed save must not keep the tunnel up: stop it anyway.
+            do {
+                try await manager.saveToPreferences()
+            } catch {
+                logger.warning("disable on-demand: \(error.localizedDescription)")
+            }
         }
-        do {
-            try await Task.detached(priority: .userInitiated) {
+        // VPN4TV: closing the service over the command server first is a
+        // courtesy, not a condition: while a start hangs it does not answer, and
+        // the stop must still reach the system. The extension's stopTunnel
+        // closes the service anyway.
+        let close = Task.detached(priority: .userInitiated) {
+            do {
                 try LibboxNewStandaloneCommandClient()!.serviceClose()
-            }.value
-        } catch {
-            logger.debug("serviceClose error: \(error.localizedDescription)")
+            } catch {
+                logger.debug("serviceClose error: \(error.localizedDescription)")
+            }
         }
+        _ = await Self.valueWithin(1, of: close)
         manager.connection.stopVPNTunnel()
     }
 

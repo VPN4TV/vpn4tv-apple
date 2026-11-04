@@ -404,6 +404,14 @@ struct MainView: View {
                     environments.selectedProfileUpdate.send()
                 } catch {
                     alert = AlertState(action: "import profile from URL", error: error)
+                    return
+                }
+                // VPN4TV: the imported profile is the selected one now: a running
+                // tunnel switches to it, a stopped one starts with it next time.
+                do {
+                    try await environments.applySelectedProfile()
+                } catch {
+                    alert = AlertState(action: "reload service", error: error)
                 }
             }
         } else {

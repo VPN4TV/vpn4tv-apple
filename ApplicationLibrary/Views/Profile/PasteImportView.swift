@@ -52,6 +52,9 @@ public struct PasteImportView: View {
                 _ = try await ManualImporter.importText(text)
                 environments.profileUpdate.send()
                 environments.selectedProfileUpdate.send()
+                // VPN4TV: the imported profile is the selected one now: a running
+                // tunnel switches to it, a stopped one starts with it next time.
+                try? await environments.applySelectedProfile()
                 importing = false
                 dismiss()
             } catch {
