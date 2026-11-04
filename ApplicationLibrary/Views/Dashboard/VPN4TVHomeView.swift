@@ -21,7 +21,7 @@ public struct VPN4TVHomeView: View {
     @State private var showOnboarding = false
     @State private var didAutoOnboard = false
     @State private var isUpdating = false
-    @State private var status: LibboxStatusMessage?
+    @State private var showServers = false
     @State private var alert: AlertState?
 
     public init() {}
@@ -57,6 +57,12 @@ public struct VPN4TVHomeView: View {
             if phase == .active { environments.connect() }
         }
         .onChangeCompat(of: profile.status) { status in
+            // environments.connect() does nothing while the tunnel is down, so the
+            // one from onAppear is lost when the user connects from this screen; the
+            // servers then came only when something else reconnected the client.
+            if status.isConnected {
+                environments.connect()
+            }
             if status.isConnectedStrict {
                 FakeDnsHealthCheck.runIfNeeded(profile)
                 RussiaDirectDnsCheck.runIfNeeded(profile)
@@ -65,7 +71,6 @@ public struct VPN4TVHomeView: View {
         .onReceive(environments.commandClient.$groups) { groups in
             groupModel.setGroups(groups)
         }
-        .onReceive(environments.commandClient.statusPublisher) { status = $0 }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
         .sheet(isPresented: $showOnboarding, onDismiss: { Task { await reload() } }) {
@@ -80,6 +85,19 @@ public struct VPN4TVHomeView: View {
             }
             #if os(macOS)
             .frame(minWidth: 520, minHeight: 500)
+            #endif
+        }
+        .sheet(isPresented: $showServers) {
+            NavigationStackCompat {
+                VPN4TVServerListView(groupModel: groupModel, groupTag: serverGroup?.tag ?? "")
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { showServers = false }
+                        }
+                    }
+            }
+            #if os(macOS)
+            .frame(minWidth: 420, minHeight: 480)
             #endif
         }
     }
@@ -137,23 +155,29 @@ public struct VPN4TVHomeView: View {
 
     // MARK: - server selector
 
+    // The current server as a button that opens the server list, as on Android
+    // (Home → ServersScreen). A menu Picker here was rebuilt with every group update
+    // and threw the user back to the top while scrolling through it.
     @ViewBuilder private var serverSelector: some View {
         if let group = serverGroup, !group.items.isEmpty {
-            // Native Picker(.menu) renders the selected item's own label as the
-            // collapsed value — no custom-menu-label clipping (which hid the name).
-            Picker(selection: Binding(
-                get: { group.selected },
-                set: { groupModel.selectOutbound(groupTag: group.tag, outboundTag: $0) }
-            )) {
-                ForEach(group.items, id: \.tag) { item in
-                    Text(item.urlTestDelay > 0 ? "\(item.tag) · \(item.delayString)" : item.tag)
-                        .tag(item.tag)
-                }
+            Button {
+                showServers = true
             } label: {
-                Text("Server")
+                HStack(spacing: 8) {
+                    Text(verbatim: group.selected)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if let item = group.items.first(where: { $0.tag == group.selected }), item.urlTestDelay > 0 {
+                        Text(item.delayString)
+                            .foregroundStyle(item.delayColor)
+                            .monospacedDigit()
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.bold())
+                        .foregroundStyle(.secondary)
+                }
             }
-            .pickerStyle(.menu)
-            .fixedSize()
+            .buttonStyle(.bordered)
         }
     }
 
@@ -180,22 +204,29 @@ public struct VPN4TVHomeView: View {
             if profile.status.isConnectedStrict {
                 serverSelector
                     .frame(maxWidth: 360)
-                trafficTotals
+                TrafficTotals()
             }
         }
     }
 
     // Session traffic totals only — no per-second speed (that reads as noise to
-    // users, per product decision).
-    @ViewBuilder private var trafficTotals: some View {
-        if let status {
+    // users, per product decision). Its own view, so the status that comes every
+    // second redraws these two labels and not the whole Home.
+    private struct TrafficTotals: View {
+        @EnvironmentObject private var environments: ExtensionEnvironments
+        @State private var status: LibboxStatusMessage?
+
+        var body: some View {
             HStack(spacing: 20) {
-                Label(VTFormatBytes(status.uplinkTotal), systemImage: "arrow.up")
-                Label(VTFormatBytes(status.downlinkTotal), systemImage: "arrow.down")
+                if let status {
+                    Label(VTFormatBytes(status.uplinkTotal), systemImage: "arrow.up")
+                    Label(VTFormatBytes(status.downlinkTotal), systemImage: "arrow.down")
+                }
             }
             .font(.callout)
             .foregroundStyle(.secondary)
             .monospacedDigit()
+            .onReceive(environments.commandClient.statusPublisher) { status = $0 }
         }
     }
 
@@ -242,6 +273,8 @@ public struct VPN4TVHomeView: View {
         } label: {
             Label("Add key via Telegram →", systemImage: "paperplane.fill")
                 .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
         }

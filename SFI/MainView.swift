@@ -44,16 +44,10 @@ struct MainView: View {
 
     @ViewBuilder
     private func tabContent(for page: NavigationPage) -> some View {
+        // VPN4TV: no bottom status pill (accessoryInset). Home has its own connect
+        // button and status; the pill only repeated them on every tab.
         let content = page.contentView
             .navigationTitle(page.title)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                accessoryInset
-                    .transaction { transaction in
-                        if !initializedTabs.contains(page) {
-                            transaction.disablesAnimations = true
-                        }
-                    }
-            }
             .onAppear {
                 if !initializedTabs.contains(page) {
                     DispatchQueue.main.async {
@@ -63,6 +57,14 @@ struct MainView: View {
             }
         if page == .logs {
             content.navigationBarTitleDisplayMode(.inline)
+        } else if page == .dashboard {
+            // VPN4TV: Home draws its own VPN4TV title. The bar only repeated the tab's
+            // name in large type above it, with a menu of the upstream dashboard cards.
+            if #available(iOS 16.0, *) {
+                content.toolbar(.hidden, for: .navigationBar)
+            } else {
+                content.navigationBarHidden(true)
+            }
         } else {
             content
         }
