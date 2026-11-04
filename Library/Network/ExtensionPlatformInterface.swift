@@ -375,6 +375,12 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         #endif
     }
 
+    // VPN4TV: the core calls this on every network change (ResetNetwork). Upstream
+    // cleared the settings (nil) and applied them again: between the two the
+    // tunnel had no routes, and apps reconnecting at that moment, together with
+    // their DNS, went out through the physical interface with the real address.
+    // Applying the same settings again makes the system take its DNS
+    // configuration anew without that gap. (Android leaves this empty.)
     public func clearDNSCache() {
         guard let networkSettings else {
             return
@@ -382,11 +388,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         runBlocking {
             self.tunnel.reasserting = true
             defer { self.tunnel.reasserting = false }
-            await withCheckedContinuation { continuation in
-                self.tunnel.setTunnelNetworkSettings(nil) { _ in
-                    continuation.resume()
-                }
-            }
             await withCheckedContinuation { continuation in
                 self.tunnel.setTunnelNetworkSettings(networkSettings) { _ in
                     continuation.resume()
