@@ -8,6 +8,8 @@ import Foundation
 
 /// Loopback SOCKS ports for the embedded bridges. Must match between the
 /// socks outbounds in the sing-box config and the bridge sidecar configs.
+/// VPN4TV: the canonical range, what is written to disk; the extension moves
+/// it to this install's random base when it starts them (BridgePortBase).
 enum BridgePorts {
     // VPN4TV: 127.0.0.127 (what Android uses) does not exist on Darwin: XNU only
     // assigns 127.0.0.1 to lo0, so the bridges are told to listen there.

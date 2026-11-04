@@ -490,8 +490,14 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // The bridges require the BridgeAuth pair; it goes into the config in
         // memory only, never into the stored profile. That is the base, the
         // config without Russia direct: what a start that fails with it is
-        // retried with (RussiaDirectRuntime).
-        let base = BridgeAuth.applyToSingbox(configContent)
+        // retried with (RussiaDirectRuntime). VPN4TV: the outbounds to the
+        // bridges go to this install's ports, where BridgeOrchestrator started
+        // them (BridgePortBase).
+        let served = BridgePortBase.servedPorts([
+            BridgeOrchestrator.optionXray, BridgeOrchestrator.optionOutline, BridgeOrchestrator.optionWireproxy,
+            BridgeOrchestrator.optionOlcrtc, BridgeOrchestrator.optionTrustTunnel,
+        ].map { startOptions?[$0] as? String })
+        let base = BridgePortBase.applyToSingbox(BridgeAuth.applyToSingbox(configContent), served: served)
         setPhase(stage + "russia-direct")
         var routed = await russiaDirect.prepare(base, startOptions: startOptions)
         do {

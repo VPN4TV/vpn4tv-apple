@@ -213,18 +213,20 @@ enum BridgeOrchestrator {
     /// nothing to start: an Outline sidecar whose every key is still unknown (see
     /// OutlineDynamicKeys.dropUnresolved). The old bridge of that kind is stopped
     /// then, and the tunnel goes on without it.
+    /// VPN4TV: each on this install's ports (BridgePortBase), as the sing-box
+    /// outbounds that reach them (ExtensionProvider.startService).
     private static func start(_ kind: Kind, _ config: String, resolvedOutline: String?) throws -> Bool {
         switch kind {
-        case .xray: try XrayBridge.start(BridgeAuth.applyToXray(config))
+        case .xray: try XrayBridge.start(BridgePortBase.applyToXray(BridgeAuth.applyToXray(config)))
         case .outline:
             guard let usable = OutlineDynamicKeys.dropUnresolved(resolvedOutline ?? config) else {
                 OutlineBridge.stop()
                 return false
             }
-            try OutlineBridge.start(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(usable)))
-        case .wireproxy: try WireproxyBridge.start(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
-        case .olcrtc: try OlcrtcBridge.start(BridgeAuth.applyToEndpoints(config))
-        case .trusttunnel: try TrustTunnelBridge.start(BridgeAuth.applyToEndpoints(config))
+            try OutlineBridge.start(BridgePortBase.applyToEndpoints(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(usable))))
+        case .wireproxy: try WireproxyBridge.start(BridgePortBase.applyToEndpoints(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(config))))
+        case .olcrtc: try OlcrtcBridge.start(BridgePortBase.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
+        case .trusttunnel: try TrustTunnelBridge.start(BridgePortBase.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
         }
         return true
     }
