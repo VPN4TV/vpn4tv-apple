@@ -462,7 +462,14 @@ public struct VPN4TVHomeView: View {
     }
 
     private func reload() async {
-        let list = (try? await ProfileManager.list()) ?? []
+        var list = (try? await ProfileManager.list()) ?? []
+        // VPN4TV: tvOS may have purged the database (Library/Caches) while the
+        // app was not running: the subscriptions come back from their backup,
+        // and their updates are scheduled.
+        if await SubscriptionBackup.sync() {
+            list = (try? await ProfileManager.list()) ?? []
+            await ProfileUpdateTask.scheduleAfterImport()
+        }
         let selected = await SharedPreferences.selectedProfileID.get()
         await MainActor.run {
             profiles = list
