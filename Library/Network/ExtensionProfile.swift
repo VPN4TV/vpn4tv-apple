@@ -477,6 +477,16 @@ public class ExtensionProfile: ObservableObject {
         }
     }
 
+    /// VPN4TV: the last profile was deleted: a start by the system has nothing
+    /// to run, and must not bring the deleted keys back from the saved options.
+    public nonisolated static func dropStartOptionsSnapshot() {
+        #if os(macOS)
+            if Variant.useSystemExtension { return }
+        #endif
+        let url = FilePath.sharedDirectory.appendingPathComponent(ExtensionStartOptions.snapshotFileName)
+        try? FileManager.default.removeItem(at: url)
+    }
+
     /// VPN4TV: rebuild the saved start options from the selected profile and
     /// the current settings, with nothing from the network (the cached DNS probe
     /// and server names). For a setting that applies at the next start.

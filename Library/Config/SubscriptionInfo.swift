@@ -174,6 +174,15 @@ public enum SubscriptionInfo {
         return changed
     }
 
+    /// VPN4TV: a deleted profile takes what is kept for it along: a profile
+    /// added later may get its id again and must not show its expiry or
+    /// Russia direct state.
+    public static func forget(profileID: Int64) async {
+        try? await SharedPreferences.batchDelete([
+            pref(profileID).name, ruDirectOffPref(profileID).name, ruVpnExtraPref(profileID).name,
+        ])
+    }
+
     /// Our server turned Russia direct off for this profile.
     public static func ruDirectOff(profileID: Int64) async -> Bool {
         await ruDirectOffPref(profileID).get()

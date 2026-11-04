@@ -43,6 +43,19 @@ public enum SubscriptionBackup {
         return false
     }
 
+    /// VPN4TV: after a profile was deleted or renamed outside Home: the backup
+    /// follows at once, so a purge right after does not bring a deleted
+    /// subscription back. Never restores.
+    @MainActor
+    public static func profilesChanged() async {
+        #if os(tvOS)
+            if let launchCheck {
+                _ = await launchCheck.value
+            }
+            await save()
+        #endif
+    }
+
     private static var store: UserDefaults? {
         UserDefaults(suiteName: FilePath.groupName)
     }

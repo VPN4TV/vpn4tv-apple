@@ -154,75 +154,19 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     private func processConfigs(_ configs: [String]) async {
         guard !configs.isEmpty else { return }
         do {
-            var combined = ""
-            var remoteURL = ""
-            var fetchedTitle: String?
-            var fetchedIntervalHours: Int?
-            var fetchedUserInfo: SubscriptionUserInfo?
-            var fetchedRuDirect: RuDirectHeaders?
-            for entry in configs {
-                let e = entry.trimmingCharacters(in: .whitespacesAndNewlines)
-                if e.hasPrefix("http://") || e.hasPrefix("https://") {
-                    remoteURL = e
-                    // VPN4TV: a few attempts, each shown, before giving up.
-                    let total = Self.fetchAttempts
-                    let r = try await SubscriptionInfo.fetch(e, headers: await HwidService.deviceHeaders(), attempts: total) { attempt in
-                        await MainActor.run {
-                            self.statusText = attempt == 1
-                                ? String(localized: "Downloading the subscription…")
-                                : String(format: String(localized: "Downloading the subscription… attempt %lld of %lld"), attempt, total)
-                        }
-                    }
-                    statusText = userName
-                    combined += r.content + "\n"
-                    fetchedTitle = fetchedTitle ?? r.title
-                    fetchedIntervalHours = fetchedIntervalHours ?? r.updateIntervalHours
-                    fetchedUserInfo = fetchedUserInfo ?? r.userInfo
-                    fetchedRuDirect = fetchedRuDirect ?? r.ruDirect
-                } else {
-                    combined += e + "\n"
+            // VPN4TV: the import paste and LAN share (ManualImporter): parsing,
+            // generation and the check run off the main actor, and the same
+            // subscription again updates the profile that has it instead of
+            // adding a copy. A few attempts, each shown, before giving up.
+            let total = Self.fetchAttempts
+            try await ManualImporter.importEntries(configs, fallbackName: userName, attempts: total) { attempt in
+                await MainActor.run {
+                    self.statusText = attempt == 1
+                        ? String(localized: "Downloading the subscription…")
+                        : String(format: String(localized: "Downloading the subscription… attempt %lld of %lld"), attempt, total)
                 }
             }
-
-            let proxies = ProxyParser.parseSubscription(combined)
-            guard !proxies.isEmpty else {
-                errorText = String(localized: "No servers found in the subscription.")
-                return
-            }
-            let generated = try ConfigGenerator.generateFull(proxies)
-
-            // Validate the sing-box config before saving.
-            var checkErr: NSError?
-            LibboxCheckConfig(generated.singbox, &checkErr)
-            if let checkErr { throw checkErr }
-
-            let baseName = fetchedTitle ?? (userName.isEmpty ? (URL(string: remoteURL)?.host ?? "VPN4TV Subscription") : userName)
-            let name = try await ProfileManager.uniqueName(baseName)
-            let nextID = try await ProfileManager.nextID()
-            let relPath = "configs/config_\(nextID).json"
-
-            try await BlockingIO.run {
-                let dir = FilePath.sharedDirectory.appendingPathComponent("configs", isDirectory: true)
-                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-                let absPath = FilePath.sharedDirectory.appendingPathComponent(relPath).path
-                try ConfigGenerator.writeAll(configPath: absPath, generated)
-            }
-
-            let profile = Profile(
-                name: name,
-                type: remoteURL.isEmpty ? .local : .remote,
-                path: relPath,
-                remoteURL: remoteURL.isEmpty ? nil : remoteURL,
-                autoUpdate: !remoteURL.isEmpty,
-                autoUpdateInterval: Int32(max(60, (fetchedIntervalHours ?? 0) * 60)),
-                lastUpdated: Date()
-            )
-            try await ProfileManager.create(profile)
-            if let id = profile.id {
-                await SubscriptionInfo.persist(fetchedUserInfo, profileID: id)
-                await SubscriptionInfo.persistRuDirect(fetchedRuDirect, profileID: id)
-                await SharedPreferences.selectedProfileID.set(id)
-            }
+            statusText = userName
             isDone = true
             stop()
         } catch {

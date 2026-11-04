@@ -2816,6 +2816,35 @@
         }
       }
     },
+    "Delete %@?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить «%@»?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除“%@”？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除「%@」？"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» حذف شود؟"
+          }
+        }
+      }
+    },
     "Delete All": {
       "localizations": {
         "fa": {
@@ -8086,6 +8115,35 @@
         }
       }
     },
+    "No subscriptions yet. Add a key via Telegram on the home screen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписок пока нет. Добавьте ключ через Telegram на главном экране."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有订阅。请在主屏幕通过 Telegram 添加密钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有訂閱。請在主畫面透過 Telegram 新增金鑰。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هنوز اشتراکی نیست. در صفحه اصلی از طریق تلگرام کلید اضافه کنید."
+          }
+        }
+      }
+    },
     "No updates available": {
       "localizations": {
         "fa": {
@@ -9569,6 +9627,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "遠端錯誤：%@"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переименовать"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新命名"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییر نام"
           }
         }
       }
@@ -11394,6 +11481,35 @@
         }
       }
     },
+    "Subscriptions": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подписки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訂閱"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک‌ها"
+          }
+        }
+      }
+    },
     "System Default": {
       "localizations": {
         "fa": {
@@ -11670,6 +11786,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "終端類型"
+          }
+        }
+      }
+    },
+    "The key is removed from this device. You can add it again via Telegram.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ будет удалён с этого устройства. Его можно добавить снова через Telegram."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥将从此设备删除。之后可以通过 Telegram 再次添加。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金鑰將從此裝置刪除。之後可以透過 Telegram 再次新增。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید از این دستگاه حذف می‌شود. می‌توانید دوباره از طریق تلگرام اضافه‌اش کنید."
           }
         }
       }

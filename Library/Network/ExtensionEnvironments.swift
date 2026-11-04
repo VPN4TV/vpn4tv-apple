@@ -340,6 +340,16 @@ public class ExtensionEnvironments: ObservableObject {
         try await extensionProfile?.applyProfileChange()
     }
 
+    /// VPN4TV: the last profile was deleted (the Keys screen): a running
+    /// tunnel stops, having nothing to reload to, and the saved start options
+    /// go with it.
+    public func applyNoProfile() async throws {
+        ExtensionProfile.dropStartOptionsSnapshot()
+        if let extensionProfile, extensionProfile.status.isConnected {
+            try await extensionProfile.stop()
+        }
+    }
+
     /// VPN4TV: the FakeDNS and dns-ru self-checks arm when the tunnel turns
     /// connected (also when the app opens onto a running one).
     private func observeStatus(_ profile: ExtensionProfile?) {

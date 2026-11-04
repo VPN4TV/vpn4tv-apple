@@ -2,64 +2,116 @@ import Foundation
 import Libbox
 
 // VPN4TV: import a pasted key/subscription (text field on iOS/macOS, or the
-// LAN web form on tvOS). Accepts either a subscription URL (http/https → a
-// remote profile that auto-updates) or inline proxy URIs / configs (→ a local
-// profile). Shared by PasteImportView and LanImportServer.
+// LAN web form on tvOS), and the bot's answer in onboarding. As Android's
+// ProfileImporter: every line on its own, a subscription URL (http/https) is
+// fetched, anything else goes in as it is; with a URL among them the profile
+// is a remote one that auto-updates (the first URL), else a local one. Our own
+// vpn4tv:// link is unwrapped first, line by line. The same single
+// subscription URL again updates the profile that has it instead of adding a
+// copy. Shared by PasteImportView, LanImportServer, ProxyURIImporter and
+// onboarding.
 public enum ManualImporter {
-    /// Returns the created profile name. Throws on empty/invalid input.
+    public struct Imported {
+        public let name: String
+        public let profileID: Int64?
+        /// The subscription was there already: it was updated and selected.
+        public let existing: Bool
+    }
+
+    /// Returns the profile name. Throws on empty/invalid input.
     @discardableResult
     public static func importText(_ raw: String) async throws -> String {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else {
+        try await importEntries(lines(of: raw)).name
+    }
+
+    /// The non-empty lines of a paste, a vpn4tv:// line replaced by what it wraps.
+    static func lines(of raw: String) -> [String] {
+        func split(_ text: String) -> [String] {
+            text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        }
+        return split(raw).flatMap { line in
+            ProxyParser.decodeVpn4tvLink(line).map(split) ?? [line]
+        }
+    }
+
+    /// Entries as onboarding gets them from the bot, or the lines of a paste:
+    /// http(s) ones are fetched (`attempts` times, each heard by `onAttempt`),
+    /// the others go in as they are. `fallbackName` names the profile when the
+    /// subscription gives no title (onboarding: the Telegram name). The new or
+    /// updated profile is the selected one.
+    @discardableResult
+    public static func importEntries(_ raw: [String], fallbackName: String? = nil, attempts: Int = 1,
+                                     onAttempt: ((Int) async -> Void)? = nil) async throws -> Imported
+    {
+        let entries = raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard !entries.isEmpty else {
             throw NSError(domain: "ManualImporter", code: -1,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "Paste a key or subscription link")])
         }
 
-        // Single http(s) line → treat as a remote subscription (auto-updating).
-        let lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        if lines.count == 1, let url = lines.first,
-           url.hasPrefix("http://") || url.hasPrefix("https://")
+        // VPN4TV: the same subscription again (onboarding once more, the link
+        // pasted twice): update the profile that has it, keeping its name.
+        if entries.count == 1, isURL(entries[0]),
+           let existing = try await ProfileManager.listRemote().first(where: { $0.remoteURL == entries[0] })
         {
-            return try await importRemote(url)
+            try await SubscriptionUpdater.update(existing, attempts: attempts, onAttempt: onAttempt)
+            if let id = existing.id {
+                await SharedPreferences.selectedProfileID.set(id)
+            }
+            return Imported(name: existing.name, profileID: existing.id, existing: true)
         }
-        return try await importInline(text)
-    }
 
-    private static func importRemote(_ url: String) async throws -> String {
-        let fetched = try await SubscriptionInfo.fetch(url, headers: await HwidService.deviceHeaders())
-        let proxies = ProxyParser.parseSubscription(fetched.content)
+        let headers = await HwidService.deviceHeaders()
+        var combined = ""
+        var remoteURL: String?
+        var fetchedFirst: SubscriptionFetchResult?
+        for entry in entries {
+            if isURL(entry) {
+                let fetched = try await SubscriptionInfo.fetch(entry, headers: headers, attempts: attempts, onAttempt: onAttempt)
+                combined += fetched.content + "\n"
+                if remoteURL == nil {
+                    remoteURL = entry
+                    fetchedFirst = fetched
+                }
+            } else {
+                combined += entry + "\n"
+            }
+        }
+
+        let proxies = ProxyParser.parseSubscription(combined)
         try requireProxies(proxies)
         let generated = try ConfigGenerator.generateFull(proxies)
         try check(generated.singbox)
-        let baseName = fetched.title ?? (URL(string: url)?.host ?? "VPN4TV Subscription")
+
+        let baseName: String
+        if let title = fetchedFirst?.title {
+            baseName = title
+        } else if let fallbackName, !fallbackName.isEmpty {
+            baseName = fallbackName
+        } else if let remoteURL {
+            baseName = URL(string: remoteURL)?.host ?? "VPN4TV Subscription"
+        } else {
+            baseName = proxies.first.map { $0.tag.isEmpty ? "Imported" : $0.tag } ?? "Imported"
+        }
         let name = try await ProfileManager.uniqueName(baseName)
         let relPath = try await writeConfig(generated)
         let profile = Profile(
-            name: name, type: .remote, path: relPath, remoteURL: url,
-            autoUpdate: true, autoUpdateInterval: Int32(max(60, (fetched.updateIntervalHours ?? 0) * 60)),
+            name: name, type: remoteURL == nil ? .local : .remote, path: relPath, remoteURL: remoteURL,
+            autoUpdate: remoteURL != nil, autoUpdateInterval: Int32(max(60, (fetchedFirst?.updateIntervalHours ?? 0) * 60)),
             lastUpdated: Date()
         )
         try await ProfileManager.create(profile)
         if let id = profile.id {
-            await SubscriptionInfo.persist(fetched.userInfo, profileID: id)
-            await SubscriptionInfo.persistRuDirect(fetched.ruDirect, profileID: id)
+            await SubscriptionInfo.persist(fetchedFirst?.userInfo, profileID: id)
+            await SubscriptionInfo.persistRuDirect(fetchedFirst?.ruDirect, profileID: id)
             await SharedPreferences.selectedProfileID.set(id)
         }
-        return name
+        return Imported(name: name, profileID: profile.id, existing: false)
     }
 
-    private static func importInline(_ content: String) async throws -> String {
-        let proxies = ProxyParser.parseSubscription(content)
-        try requireProxies(proxies)
-        let generated = try ConfigGenerator.generateFull(proxies)
-        try check(generated.singbox)
-        let baseName = proxies.first.map { $0.tag.isEmpty ? "Imported" : $0.tag } ?? "Imported"
-        let name = try await ProfileManager.uniqueName(baseName)
-        let relPath = try await writeConfig(generated)
-        let profile = Profile(name: name, type: .local, path: relPath)
-        try await ProfileManager.create(profile)
-        if let id = profile.id { await SharedPreferences.selectedProfileID.set(id) }
-        return name
+    private static func isURL(_ entry: String) -> Bool {
+        let lower = entry.lowercased()
+        return lower.hasPrefix("http://") || lower.hasPrefix("https://")
     }
 
     private static func writeConfig(_ generated: GeneratedConfig) async throws -> String {

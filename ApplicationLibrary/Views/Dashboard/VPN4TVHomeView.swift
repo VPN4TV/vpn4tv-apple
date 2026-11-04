@@ -22,6 +22,7 @@ public struct VPN4TVHomeView: View {
     @State private var didAutoOnboard = false
     @State private var isUpdating = false
     @State private var showServers = false
+    @State private var showProfiles = false
     @State private var alert: AlertState?
     /// Connect was pressed and the system has not reported the start yet: the
     /// options take a few seconds to prepare before the status moves.
@@ -147,9 +148,23 @@ public struct VPN4TVHomeView: View {
             .frame(minWidth: 420, minHeight: 480)
             #endif
         }
+        .sheet(isPresented: $showProfiles) {
+            NavigationStackCompat {
+                VPN4TVProfilesView()
+                    .environmentObject(environments)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { showProfiles = false }
+                        }
+                    }
+            }
+            #if os(macOS)
+            .frame(minWidth: 420, minHeight: 480)
+            #endif
+        }
     }
 
-    // MARK: - header (title + update + subscription + profile picker)
+    // MARK: - header (title + update + subscription + subscriptions button)
 
     private var header: some View {
         VStack(spacing: 12) {
@@ -173,32 +188,25 @@ public struct VPN4TVHomeView: View {
                 }
             }
 
-            if profiles.count > 1 {
-                Picker("Profile", selection: $selectedProfileID) {
-                    ForEach(profiles, id: \.mustID) { p in
-                        Text(p.name).tag(p.mustID)
+            // VPN4TV: the subscription's name opens the subscriptions screen,
+            // where it is switched, updated, renamed or deleted (Android's
+            // Home → Подписки); the picker here could only switch.
+            if let sel = selectedProfile {
+                Button {
+                    showProfiles = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: sel.name)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.bold())
+                            .foregroundStyle(.secondary)
                     }
-                }
-                .pickerStyle(.menu)
-                .onChangeCompat(of: selectedProfileID) { id in
-                    guard id != -1 else { return }
-                    Task {
-                        // reload() sets the picker from the stored selection as
-                        // well: only a new pick switches the tunnel to it.
-                        guard await SharedPreferences.selectedProfileID.get() != id else { return }
-                        await SharedPreferences.selectedProfileID.set(id)
-                        environments.selectedProfileUpdate.send()
-                        do {
-                            try await environments.applySelectedProfile()
-                        } catch {
-                            alert = AlertState(action: "reload service", error: error)
-                        }
-                    }
-                }
-            } else if let sel = selectedProfile {
-                Text(verbatim: sel.name)
                     .font(.headline)
-                    .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityHint(Text("Subscriptions"))
             }
 
             // Expiry (and traffic for third-party subs) of the SELECTED config,
