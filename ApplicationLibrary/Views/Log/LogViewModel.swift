@@ -201,6 +201,10 @@ public class LogViewModel: BaseViewModel {
         self.searchText = searchText
         isSearching = !searchText.isEmpty
         super.init()
+        #if os(tvOS)
+            // VPN4TV: warnings and errors first (TVLogControls).
+            selectedLogLevel = LogLevel.warn.rawValue
+        #endif
         dataModel = LogDataModel(commandClient: commandClient, viewModel: self)
     }
 

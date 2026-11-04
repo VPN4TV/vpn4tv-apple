@@ -29,7 +29,6 @@ struct MainView: View {
                 }
                 .tag(page)
                 .tabItem { page.label }
-                .badge(page == .tools ? environments.totalUnreadReportCount : 0)
             }
         }
     }
@@ -260,10 +259,11 @@ struct MainView: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .reportReceived)) { _ in
+                // VPN4TV: a report from an Apple TV lands in Settings >
+                // Diagnostics; no jump to a tab.
                 Task {
                     await environments.crashReportManager.refresh()
                     await environments.oomReportManager.refresh()
-                    selection = .tools
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .navigateToSettingsPage)) { notification in

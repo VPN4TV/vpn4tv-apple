@@ -212,9 +212,6 @@ public class ExtensionEnvironments: ObservableObject {
     @Published public var commandClient = CommandClient([.log, .status, .groups, .clashMode])
     public let crashReportManager = CrashReportManager()
     public let oomReportManager = OOMReportManager()
-    public var totalUnreadReportCount: Int {
-        crashReportManager.unreadCount + oomReportManager.unreadCount
-    }
 
     @Published public var extensionProfileLoading = true
     @Published public var extensionProfile: ExtensionProfile?

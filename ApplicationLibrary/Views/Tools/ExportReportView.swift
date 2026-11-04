@@ -33,7 +33,9 @@
                         Section {
                             EmptyView()
                         } footer: {
-                            Text("To export this report to your iPhone or iPad, make sure sing-box is the **same version** on both devices and **VPN is disabled**.")
+                            // VPN4TV: our name, why the VPN may be in the way, and
+                            // the way that needs no iPhone.
+                            Text("To send this report to your iPhone or iPad, open VPN4TV of the **same version** on it; if the device is not listed, turn the VPN off on both for a moment. Support can also get it with **Send to support** in Settings > Diagnostics.")
                         }
 
                         DevicePicker(

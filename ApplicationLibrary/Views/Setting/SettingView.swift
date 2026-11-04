@@ -361,6 +361,14 @@ public struct SettingView: View {
                 }
             #endif
 
+            // VPN4TV: Send to support, the crash and OOM reports and the
+            // network tests, which had a tab of their own (Tools).
+            FormNavigationLink {
+                DiagnosticsView()
+            } label: {
+                Label("Diagnostics", systemImage: "stethoscope")
+            }
+
             #if !os(tvOS)
                 RequestReviewButton {
                     Label("Rate on the App Store", systemImage: "star.fill")

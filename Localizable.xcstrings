@@ -2829,6 +2829,35 @@
         }
       }
     },
+    "Couldn't send. Check the internet connection and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارسال ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отправить. Проверьте подключение к интернету и попробуйте ещё раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送。请检查网络连接后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法傳送。請檢查網路連線後再試一次。"
+          }
+        }
+      }
+    },
     "Couldn't test the servers": {
       "extractionState": "manual",
       "localizations": {
@@ -2883,6 +2912,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "به‌روزرسانی کلید ممکن نشد"
+          }
+        }
+      }
+    },
+    "Crash and memory reports go to VPN4TV support by themselves, without keys or settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزارش‌های خرابی و کمبود حافظه خودبه‌خود و بدون کلیدها و تنظیمات برای پشتیبانی VPN4TV فرستاده می‌شوند."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёты о сбоях и нехватке памяти уходят в поддержку VPN4TV сами, без ключей и настроек."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "崩溃和内存报告会自动发送给 VPN4TV 客服，不含密钥和设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "當機和記憶體報告會自動傳送給 VPN4TV 客服，不含金鑰和設定。"
           }
         }
       }
@@ -3644,6 +3702,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "裝置"
+          }
+        }
+      }
+    },
+    "Diagnostics": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عیب‌یابی"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Диагностика"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診斷"
           }
         }
       }
@@ -10952,6 +11039,35 @@
         }
       }
     },
+    "Send to support": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارسال به پشتیبانی"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить в поддержку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送给客服"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "傳送給客服"
+          }
+        }
+      }
+    },
     "Sending...": {
       "localizations": {
         "fa": {
@@ -10976,6 +11092,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "傳送中..."
+          }
+        }
+      }
+    },
+    "Sends the last lines of the log and the newest crash report to VPN4TV support, without keys or the device ID, and shows a code to give to @vpn4tv_support.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخرین خطوط گزارش و تازه‌ترین گزارش خرابی را بدون کلیدها و شناسه دستگاه برای پشتیبانی VPN4TV می‌فرستد و کدی نشان می‌دهد که باید آن را به @vpn4tv_support بدهید."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправляет в поддержку VPN4TV последние строки журнала и свежий отчёт о сбое, без ключей и идентификатора устройства, и показывает код, который нужно назвать в @vpn4tv_support."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将日志的最后几行和最新的崩溃报告发送给 VPN4TV 客服（不含密钥和设备 ID），并显示一个代码，请将其告知 @vpn4tv_support。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將日誌的最後幾行和最新的當機報告傳送給 VPN4TV 客服（不含金鑰和裝置 ID），並顯示一組代碼，請將其告知 @vpn4tv_support。"
+          }
+        }
+      }
+    },
+    "Sent to support": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به پشتیبانی فرستاده شد"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправлено в поддержку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送给客服"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送給客服"
           }
         }
       }
@@ -13173,34 +13347,6 @@
         }
       }
     },
-    "To export this report to your iPhone or iPad, make sure sing-box is the **same version** on both devices and **VPN is disabled**.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برای صادرات این گزارش به iPhone یا iPad، مطمئن شوید که sing-box در هر دو دستگاه **نسخه یکسان** است و **VPN غیرفعال** است."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чтобы экспортировать этот отчёт на iPhone или iPad, убедитесь, что sing-box на обоих устройствах **одной версии** и **VPN отключён**."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要将此报告导出到 iPhone 或 iPad，请确保两台设备上的 sing-box 为**相同版本**且**已关闭 VPN**。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要將此報告匯出至 iPhone 或 iPad，請確認兩部裝置上的 sing-box 為**相同版本**且**已關閉 VPN**。"
-          }
-        }
-      }
-    },
     "To File": {
       "localizations": {
         "fa": {
@@ -13281,6 +13427,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "要提供裝置，您可以使用基於 Chromium 的瀏覽器配合 sing-box dashboard，或使用 macOS 或 Android 上的 sing-box 圖形客戶端。"
+          }
+        }
+      }
+    },
+    "To send this report to your iPhone or iPad, open VPN4TV of the **same version** on it; if the device is not listed, turn the VPN off on both for a moment. Support can also get it with **Send to support** in Settings > Diagnostics.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای فرستادن این گزارش به iPhone یا iPad، VPN4TV **همان نسخه** را روی آن باز کنید؛ اگر دستگاه در فهرست نیست، VPN را روی هر دو برای لحظه‌ای خاموش کنید. پشتیبانی می‌تواند آن را با **ارسال به پشتیبانی** در تنظیمات > عیب‌یابی هم دریافت کند."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы отправить этот отчёт на iPhone или iPad, откройте на нём VPN4TV **той же версии**; если устройства нет в списке, ненадолго выключите VPN на обоих. Поддержка получит его и через **Отправить в поддержку** в Настройки > Диагностика."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要将此报告发送到 iPhone 或 iPad，请在其上打开**相同版本**的 VPN4TV；如果列表中没有该设备，请在两台设备上暂时关闭 VPN。也可以通过“设置 > 诊断”中的**发送给客服**将其发给客服。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要將此報告傳送到 iPhone 或 iPad，請在其上開啟**相同版本**的 VPN4TV；如果清單中沒有該裝置，請在兩部裝置上暫時關閉 VPN。也可以透過「設置 > 診斷」中的**傳送給客服**將其傳給客服。"
           }
         }
       }
@@ -16185,6 +16360,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "طبق شرایط استفاده، تورنت‌ها همیشه مستقیم و بدون VPN می‌روند."
+          }
+        }
+      }
+    },
+    "Your code: %@. Give it to @vpn4tv_support in Telegram.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد شما: %@. آن را در تلگرام به @vpn4tv_support بدهید."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш код: %@. Назовите его в @vpn4tv_support в Telegram."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的代码：%@。请在 Telegram 中告知 @vpn4tv_support。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的代碼：%@。請在 Telegram 中告知 @vpn4tv_support。"
           }
         }
       }

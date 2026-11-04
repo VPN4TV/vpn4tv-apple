@@ -32,7 +32,10 @@ private struct LogViewContent: View {
 
     var body: some View {
         #if os(tvOS)
-            LogContentInnerView(dataModel: viewModel.dataModel, viewModel: viewModel)
+            VStack(spacing: 0) {
+                TVLogControls(viewModel: viewModel)
+                LogContentInnerView(dataModel: viewModel.dataModel, viewModel: viewModel)
+            }
         #else
             contentWithToolbar
                 .onDisappear {
@@ -143,6 +146,39 @@ private struct LogViewContent: View {
         #endif
     #endif
 }
+
+#if os(tvOS)
+    /// VPN4TV: on the Apple TV, where the menu of the other platforms is not
+    /// built: the level shown (warnings and errors at first, as on Android's
+    /// logs screen), Clear, and Send to support, which is how a log leaves a
+    /// TV.
+    private struct TVLogControls: View {
+        @ObservedObject var viewModel: LogViewModel
+
+        var body: some View {
+            HStack(spacing: 24) {
+                Picker("Log Level", selection: Binding(
+                    get: { viewModel.selectedLogLevel ?? LogLevel.warn.rawValue },
+                    set: { viewModel.selectedLogLevel = $0 }
+                )) {
+                    ForEach([LogLevel.error, .warn, .info, .debug]) { level in
+                        Text(verbatim: level.name).tag(level.rawValue)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Button(role: .destructive) {
+                    viewModel.dataModel.clearLogs()
+                } label: {
+                    Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                }
+                SendToSupportButton()
+            }
+            .padding(.horizontal)
+            .padding(.top, 8)
+            .focusSection()
+        }
+    }
+#endif
 
 #if !os(tvOS)
     #if canImport(UIKit)
