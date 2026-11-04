@@ -79,8 +79,12 @@ public struct VPN4TVOnboardingView: View {
         .onChangeCompat(of: viewModel.isDone) { done in
             guard done else { return }
             // VPN4TV: the new profile is the selected one: saved start options
-            // for a start by the system (the tunnel was stopped for the poll).
-            Task { try? await environments.applySelectedProfile() }
+            // for a start by the system (the tunnel was stopped for the poll);
+            // its background updates are scheduled now.
+            Task {
+                try? await environments.applySelectedProfile()
+                await ProfileUpdateTask.scheduleAfterImport()
+            }
             dismiss()
         }
         .onChangeCompat(of: scenePhase) { phase in if phase == .active { viewModel.pokeOnResume() } }

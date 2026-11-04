@@ -26,6 +26,13 @@ public struct VPN4TVHomeView: View {
     /// Connect was pressed and the system has not reported the start yet: the
     /// options take a few seconds to prepare before the status moves.
     @State private var isStarting = false
+    /// VPN4TV: expiry and traffic of the selected subscription, as kept by the
+    /// last update: Home owns it, so an update, a profile change or a connect
+    /// shows the new state at once.
+    @State private var subscriptionInfo: SubscriptionUserInfo?
+    /// VPN4TV: a changed config came while a start was on its way, which may
+    /// have read the old one: the tunnel reloads once it is up.
+    @State private var reloadWhenConnected = false
 
     public init() {}
 
@@ -66,6 +73,7 @@ public struct VPN4TVHomeView: View {
                     }
                 }
                 await reload()
+                refreshSubscriptionIfStale()
             }
             refreshDnsProbe()
         }
@@ -73,6 +81,10 @@ public struct VPN4TVHomeView: View {
             if phase == .active {
                 environments.connect()
                 refreshDnsProbe()
+                Task {
+                    await reload()
+                    refreshSubscriptionIfStale()
+                }
             }
         }
         .onChangeCompat(of: profile.status) { status in
@@ -85,6 +97,20 @@ public struct VPN4TVHomeView: View {
             // servers then came only when something else reconnected the client.
             if status.isConnected {
                 environments.connect()
+            }
+            // VPN4TV: a start may have refreshed an expired key first.
+            if status == .connected {
+                Task { await loadSubscriptionInfo() }
+                if reloadWhenConnected {
+                    reloadWhenConnected = false
+                    Task {
+                        do {
+                            try await profile.applyProfileChange()
+                        } catch {
+                            alert = AlertState(action: "reload service", error: error)
+                        }
+                    }
+                }
             }
             // The FakeDNS and dns-ru self-checks arm in ExtensionEnvironments,
             // whatever started the tunnel.
@@ -143,6 +169,7 @@ public struct VPN4TVHomeView: View {
                     }
                     .disabled(isUpdating)
                     .help("Update key")
+                    .accessibilityLabel("Update key")
                 }
             }
 
@@ -175,9 +202,10 @@ public struct VPN4TVHomeView: View {
             }
 
             // Expiry (and traffic for third-party subs) of the SELECTED config,
-            // right under it — refreshed whenever the selection changes.
-            if let sel = selectedProfile, let id = sel.id {
-                SubscriptionInfoView(profileID: id, remoteURL: sel.remoteURL)
+            // right under it — refreshed with the selection, every update and
+            // every connect.
+            if let sel = selectedProfile, sel.id != nil {
+                SubscriptionInfoView(info: subscriptionInfo, remoteURL: sel.remoteURL)
             }
         }
     }
@@ -326,6 +354,8 @@ public struct VPN4TVHomeView: View {
             } else if profile.status == .disconnected {
                 // The self-checks' fallbacks (FakeDNS, dns-ru) are cleared by
                 // ExtensionProfile.start, for every start the user asks for.
+                // VPN4TV: this start reads the config as it is now.
+                reloadWhenConnected = false
                 try await profile.start()
                 // From here the system's status drives the button; should it not
                 // move at all, the button must not stay blocked.
@@ -375,24 +405,60 @@ public struct VPN4TVHomeView: View {
         defer { isUpdating = false }
         do {
             let result = try await SubscriptionUpdater.update(sel)
-            // Apply a changed config to the running tunnel. reloadService hands the
-            // extension fresh start options from disk; a bare serviceReload would
-            // only replay the config the tunnel started with. A stopped tunnel
-            // gets fresh saved start options for a start by the system.
-            if result.changed {
-                // VPN4TV: a reload that failed says what runs now: the previous
-                // configuration again, or nothing (the VPN went off).
-                do {
-                    try await profile.applyProfileChange()
-                } catch {
-                    alert = AlertState(action: "reload service", error: error)
-                }
-            }
-            environments.profileUpdate.send()
-            await reload()
+            await applyUpdate(result)
         } catch {
             alert = AlertState(action: "update subscription", error: error)
         }
+    }
+
+    /// VPN4TV: the selected subscription is refreshed when Home appears and
+    /// when the app comes back to the foreground, once its key is older than
+    /// the interval its server gives (an hour for ours), as Android refreshes
+    /// it on every start. Quiet: no spinner, and a failed fetch says nothing
+    /// (the stored config stays); a change reaches the tunnel as a manual
+    /// update does. Overlapping updates of the profile are one update
+    /// (SubscriptionUpdater).
+    private func refreshSubscriptionIfStale() {
+        guard let sel = selectedProfile, sel.type == .remote, sel.remoteURL?.isEmpty == false, !isUpdating else { return }
+        if let lastUpdated = sel.lastUpdated, lastUpdated > Date(timeIntervalSinceNow: -sel.autoUpdateIntervalOrDefault) {
+            return
+        }
+        Task {
+            guard let result = try? await SubscriptionUpdater.update(sel) else { return }
+            await applyUpdate(result)
+        }
+    }
+
+    private func applyUpdate(_ result: SubscriptionUpdater.Result) async {
+        if let info = result.userInfo {
+            subscriptionInfo = info
+        }
+        // Apply a changed config to the running tunnel. reloadService hands the
+        // extension fresh start options from disk; a bare serviceReload would
+        // only replay the config the tunnel started with. A stopped tunnel
+        // gets fresh saved start options for a start by the system.
+        if result.changed {
+            if isConnecting {
+                reloadWhenConnected = true
+            }
+            // VPN4TV: a reload that failed says what runs now: the previous
+            // configuration again, or nothing (the VPN went off).
+            do {
+                try await profile.applyProfileChange()
+            } catch {
+                alert = AlertState(action: "reload service", error: error)
+            }
+        }
+        environments.profileUpdate.send()
+        await reload()
+    }
+
+    private func loadSubscriptionInfo() async {
+        guard let id = selectedProfile?.id else {
+            subscriptionInfo = nil
+            return
+        }
+        subscriptionInfo = await SubscriptionInfo.load(profileID: id)
     }
 
     private func reload() async {
@@ -406,5 +472,6 @@ public struct VPN4TVHomeView: View {
                 showOnboarding = true
             }
         }
+        await loadSubscriptionInfo()
     }
 }

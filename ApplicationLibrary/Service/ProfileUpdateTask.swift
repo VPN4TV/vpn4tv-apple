@@ -29,6 +29,18 @@ public enum ProfileUpdateTask {
         timer = newTimer
     }
 
+    /// VPN4TV: a remote profile was added outside the profile editor
+    /// (onboarding, paste, LAN import) or came back from the tvOS backup: its
+    /// updates are scheduled now, as NewProfileViewModel does, not from the
+    /// next launch.
+    public static func scheduleAfterImport() async {
+        #if os(iOS) || os(tvOS)
+            UIProfileUpdateTask.schedule()
+        #else
+            try? await configure()
+        #endif
+    }
+
     static func calculateEarliestBeginDate(_ profiles: [Profile]) -> Date {
         let nowTime = Date.now
         var earliestBeginDate = profiles.map { it in

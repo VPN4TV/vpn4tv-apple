@@ -22,8 +22,12 @@ public final class LanImportModel: ObservableObject {
                 }
                 // VPN4TV: the imported profile is the selected one now: a running
                 // tunnel switches to it, a stopped one starts with it next time.
-                // Not awaited: the phone gets its answer first.
-                Task { try? await environments.applySelectedProfile() }
+                // Not awaited: the phone gets its answer first. Its background
+                // updates are scheduled now, not from the next launch.
+                Task {
+                    try? await environments.applySelectedProfile()
+                    await ProfileUpdateTask.scheduleAfterImport()
+                }
                 return (true, name)
             } catch {
                 return (false, error.localizedDescription)

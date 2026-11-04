@@ -55,6 +55,7 @@ public struct PasteImportView: View {
                 // VPN4TV: the imported profile is the selected one now: a running
                 // tunnel switches to it, a stopped one starts with it next time.
                 try? await environments.applySelectedProfile()
+                await ProfileUpdateTask.scheduleAfterImport()
                 importing = false
                 dismiss()
             } catch {
