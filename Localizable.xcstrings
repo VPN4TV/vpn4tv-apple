@@ -1926,7 +1926,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подключение"
+            "value": "Подключить"
           }
         },
         "zh-Hans": {
@@ -13608,6 +13608,35 @@
         }
       }
     },
+    "Connecting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключение…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接中…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線中…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال اتصال…"
+          }
+        }
+      }
+    },
     "Disconnecting": {
       "extractionState": "manual",
       "localizations": {
@@ -13633,6 +13662,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "در حال قطع"
+          }
+        }
+      }
+    },
+    "Disconnecting…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключение…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断开中…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷線中…"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال قطع…"
           }
         }
       }

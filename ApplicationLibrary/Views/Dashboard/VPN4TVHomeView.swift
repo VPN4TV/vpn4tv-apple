@@ -23,6 +23,9 @@ public struct VPN4TVHomeView: View {
     @State private var isUpdating = false
     @State private var showServers = false
     @State private var alert: AlertState?
+    /// Connect was pressed and the system has not reported the start yet: the
+    /// options take a few seconds to prepare before the status moves.
+    @State private var isStarting = false
 
     public init() {}
 
@@ -59,11 +62,19 @@ public struct VPN4TVHomeView: View {
                 }
                 await reload()
             }
+            refreshDnsProbe()
         }
         .onChangeCompat(of: scenePhase) { phase in
-            if phase == .active { environments.connect() }
+            if phase == .active {
+                environments.connect()
+                refreshDnsProbe()
+            }
         }
         .onChangeCompat(of: profile.status) { status in
+            // The system's status takes over from the pressed button.
+            if status != .disconnected {
+                isStarting = false
+            }
             // environments.connect() does nothing while the tunnel is down, so the
             // one from onAppear is lost when the user connects from this screen; the
             // servers then came only when something else reconnected the client.
@@ -197,16 +208,23 @@ public struct VPN4TVHomeView: View {
                 .foregroundStyle(statusColor)
 
             Button {
+                // The press itself shows "Connecting…" and turns a second press
+                // away (toggle).
+                guard !isStarting else { return }
+                if profile.status == .disconnected {
+                    isStarting = true
+                }
                 Task { await toggle() }
             } label: {
-                Text(profile.status.isConnected ? "Disconnect" : "Connect")
+                connectLabel
                     .font(.headline)
                     .frame(maxWidth: 280)
                     .padding(.vertical, 14)
             }
             .buttonStyle(.borderedProminent)
+            .tint(showsDisconnect ? .red : nil)
             .controlSize(.large)
-            .disabled(environments.emptyProfiles || !profile.status.isEnabled)
+            .disabled(environments.emptyProfiles || !connectEnabled)
 
             if profile.status.isConnectedStrict {
                 serverSelector
@@ -237,38 +255,90 @@ public struct VPN4TVHomeView: View {
         }
     }
 
+    /// The app prepares a start or the system brings the tunnel up.
+    private var isConnecting: Bool {
+        isStarting || profile.isPreparing || profile.status == .connecting
+    }
+
+    private var showsDisconnect: Bool {
+        !isConnecting && profile.status.isConnectedStrict
+    }
+
+    // As on Android: Connect when stopped, Disconnect when up, and neither while
+    // it is on its way up or down.
+    private var connectEnabled: Bool {
+        if isConnecting { return false }
+        switch profile.status {
+        case .disconnected, .connected, .reasserting: return true
+        default: return false
+        }
+    }
+
+    @ViewBuilder private var connectLabel: some View {
+        if isConnecting {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Connecting…")
+            }
+        } else if profile.status == .disconnecting {
+            Text("Disconnecting…")
+        } else if profile.status.isConnectedStrict {
+            Text("Disconnect")
+        } else {
+            Text("Connect")
+        }
+    }
+
     private var statusText: String {
+        if isConnecting { return String(localized: "Connecting") }
         switch profile.status {
         case .connected, .reasserting: return String(localized: "Connected")
-        case .connecting: return String(localized: "Connecting")
         case .disconnecting: return String(localized: "Disconnecting")
         default: return String(localized: "Disconnected")
         }
     }
 
     private var statusColor: Color {
+        if isConnecting { return .yellow }
         switch profile.status {
         case .connected, .reasserting: return .green
-        case .connecting, .disconnecting: return .yellow
+        case .disconnecting: return .yellow
         default: return .secondary
         }
     }
 
     private func toggle() async {
+        let stopping = profile.status.isConnectedStrict
         do {
-            if profile.status.isConnected {
+            if stopping {
                 try await profile.stop()
-            } else {
+            } else if profile.status == .disconnected {
                 // User-initiated connect: re-enable FakeDNS (clear a prior
                 // session's self-heal auto-disable) so it's retried on this network.
                 await SharedPreferences.fakeDnsAutoDisabled.set(false)
                 // Likewise dns-ru for Russia direct's Russian names.
                 await SharedPreferences.ruDirectDnsFallback.set(false)
                 try await profile.start()
+                // From here the system's status drives the button; should it not
+                // move at all, the button must not stay blocked.
+                try? await Task.sleep(nanoseconds: 3 * NSEC_PER_SEC)
+                if profile.status == .disconnected {
+                    isStarting = false
+                }
             }
         } catch {
-            let action = profile.status.isConnected ? "stop service" : "start service"
-            alert = AlertState(action: action, error: error)
+            isStarting = false
+            alert = AlertState(action: stopping ? "stop service" : "start service", error: error)
+        }
+    }
+
+    /// Keep the DNS probe fresh while the tunnel is down, so a connect need not
+    /// wait for it. Never through the tunnel: there it would measure the VPN's
+    /// exit, not the network dns-direct uses.
+    private func refreshDnsProbe() {
+        guard profile.status == .disconnected else { return }
+        Task.detached {
+            await DnsProber.refreshIfStale()
         }
     }
 
