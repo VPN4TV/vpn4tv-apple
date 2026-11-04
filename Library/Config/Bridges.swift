@@ -120,7 +120,8 @@ enum OlcrtcBridge {
 /// costs olcRTC a fresh 10–60 s session, and the core leaves app-started bridges
 /// alone on reload since 872eb064), one the profile no longer has is stopped, and
 /// a changed one is restarted, like BoxService.syncBridges on Android. Each
-/// bridge gets the BridgeAuth pair in memory only. A start failure tears down
+/// bridge gets the BridgeAuth pair (and Outline/AmneziaWG the BridgeDns servers)
+/// in memory only. A start failure tears down
 /// every bridge and rethrows. stopAll() runs after the service stops.
 enum BridgeOrchestrator {
     static let optionXray = "vpn4tvXrayConfig"
@@ -169,8 +170,8 @@ enum BridgeOrchestrator {
                 continue
             }
             do {
-                try start(kind, config, resolvedOutline: resolvedOutline)
-                running[kind] = config
+                // Not recorded when it did not start, so the next sync tries again.
+                running[kind] = try start(kind, config, resolvedOutline: resolvedOutline) ? config : nil
             } catch {
                 stopAllLocked()
                 throw error
@@ -178,14 +179,23 @@ enum BridgeOrchestrator {
         }
     }
 
-    /// A start replaces a running bridge of the same kind.
-    private static func start(_ kind: Kind, _ config: String, resolvedOutline: String?) throws {
+    /// A start replaces a running bridge of the same kind. False when there was
+    /// nothing to start: an Outline sidecar whose every key is still unknown (see
+    /// OutlineDynamicKeys.dropUnresolved). The old bridge of that kind is stopped
+    /// then, and the tunnel goes on without it.
+    private static func start(_ kind: Kind, _ config: String, resolvedOutline: String?) throws -> Bool {
         switch kind {
         case .xray: try XrayBridge.start(BridgeAuth.applyToXray(config))
-        case .outline: try OutlineBridge.start(BridgeAuth.applyToEndpoints(resolvedOutline ?? config))
-        case .wireproxy: try WireproxyBridge.start(BridgeAuth.applyToEndpoints(config))
+        case .outline:
+            guard let usable = OutlineDynamicKeys.dropUnresolved(resolvedOutline ?? config) else {
+                OutlineBridge.stop()
+                return false
+            }
+            try OutlineBridge.start(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(usable)))
+        case .wireproxy: try WireproxyBridge.start(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
         case .olcrtc: try OlcrtcBridge.start(BridgeAuth.applyToEndpoints(config))
         }
+        return true
     }
 
     private static func stop(_ kind: Kind) {

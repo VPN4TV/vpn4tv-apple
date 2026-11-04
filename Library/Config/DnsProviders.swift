@@ -55,6 +55,14 @@ public enum DnsProviders {
     /// Plain-UDP fallback IPs, preference order.
     public static let udpCandidates: [String] = providers.flatMap { $0.udpIps }
 
+    /// DNS servers for the Outline and AmneziaWG bridges to find their own servers
+    /// with (see BridgeDns): every IP of the first provider, then the first IP of
+    /// each other one, so losing a provider costs one step. Never a last-resort
+    /// (RU) resolver: a bridge server's name is exactly the query not to hand it.
+    public static let bridgeDnsServers: [String] =
+        providers.filter { !$0.lastResort && !$0.udpIps.isEmpty }
+            .enumerated().flatMap { i, p in i == 0 ? p.udpIps : Array(p.udpIps.prefix(1)) }
+
     /// IPs safe to use as a sing-box `https` DNS server address.
     public static let dohCapableIps: Set<String> = Set(
         providers.filter { $0.ipCertSan }.flatMap { p in p.udpIps + p.dohUrls.compactMap { ipHost($0) } }

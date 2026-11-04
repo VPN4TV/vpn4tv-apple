@@ -32,16 +32,20 @@ public enum ConfigGenerator {
             return GeneratedConfig(singbox: JSON.string(procs[0].outbound), xrayJSON: nil, outlineJSON: nil, wireproxyJSON: nil)
         }
 
-        // xray-managed (xhttp/splithttp): socks→loopback outbound per xray outbound
+        // xray-managed (xhttp/splithttp): an outbound to the bridge per xray outbound.
+        // TCP and UDP: UDP rides inside the TCP connection to the bridge as XUDP
+        // (see xrayBridgeOutbound).
         var xrayOutbounds: [[String: Any]] = []
         for i in procs.indices {
             guard let xrayOb = procs[i].xrayOutbound else { continue }
             let port = BridgePorts.base + xrayOutbounds.count
             xrayOutbounds.append(xrayOb)
-            procs[i].outbound = socksLoopback(tag: procs[i].tag, port: port)
+            procs[i].outbound = xrayBridgeOutbound(tag: procs[i].tag, port: port)
         }
 
-        // outline-managed (ss SIP002)
+        // outline-managed (ss SIP002). TCP and UDP: UDP rides inside the TCP
+        // connection to the bridge (udp_over_tcp), and the bridge sends it to the
+        // Outline server as Shadowsocks UDP.
         var outlineUrls: [String] = []
         for i in procs.indices {
             // A dynamic key has no server yet; it is marked and fetched later.
@@ -55,22 +59,25 @@ public enum ConfigGenerator {
             }
             let port = BridgePorts.base + BridgePorts.outlineOffset + outlineUrls.count
             outlineUrls.append(entry)
-            procs[i].outbound = socksLoopback(tag: procs[i].tag, port: port)
+            procs[i].outbound = socksLoopback(tag: procs[i].tag, port: port, udpOverTcp: true)
         }
 
-        // AmneziaWG (awg): socks→loopback with ipv4_only so sing-box resolves before CONNECT
+        // AmneziaWG (awg): socks→loopback with ipv4_only so sing-box resolves before
+        // CONNECT. TCP and UDP, UDP inside the TCP connection like Outline's; the
+        // bridge sends it through the tunnel's netstack.
         var wgInis: [String] = []
         for i in procs.indices {
             guard let ini = procs[i].awgIni else { continue }
             let port = BridgePorts.base + BridgePorts.wgOffset + wgInis.count
             wgInis.append(ini)
-            var ob = socksLoopback(tag: procs[i].tag, port: port)
+            var ob = socksLoopback(tag: procs[i].tag, port: port, udpOverTcp: true)
             ob["domain_strategy"] = "ipv4_only"
             procs[i].outbound = ob
         }
 
         // olcRTC: the link goes to the bridge whole; ipv4_only so the CONNECT
-        // names an IP — the far end dials exactly what it is asked for.
+        // names an IP — the far end dials exactly what it is asked for. TCP only
+        // by design.
         var olcrtcUrls: [String] = []
         for i in procs.indices {
             guard let url = procs[i].olcrtcUrl else { continue }
@@ -118,20 +125,100 @@ public enum ConfigGenerator {
         return GeneratedConfig(singbox: JSON.string(config), xrayJSON: xrayJSON, outlineJSON: outlineJSON, wireproxyJSON: wgJSON, olcrtcJSON: olcrtcJSON)
     }
 
-    private static func socksLoopback(tag: String, port: Int) -> [String: Any] {
-        ["type": "socks", "tag": tag, "server": BridgePorts.socksHost, "server_port": port,
-         "version": "5", "network": "tcp"]
+    /// A socks outbound to a bridge on the loopback. With udpOverTcp, sing-box's UDP
+    /// over TCP: the datagrams travel framed inside the same authenticated TCP
+    /// connection (the core's bridges serve it since bridge-udp), so nothing
+    /// listens for UDP on the loopback and the bridge password covers UDP as well.
+    /// Without it the outbound carries TCP only.
+    private static func socksLoopback(tag: String, port: Int, udpOverTcp: Bool = false) -> [String: Any] {
+        var ob: [String: Any] = ["type": "socks", "tag": tag, "server": BridgePorts.socksHost, "server_port": port, "version": "5"]
+        if udpOverTcp {
+            ob["udp_over_tcp"] = ["enabled": true, "version": 2]
+        } else {
+            ob["network"] = "tcp"
+        }
+        return ob
+    }
+
+    /// sing-box's outbound to the xray bridge inbound on port: VLESS without TLS
+    /// over the loopback, with the UUID placeholder BridgeAuth replaces at start.
+    /// UDP goes as XUDP inside the same TCP connection, which xray takes on
+    /// through the outbound it was given; no network limit. As Native 5.4.0
+    /// (ConfigGenerator.toXrayBridgeOutbound), without bind_interface (see BridgePorts).
+    private static func xrayBridgeOutbound(tag: String, port: Int) -> [String: Any] {
+        ["type": "vless", "tag": tag, "server": BridgePorts.socksHost, "server_port": port,
+         "uuid": BridgeAuth.uuidPlaceholder, "packet_encoding": "xudp"]
+    }
+
+    /// Its outbound goes to one of our local bridges (xray included). DNS through
+    /// those goes over TCP, see dnsOverTcp.
+    private static func reachesBridge(_ p: ProxyConfig) -> Bool {
+        p.xrayOutbound != nil || p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil
+    }
+
+    /// Routed through a local bridge other than xray: what FakeDNS and the IPv4-only
+    /// strategy look at. An Outline dynamic key is an Outline bridge like a plain one.
+    private static func isBridged(_ p: ProxyConfig) -> Bool {
+        p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil
+    }
+
+    /// An outbound to one of our local bridges as the generator writes it: a socks
+    /// outbound to the bridge host, or the vless outbound to the xray bridge.
+    static func isBridgeOutbound(_ outbound: [String: Any]) -> Bool {
+        let type = outbound.str("type")
+        return outbound.str("server") == BridgePorts.socksHost && (type == "socks" || type == "vless")
+    }
+
+    /// True when root (a generated config) can send DNS through one of our bridges.
+    /// Remote DNS then goes over TCP: olcRTC carries nothing else, and over Outline,
+    /// AmneziaWG and xray the bridge's TCP path is the one known to work.
+    /// ConfigTransforms checks it before it puts a UDP DNS server in.
+    static func dnsOverTcp(_ root: [String: Any]) -> Bool {
+        (root["outbounds"] as? [[String: Any]] ?? []).contains(where: isBridgeOutbound)
+    }
+
+    /// The TCP form of a DNS server type, for DNS that must not go over UDP: plain
+    /// DNS over TCP for udp, DNS over TLS for DNS over QUIC, DoH over HTTP/2 for DoH
+    /// over HTTP/3. TCP types stay as they are.
+    static func tcpDnsType(_ type: String) -> String {
+        switch type {
+        case "udp": return "tcp"
+        case "quic": return "tls"
+        case "h3": return "https"
+        default: return type
+        }
+    }
+
+    /// Whether sing-box can send UDP through outbound, one of a generated config's
+    /// proxies. The socks outbound to olcRTC carries TCP only (network = tcp), as did
+    /// the socks outbounds to xray before; the vless outbound to the xray bridge
+    /// carries XUDP; Outline and AmneziaWG carry UDP over TCP; naive carries UDP only
+    /// over TCP, when that is on; http never.
+    static func carriesUdp(_ outbound: [String: Any]) -> Bool {
+        switch outbound.str("type") {
+        case "selector", "urltest", "direct", "block", "dns", "http": return false
+        case "naive":
+            if outbound["udp_over_tcp"] as? Bool == true { return true }
+            return (outbound["udp_over_tcp"] as? [String: Any])?["enabled"] as? Bool == true
+        default: return outbound.str("network") != "tcp"
+        }
     }
 
     // MARK: - DNS
 
+    /// FakeDNS for profiles with at least one native sing-box / xray outbound; off
+    /// for profiles made only of bridges, as before.
     private static func fakeDnsEnabled(_ proxies: [ProxyConfig]) -> Bool {
-        !proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil || $0.olcrtcUrl != nil }
+        !proxies.allSatisfy(isBridged)
     }
 
     private static func buildDns(_ proxies: [ProxyConfig]) -> [String: Any] {
-        let allTcpBridged = proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil || $0.olcrtcUrl != nil }
-        let proxyTag: String? = allTcpBridged ? nil : "select"
+        // DNS goes through the tunnel ("select") for every profile. Profiles made
+        // only of bridges used to resolve without a detour, i.e. around the tunnel
+        // with the real address, because no bridge carried UDP. Where a bridge can
+        // be picked, the remote server is asked over TCP (see dnsOverTcp).
+        let allBridged = proxies.allSatisfy(isBridged)
+        let overTcp = proxies.contains(where: reachesBridge)
         let dns = ProxyParser.lastDns
 
         func parseDnsUrl(_ url: String) -> (String, String) {
@@ -141,14 +228,13 @@ public enum ConfigGenerator {
             if url.hasPrefix("h3://") { return ("h3", String(url.dropFirst("h3://".count)).components(separatedBy: "/").first ?? "") }
             return ("udp", url.replacingOccurrences(of: "udp://", with: ""))
         }
-        let (remoteType, remoteServer) = parseDnsUrl(dns.remoteDns)
+        let (parsedRemoteType, remoteServer) = parseDnsUrl(dns.remoteDns)
+        let remoteType = overTcp ? tcpDnsType(parsedRemoteType) : parsedRemoteType
         let (directType, directServer) = parseDnsUrl(dns.directDns)
         let fakeDns = fakeDnsEnabled(proxies)
 
-        var remote: [String: Any] = ["type": remoteType, "tag": "dns-remote", "server": remoteServer, "domain_resolver": "dns-direct"]
-        if let proxyTag { remote["detour"] = proxyTag }
         var servers: [[String: Any]] = [
-            remote,
+            ["type": remoteType, "tag": "dns-remote", "server": remoteServer, "domain_resolver": "dns-direct", "detour": "select"],
             ["type": directType, "tag": "dns-direct", "server": directServer],
         ]
         if fakeDns {
@@ -164,7 +250,7 @@ public enum ConfigGenerator {
             rules.append(["query_type": ["A", "AAAA"], "server": "dns-fakeip"])
         }
         var result: [String: Any] = ["servers": servers, "rules": rules]
-        if allTcpBridged { result["strategy"] = "ipv4_only" }
+        if allBridged { result["strategy"] = "ipv4_only" }
         return result
     }
 
@@ -188,12 +274,24 @@ public enum ConfigGenerator {
     }
 
     private static func buildRoute(_ proxies: [ProxyConfig]) -> [String: Any] {
-        let allTcpBridged = proxies.allSatisfy { $0.outlineUrl != nil || $0.awgIni != nil || $0.olcrtcUrl != nil }
+        // UDP never goes "direct" behind the user's back any more: that sent QUIC,
+        // calls, WebRTC and the like around the tunnel with the real address.
+        // Outline, AmneziaWG and xray carry UDP now. A profile where no proxy
+        // carries UDP (only olcRTC, naive without UDP over TCP) refuses UDP
+        // outright, last: apps take it as "no QUIC" and fall back to TCP at once.
+        // The device's clock sync (NTP) goes direct just ahead of the refusal: a
+        // clock that is off fails every TLS handshake. The bypass-LAN rule and
+        // Russia direct go ahead of the refusal too (RussiaDirect.keepUdpRejectLast).
+        // The outbounds are final here: the bridge loops above rewrote them.
+        let noUdp = !proxies.contains { carriesUdp($0.outbound) }
         var rules: [[String: Any]] = [
             ["action": "sniff"],
             ["protocol": "dns", "action": "hijack-dns"],
         ]
-        if allTcpBridged { rules.append(["network": "udp", "outbound": "direct"]) }
+        if noUdp {
+            rules.append(["network": "udp", "port": 123, "action": "route", "outbound": "direct"])
+            rules.append(["network": "udp", "action": "reject"])
+        }
         // sing-box 1.12+: resolve outbound-server domains + dial fields via
         // dns-direct (replaces the deprecated `{outbound:"any"}` DNS rule and
         // silences the "missing route.default_domain_resolver" warning).
@@ -246,18 +344,23 @@ public enum ConfigGenerator {
 
 // MARK: - Sidecar config generators
 
+/// One VLESS inbound per xray-managed outbound, not SOCKS5: sing-box's vless
+/// outbound sends UDP as XUDP inside the same TCP connection, so UDP gets through
+/// the bridge without a UDP port on the loopback, and the client id covers it as it
+/// covers TCP (SOCKS5 UDP carries no credentials). The id written here is
+/// BridgeAuth.uuidPlaceholder; BridgeAuth puts the per-process one in at start.
 enum XrayConfigGenerator {
-    /// Returns (json, portMap) where portMap[i] is the SOCKS5 port for xrayOutbounds[i].
+    /// Returns (json, portMap) where portMap[i] is the inbound port for xrayOutbounds[i].
     static func build(_ xrayOutbounds: [[String: Any]]) -> (String, [Int]) {
         let portMap = xrayOutbounds.indices.map { BridgePorts.base + $0 }
         var inbounds: [[String: Any]] = []
         var outbounds: [[String: Any]] = []
         var rules: [[String: Any]] = []
         for (i, xrayOb) in xrayOutbounds.enumerated() {
-            let inboundTag = "socks-in-\(i)", outboundTag = "proxy-\(i)"
+            let inboundTag = "vless-in-\(i)", outboundTag = "proxy-\(i)"
             inbounds.append([
-                "tag": inboundTag, "listen": BridgePorts.socksHost, "port": portMap[i], "protocol": "socks",
-                "settings": ["auth": "noauth", "udp": true],
+                "tag": inboundTag, "listen": BridgePorts.socksHost, "port": portMap[i], "protocol": "vless",
+                "settings": ["clients": [["id": BridgeAuth.uuidPlaceholder]], "decryption": "none"],
                 "sniffing": ["enabled": true, "destOverride": ["http", "tls"]],
             ])
             var ob = xrayOb

@@ -13,11 +13,22 @@ import Security
 /// Applied in memory when the extension starts the service: the profile and the
 /// sidecars the app passes stay as they are. One random pair per extension
 /// process: the bridges outlive a reload (see BridgeOrchestrator.sync), so the
-/// pair has to as well. The xray inbound also loses UDP: SOCKS5 UDP carries no
-/// credentials, and sing-box reaches every bridge over TCP only.
+/// pair has to as well. UDP never travels as SOCKS5 UDP that a password cannot
+/// cover: the Outline and AmneziaWG bridges take it inside the TCP connection (UDP
+/// over TCP), the xray bridge inside its VLESS connection (XUDP), whose client id
+/// is the per-process uuid; olcRTC carries none.
 enum BridgeAuth {
     static let username = randomHex(8)
     static let password = randomHex(24)
+
+    /// What the generators write where the xray bridge's VLESS client id goes.
+    static let uuidPlaceholder = "00000000-0000-0000-0000-000000000000"
+    /// The xray bridge's VLESS client id: random (version 4), never the placeholder.
+    static let uuid: String = {
+        var id = UUID().uuidString.lowercased()
+        while id == uuidPlaceholder { id = UUID().uuidString.lowercased() }
+        return id
+    }()
 
     private static func randomHex(_ count: Int) -> String {
         var bytes = [UInt8](repeating: 0, count: count)
@@ -29,7 +40,7 @@ enum BridgeAuth {
 
     /// For log lines that echo a config.
     static func redact(_ text: String) -> String {
-        text.replacingOccurrences(of: password, with: "<bridge-password>")
+        text.replacingOccurrences(of: password, with: "<bridge-password>").replacingOccurrences(of: uuid, with: "<bridge-uuid>")
     }
 
     /// sing-box: the pair on every socks outbound aimed at a bridge. An outbound
@@ -41,32 +52,49 @@ enum BridgeAuth {
             return json // not ours to rewrite; no bridges run for it
         }
         var changed = false
-        for i in outbounds.indices {
-            guard outbounds[i]["type"] as? String == "socks",
-                  outbounds[i]["server"] as? String == BridgePorts.socksHost,
-                  (outbounds[i]["username"] as? String ?? "").isEmpty
-            else { continue }
-            outbounds[i]["username"] = username
-            outbounds[i]["password"] = password
-            changed = true
+        for i in outbounds.indices where outbounds[i]["server"] as? String == BridgePorts.socksHost {
+            switch outbounds[i]["type"] as? String {
+            case "socks":
+                guard (outbounds[i]["username"] as? String ?? "").isEmpty else { continue }
+                outbounds[i]["username"] = username
+                outbounds[i]["password"] = password
+                changed = true
+            case "vless":
+                // The outbound to the xray bridge: the UUID in place of the placeholder.
+                guard outbounds[i]["uuid"] as? String == uuidPlaceholder else { continue }
+                outbounds[i]["uuid"] = uuid
+                changed = true
+            default:
+                continue
+            }
         }
         guard changed else { return json }
         root["outbounds"] = outbounds
         return serialize(root) ?? json
     }
 
-    /// xray sidecar: password authentication and no UDP on its socks inbounds.
+    /// xray sidecar: on its VLESS inbounds the UUID as the one client, whatever the
+    /// sidecar lists. On SOCKS5 inbounds (a sidecar written before the bridges
+    /// carried UDP) password authentication and no UDP, as before: SOCKS5 UDP is
+    /// not covered by the password, and sing-box's socks outbounds to it are TCP-only.
     static func applyToXray(_ json: String) -> String {
         guard var root = JSON.object(json), var inbounds = root["inbounds"] as? [[String: Any]] else {
             return json
         }
-        for i in inbounds.indices where inbounds[i]["protocol"] as? String == "socks" {
+        for i in inbounds.indices {
             var settings = inbounds[i]["settings"] as? [String: Any] ?? [:]
-            settings["auth"] = "password"
-            settings["accounts"] = [["user": username, "pass": password]]
-            // SOCKS5 UDP is not covered by the password, and nothing uses it:
-            // sing-box's outbounds to the bridge are TCP-only.
-            settings["udp"] = false
+            switch inbounds[i]["protocol"] as? String {
+            case "vless":
+                settings["clients"] = [["id": uuid]]
+                settings["decryption"] = "none"
+                settings["flow"] = nil
+            case "socks":
+                settings["auth"] = "password"
+                settings["accounts"] = [["user": username, "pass": password]]
+                settings["udp"] = false
+            default:
+                continue
+            }
             inbounds[i]["settings"] = settings
         }
         root["inbounds"] = inbounds
@@ -86,7 +114,7 @@ enum BridgeAuth {
         return serialize(root) ?? json
     }
 
-    private static func serialize(_ object: [String: Any]) -> String? {
+    static func serialize(_ object: [String: Any]) -> String? {
         guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]) else {
             return nil
         }

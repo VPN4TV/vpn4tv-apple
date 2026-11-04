@@ -13,6 +13,9 @@ public enum ConfigTransforms {
         guard var root = JSON.object(jsonText),
               var dns = root["dns"] as? [String: Any],
               var servers = dns["servers"] as? [[String: Any]] else { return jsonText }
+        // dns-remote goes through the tunnel; where it can go through one of our
+        // bridges, the fallback asks the same server over TCP instead of UDP.
+        let remoteOverTcp = ConfigGenerator.dnsOverTcp(root)
 
         for i in servers.indices {
             switch servers[i].str("tag") {
@@ -21,7 +24,7 @@ public enum ConfigTransforms {
                     servers[i]["type"] = "https"
                     servers[i]["server"] = DnsProber.dohServer(probed)
                 } else {
-                    servers[i]["type"] = "udp"
+                    servers[i]["type"] = remoteOverTcp ? "tcp" : "udp"
                     servers[i]["server"] = probed.udpServer
                 }
             case "dns-direct":

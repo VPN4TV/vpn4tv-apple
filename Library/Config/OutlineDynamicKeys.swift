@@ -15,6 +15,29 @@ public enum OutlineDynamicKeys {
     private static let fetchTimeout: TimeInterval = 8
     private static let cachePrefix = "vpn4tv.outlineKey."
 
+    /// The sidecar without the endpoints that still have no key: a dynamic key that
+    /// could not be fetched and never was before. Nil when none is left. The core
+    /// takes an empty url for no Shadowsocks at all, i.e. a plain direct dialer, so
+    /// such an endpoint would carry traffic past the VPN with the real address, and
+    /// 'auto' tends to pick it, the direct path being the fastest. Without its
+    /// listener the socks outbound is refused and urltest marks it dead. Every
+    /// endpoint names its own port, so dropping one moves no other.
+    static func dropUnresolved(_ outlineJSON: String) -> String? {
+        guard var root = JSON.object(outlineJSON), let endpoints = root["endpoints"] as? [[String: Any]] else {
+            return outlineJSON
+        }
+        let usable = endpoints.filter {
+            !(($0["url"] as? String) ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        }
+        for endpoint in endpoints where !usable.contains(where: { $0["port"] as? Int == endpoint["port"] as? Int }) {
+            NSLog("[VPN4TV] outline endpoint on port \(endpoint["port"] ?? "?") has no key yet, left out")
+        }
+        if usable.isEmpty { return nil }
+        if usable.count == endpoints.count { return outlineJSON }
+        root["endpoints"] = usable
+        return BridgeAuth.serialize(root) ?? outlineJSON
+    }
+
     /// Resolve every dynamic key in the outline sidecar; returns it unchanged
     /// when there is nothing to do. Never throws — a failure keeps the previous
     /// key, because an unreachable key host is not a reason to drop the server.
