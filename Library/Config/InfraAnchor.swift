@@ -11,36 +11,102 @@ public enum InfraAnchor {
     static let ip = "152.53.207.6"
     static let sni = "bell.a4e.ar"
     static let hosts: Set<String> = ["api.vpn4tv.com", "bell.a4e.ar"]
+    /// VPN4TV: how long the anchor may sit in .waiting (no route, refused)
+    /// before it counts as failed instead of running out the whole timeout.
+    private static let waitingGrace: TimeInterval = 5
 
     /// api.vpn4tv.com → bell.a4e.ar mirror (bell proxies the same paths).
     public static func mirror(_ url: String) -> String {
         url.replacingOccurrences(of: "//api.vpn4tv.com/", with: "//bell.a4e.ar/")
     }
 
-    /// GET with fallback: normal URLSession → (if the host is ours) the infra
-    /// anchor (bell IP, SNI-pinned). Returns body bytes or nil.
-    /// VPN4TV: `direct: false` for a caller whose own plain request has just
-    /// failed: straight to the anchor, not another wait of `timeout` first.
-    public static func get(_ urlString: String, headers: [String: String] = [:], timeout: TimeInterval = 30, direct: Bool = true) async -> Data? {
-        if direct, let data = try? await urlSessionGet(urlString, headers: headers, timeout: timeout) { return data }
-        guard let host = URL(string: urlString)?.host, hosts.contains(host) else { return nil }
-        let target = mirror(urlString)
-        return try? await anchoredGet(target, headers: headers, timeout: timeout)
+    /// VPN4TV: an HTTP answer from any step of the chain: the status, the
+    /// headers (names in lower case) and the body.
+    public struct Response {
+        public let status: Int
+        public let headers: [String: String]
+        public let body: Data
+
+        public var isSuccess: Bool { (200 ..< 300).contains(status) }
+
+        public func header(_ name: String) -> String? {
+            headers[name.lowercased()]
+        }
     }
 
-    private static func urlSessionGet(_ urlString: String, headers: [String: String], timeout: TimeInterval) async throws -> Data {
+    /// VPN4TV: one GET down the chain, each step once, as Android's
+    /// fetchSubscription: `urlString` over URLSession; for our hosts then the
+    /// bell mirror over URLSession, then the anchor (bell's address with the SNI
+    /// pinned). A network error or a non-2xx answer of the first request moves
+    /// on to the mirror; an answer from the mirror is final, as the anchor is
+    /// the same server, which only a network error sends it to. Returns the
+    /// first 2xx answer, else the last answer that came. Throws only when
+    /// nothing answered at all: a timeout if any step timed out (for a long
+    /// poll that means no answer within its hold, not no network), else the
+    /// last error.
+    public static func fetch(_ urlString: String, headers: [String: String] = [:], timeout: TimeInterval) async throws -> Response {
         guard let url = URL(string: urlString) else { throw URLError(.badURL) }
-        var req = URLRequest(url: url); req.timeoutInterval = timeout
+        var answer: Response?
+        var failure: Error = URLError(.cannotConnectToHost)
+        var timedOut = false
+
+        func attempt(_ step: () async throws -> Response) async throws -> Response? {
+            do {
+                return try await step()
+            } catch {
+                if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                    throw CancellationError()
+                }
+                if (error as? URLError)?.code == .timedOut { timedOut = true }
+                failure = error
+                return nil
+            }
+        }
+
+        if let response = try await attempt({ try await urlSessionGet(urlString, headers: headers, timeout: timeout) }) {
+            if response.isSuccess { return response }
+            answer = response
+        }
+        if let host = url.host, hosts.contains(host) {
+            let target = mirror(urlString)
+            var mirrorAnswered = false
+            if target != urlString,
+               let response = try await attempt({ try await urlSessionGet(target, headers: headers, timeout: timeout) })
+            {
+                if response.isSuccess { return response }
+                answer = response
+                mirrorAnswered = true
+            }
+            if !mirrorAnswered,
+               let response = try await attempt({ try await anchoredGet(target, headers: headers, timeout: timeout) })
+            {
+                if response.isSuccess { return response }
+                answer = response
+            }
+        }
+        if let answer { return answer }
+        throw timedOut ? URLError(.timedOut) : failure
+    }
+
+    private static func urlSessionGet(_ urlString: String, headers: [String: String], timeout: TimeInterval) async throws -> Response {
+        guard let url = URL(string: urlString) else { throw URLError(.badURL) }
+        // VPN4TV: never a cached answer: a subscription or a poll is always asked again.
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         let (data, response) = try await URLSession.shared.data(for: req)
-        guard let http = response as? HTTPURLResponse, (200 ..< 500).contains(http.statusCode) else { throw URLError(.badServerResponse) }
-        return data
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        var fields: [String: String] = [:]
+        for (key, value) in http.allHeaderFields {
+            guard let key = key as? String else { continue }
+            fields[key.lowercased()] = (value as? String) ?? "\(value)"
+        }
+        return Response(status: http.statusCode, headers: fields, body: data)
     }
 
-    /// HTTPS/1.1 GET over NWConnection to `ip` with SNI = `sni`. Requests
-    /// Connection: close so the server frames the body by closing (avoids
-    /// chunked/content-length parsing). Returns the response body.
-    private static func anchoredGet(_ urlString: String, headers: [String: String], timeout: TimeInterval) async throws -> Data {
+    /// HTTPS GET over NWConnection to `ip` with SNI = `sni`. VPN4TV: HTTP/1.0,
+    /// so the server sends no chunked body and frames it by closing; the
+    /// status line and the headers are parsed from the raw answer.
+    private static func anchoredGet(_ urlString: String, headers: [String: String], timeout: TimeInterval) async throws -> Response {
         guard let url = URL(string: urlString) else { throw URLError(.badURL) }
         let path = url.path.isEmpty ? "/" : url.path + (url.query.map { "?\($0)" } ?? "")
 
@@ -48,53 +114,86 @@ public enum InfraAnchor {
         sec_protocol_options_set_tls_server_name(tls.securityProtocolOptions, sni)
         let params = NWParameters(tls: tls)
         let conn = NWConnection(host: NWEndpoint.Host(ip), port: 443, using: params)
+        // One serial queue for the connection's callbacks and the timers, so
+        // `finished` and the received bytes are touched from one place only.
+        let queue = DispatchQueue(label: "vpn4tv.infra-anchor")
 
-        var reqStr = "GET \(path) HTTP/1.1\r\nHost: \(sni)\r\nConnection: close\r\n"
+        var reqStr = "GET \(path) HTTP/1.0\r\nHost: \(sni)\r\nConnection: close\r\n"
         for (k, v) in headers where k.lowercased() != "host" { reqStr += "\(k): \(v)\r\n" }
         reqStr += "\r\n"
+        let request = Data(reqStr.utf8)
 
-        return try await withCheckedThrowingContinuation { cont in
-            var finished = false
-            func finish(_ result: Result<Data, Error>) {
-                if finished { return }; finished = true
-                conn.cancel()
-                cont.resume(with: result)
-            }
-            let deadline = DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
-                finish(.failure(URLError(.timedOut)))
-            }
-            _ = deadline
-            var body = Data()
-            func receive() {
-                conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
-                    if let data { body.append(data) }
-                    if let error { finish(.failure(error)); return }
-                    if isComplete {
-                        // Strip HTTP headers (up to the first CRLFCRLF).
-                        if let range = body.range(of: Data("\r\n\r\n".utf8)) {
-                            finish(.success(body.subdata(in: range.upperBound ..< body.endIndex)))
-                        } else {
-                            finish(.success(body))
-                        }
-                        return
-                    }
-                    receive()
+        let raw: Data = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { cont in
+                var finished = false
+                func finish(_ result: Result<Data, Error>) {
+                    if finished { return }; finished = true
+                    conn.cancel()
+                    cont.resume(with: result)
                 }
-            }
-            conn.stateUpdateHandler = { state in
-                switch state {
-                case .ready:
-                    conn.send(content: Data(reqStr.utf8), completion: .contentProcessed { error in
+                queue.asyncAfter(deadline: .now() + timeout) {
+                    finish(.failure(URLError(.timedOut)))
+                }
+                var body = Data()
+                func receive() {
+                    conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
+                        if let data { body.append(data) }
                         if let error { finish(.failure(error)); return }
+                        if isComplete {
+                            finish(.success(body))
+                            return
+                        }
                         receive()
-                    })
-                case let .failed(error):
-                    finish(.failure(error))
-                default:
-                    break
+                    }
                 }
+                conn.stateUpdateHandler = { state in
+                    switch state {
+                    case .ready:
+                        conn.send(content: request, completion: .contentProcessed { error in
+                            if let error { finish(.failure(error)); return }
+                            receive()
+                        })
+                    case let .waiting(error):
+                        // No route or refused: NWConnection would keep retrying
+                        // until the deadline; give it a short grace instead.
+                        queue.asyncAfter(deadline: .now() + waitingGrace) {
+                            if conn.state != .ready { finish(.failure(error)) }
+                        }
+                    case let .failed(error):
+                        finish(.failure(error))
+                    case .cancelled:
+                        finish(.failure(CancellationError()))
+                    default:
+                        break
+                    }
+                }
+                conn.start(queue: queue)
             }
-            conn.start(queue: DispatchQueue.global())
+        } onCancel: {
+            conn.cancel()
         }
+        return try parseRawResponse(raw)
+    }
+
+    /// "HTTP/1.1 200 OK\r\nName: value\r\n…\r\n\r\nbody" → status, headers, body.
+    private static func parseRawResponse(_ raw: Data) throws -> Response {
+        guard let end = raw.range(of: Data("\r\n\r\n".utf8)) else { throw URLError(.badServerResponse) }
+        let headBytes = raw.subdata(in: raw.startIndex ..< end.lowerBound)
+        guard let head = String(data: headBytes, encoding: .utf8) ?? String(data: headBytes, encoding: .isoLatin1) else {
+            throw URLError(.badServerResponse)
+        }
+        let lines = head.components(separatedBy: "\r\n")
+        let statusParts = lines.first?.split(separator: " ") ?? []
+        guard statusParts.count >= 2, statusParts[0].hasPrefix("HTTP/"), let status = Int(statusParts[1]) else {
+            throw URLError(.badServerResponse)
+        }
+        var fields: [String: String] = [:]
+        for line in lines.dropFirst() {
+            guard let colon = line.firstIndex(of: ":") else { continue }
+            let name = line[line.startIndex ..< colon].trimmingCharacters(in: .whitespaces).lowercased()
+            let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+            fields[name] = value
+        }
+        return Response(status: status, headers: fields, body: raw.subdata(in: end.upperBound ..< raw.endIndex))
     }
 }

@@ -35,44 +35,64 @@ public struct SubscriptionFetchResult {
 }
 
 public enum SubscriptionInfo {
+    /// VPN4TV: the wait for each request of the chain (InfraAnchor.fetch):
+    /// three of them at most, so a blocked server costs no more than the two
+    /// 30 s waits before.
+    private static let requestTimeout: TimeInterval = 20
 
-    /// Fetch a subscription with headers (URLSession). Captures profile-title,
+    /// Fetch a subscription with headers. Captures profile-title,
     /// profile-update-interval, and subscription-userinfo — none of which the
-    /// libbox HTTP client surfaces.
-    public static func fetch(_ urlString: String, headers: [String: String]) async throws -> SubscriptionFetchResult {
-        guard let url = URL(string: urlString) else {
+    /// libbox HTTP client surfaces. VPN4TV: down the chain of InfraAnchor.fetch
+    /// (the address, the bell mirror, the anchor), with the headers on every
+    /// path; a non-2xx answer is an error, not a subscription. `attempts` runs
+    /// the chain again after a network error or a 5xx (2 s, then 4 s apart);
+    /// `onAttempt` hears each attempt's number before it starts.
+    public static func fetch(_ urlString: String, headers: [String: String], attempts: Int = 1,
+                             onAttempt: ((Int) async -> Void)? = nil) async throws -> SubscriptionFetchResult
+    {
+        guard URL(string: urlString) != nil else {
             throw NSError(domain: "SubscriptionInfo", code: -1, userInfo: [NSLocalizedDescriptionKey: "bad url"])
         }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 30
-        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        do {
-            let (data, response) = try await URLSession.shared.data(for: req)
-            let content = String(data: data, encoding: .utf8) ?? ""
-            let http = response as? HTTPURLResponse
-            func header(_ name: String) -> String? { http?.value(forHTTPHeaderField: name) }
-            return SubscriptionFetchResult(
-                content: content,
-                title: decodeTitle(header("profile-title")),
-                updateIntervalHours: header("profile-update-interval").flatMap { Int($0) },
-                userInfo: parseUserInfo(header("subscription-userinfo")),
-                ruDirect: http?.statusCode == 200 ? RuDirectHeaders(
-                    off: header("x-vpn4tv-ru-direct")?.trimmingCharacters(in: .whitespaces) == "0",
-                    extra: parseNameList(header("x-vpn4tv-ru-vpn"))
-                ) : nil
-            )
-        } catch {
-            // VPN4TV: DNS/URLSession blocked → fall back to the infra anchor
-            // (SNI-pinned bell IP + api→bell mirror). Body only; the userinfo
-            // headers are lost on this path, but recovering the config matters most.
-            guard let data = await InfraAnchor.get(urlString, headers: headers, timeout: 30, direct: false) else {
-                throw error
+        var lastError: Error = URLError(.cannotConnectToHost)
+        for attempt in 1 ... max(1, attempts) {
+            if attempt > 1 {
+                try await Task.sleep(nanoseconds: UInt64(attempt - 1) * 2 * NSEC_PER_SEC)
             }
-            return SubscriptionFetchResult(
-                content: String(data: data, encoding: .utf8) ?? "",
-                title: nil, updateIntervalHours: nil, userInfo: nil
-            )
+            await onAttempt?(attempt)
+            let response: InfraAnchor.Response
+            do {
+                response = try await InfraAnchor.fetch(urlString, headers: headers, timeout: requestTimeout)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                lastError = error
+                continue
+            }
+            guard response.isSuccess else {
+                lastError = NSError(domain: "SubscriptionInfo", code: response.status, userInfo: [
+                    NSLocalizedDescriptionKey: String(format: String(localized: "The subscription server answered HTTP %lld."), response.status),
+                ])
+                // A 4xx says the same the next time.
+                if response.status < 500 { break }
+                continue
+            }
+            return result(from: response)
         }
+        throw lastError
+    }
+
+    private static func result(from response: InfraAnchor.Response) -> SubscriptionFetchResult {
+        func header(_ name: String) -> String? { response.header(name) }
+        return SubscriptionFetchResult(
+            content: String(data: response.body, encoding: .utf8) ?? "",
+            title: decodeTitle(header("profile-title")),
+            updateIntervalHours: header("profile-update-interval").flatMap { Int($0.trimmingCharacters(in: .whitespaces)) },
+            userInfo: parseUserInfo(header("subscription-userinfo")),
+            ruDirect: response.status == 200 ? RuDirectHeaders(
+                off: header("x-vpn4tv-ru-direct")?.trimmingCharacters(in: .whitespaces) == "0",
+                extra: parseNameList(header("x-vpn4tv-ru-vpn"))
+            ) : nil
+        )
     }
 
     /// "upload=N; download=N; total=N; expire=epoch_sec" -> fields.
@@ -85,12 +105,15 @@ public enum SubscriptionInfo {
             let val = part[part.index(after: eq)...].trimmingCharacters(in: .whitespaces)
             pairs[key] = val
         }
-        return SubscriptionUserInfo(
+        let info = SubscriptionUserInfo(
             upload: pairs["upload"].flatMap { Int64($0) },
             download: pairs["download"].flatMap { Int64($0) },
             total: pairs["total"].flatMap { Int64($0) },
             expireEpochSec: pairs["expire"].flatMap { Int64($0) }
         )
+        // VPN4TV: a header with nothing readable in it is no info at all.
+        if info.upload == nil, info.download == nil, info.total == nil, info.expireEpochSec == nil { return nil }
+        return info
     }
 
     /// profile-title header: plain UTF-8 or "base64:<base64(utf-8)>".
@@ -109,9 +132,10 @@ public enum SubscriptionInfo {
         SharedPreferences.Preference<String>("vpn4tv_userinfo_p\(profileID)", defaultValue: "")
     }
 
+    /// VPN4TV: an answer without the header (a provider that dropped it, an
+    /// error page) never erases what is kept: nil keeps the stored info.
     public static func persist(_ info: SubscriptionUserInfo?, profileID: Int64) async {
         guard let info, let data = try? JSONEncoder().encode(info), let s = String(data: data, encoding: .utf8) else {
-            await pref(profileID).set("")
             return
         }
         await pref(profileID).set(s)

@@ -16,12 +16,38 @@ public enum SubscriptionUpdater {
         public let changed: Bool
     }
 
+    /// VPN4TV: one update per profile at a time. Home's refresh on opening,
+    /// the background task, the button and the refresh before a connect may
+    /// overlap; a second caller waits for the update already running and gets
+    /// its answer with `changed: false`, as the first caller applies the change.
+    private actor InFlight {
+        private var running: [Int64: Task<Result, Error>] = [:]
+
+        func run(_ id: Int64, _ work: @escaping () async throws -> Result) async throws -> Result {
+            if let task = running[id] {
+                let result = try await task.value
+                return Result(userInfo: result.userInfo, updateIntervalHours: result.updateIntervalHours, changed: false)
+            }
+            let task = Task { try await work() }
+            running[id] = task
+            defer { running[id] = nil }
+            return try await task.value
+        }
+    }
+
+    private static let inFlight = InFlight()
+
     /// Fetch `profile.remoteURL`, convert, and overwrite the profile's config +
     /// sidecars in place. Returns the parsed subscription user-info (also
     /// persisted). Throws if the profile has no remote URL, the fetch fails, the
     /// subscription has no servers, or the generated config is invalid.
     @discardableResult
     public static func update(_ profile: Profile) async throws -> Result {
+        guard let id = profile.id else { return try await perform(profile) }
+        return try await inFlight.run(id) { try await perform(profile) }
+    }
+
+    private static func perform(_ profile: Profile) async throws -> Result {
         guard let remoteURL = profile.remoteURL, !remoteURL.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -1,
                           userInfo: [NSLocalizedDescriptionKey: "Profile has no subscription URL"])
@@ -57,7 +83,8 @@ public enum SubscriptionUpdater {
 
         // Russia direct as our server has it for this subscription: from a
         // successful answer only; a change reloads the running tunnel even when
-        // the config stayed as it was.
+        // the config stayed as it was. VPN4TV: an answer without
+        // subscription-userinfo keeps the stored expiry (persist ignores nil).
         var routingChanged = false
         if let id = profile.id {
             await SubscriptionInfo.persist(fetched.userInfo, profileID: id)

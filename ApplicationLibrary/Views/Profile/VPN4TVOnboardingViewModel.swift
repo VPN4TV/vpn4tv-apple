@@ -20,6 +20,13 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     private var netFailures = 0
     private var pollTask: Task<Void, Never>?
+    /// VPN4TV: the server holds a poll 30 s (LONG_POLLING_TIMEOUT); the client
+    /// waits longer, so an empty poll ends with the server's own answer
+    /// instead of a client timeout a moment before it.
+    private static let pollTimeout: TimeInterval = 45
+    /// VPN4TV: the subscription download after the bot's answer: the message is
+    /// taken off the server by then, so a failed download means asking the bot again.
+    private static let fetchAttempts = 3
 
     public init() {}
 
@@ -64,13 +71,24 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     private func pollLoop() async {
         while !Task.isCancelled && !isDone {
-            let uuidOutcome = await pollServer(uuid)
-            if await handle(uuidOutcome) { break }
-            if isDone { break }
-            let codeOutcome = await pollServer(code10)
-            if await handle(codeOutcome) { break }
+            // VPN4TV: both keys at once, each answer handled as it comes: the
+            // bot answers on either, and one long poll no longer holds up the other.
+            var failures = 0
+            await withTaskGroup(of: PollOutcome.self) { group in
+                for id in [uuid, code10] {
+                    group.addTask { await self.pollServer(id) }
+                }
+                for await outcome in group {
+                    if case .networkError = outcome { failures += 1 }
+                    if await handle(outcome) || isDone {
+                        group.cancelAll()
+                        break
+                    }
+                }
+            }
+            if isDone || Task.isCancelled { break }
             // Count a network failure only when BOTH keys were unreachable.
-            if case .networkError = uuidOutcome, case .networkError = codeOutcome {
+            if failures == 2 {
                 netFailures += 1
                 if netFailures >= 3 { showLanFallback = true }
             } else {
@@ -89,12 +107,24 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     }
 
     private func pollServer(_ id: String) async -> PollOutcome {
-        // InfraAnchor: normal URLSession, then bell IP + SNI pin if DNS is blocked.
+        // InfraAnchor: the address, then the bell mirror, then bell's IP with
+        // the SNI pinned if DNS is blocked; each once.
         let headers = await HwidService.deviceHeaders()
-        guard let data = await InfraAnchor.get("https://api.vpn4tv.com/poll?uuid=\(id)", headers: headers, timeout: 30) else {
+        let response: InfraAnchor.Response
+        do {
+            response = try await InfraAnchor.fetch("https://api.vpn4tv.com/poll?uuid=\(id)", headers: headers, timeout: Self.pollTimeout)
+        } catch let error as URLError where error.code == .timedOut {
+            // VPN4TV: no answer within the hold counts as an empty poll, not
+            // as an unreachable server.
+            return .empty
+        } catch {
             return .networkError
         }
-        guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return .empty }
+        // A proxy that gave up holding the poll (bell's 30 s read timeout
+        // against the server's 30 s hold) is an empty poll too.
+        if response.status == 504 { return .empty }
+        guard response.isSuccess else { return .networkError }
+        guard let json = (try? JSONSerialization.jsonObject(with: response.body)) as? [String: Any] else { return .empty }
         if (json["type"] as? String) == "timeout" { return .empty }
         return .data(json)
     }
@@ -134,7 +164,16 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                 let e = entry.trimmingCharacters(in: .whitespacesAndNewlines)
                 if e.hasPrefix("http://") || e.hasPrefix("https://") {
                     remoteURL = e
-                    let r = try await SubscriptionInfo.fetch(e, headers: await HwidService.deviceHeaders())
+                    // VPN4TV: a few attempts, each shown, before giving up.
+                    let total = Self.fetchAttempts
+                    let r = try await SubscriptionInfo.fetch(e, headers: await HwidService.deviceHeaders(), attempts: total) { attempt in
+                        await MainActor.run {
+                            self.statusText = attempt == 1
+                                ? String(localized: "Downloading the subscription…")
+                                : String(format: String(localized: "Downloading the subscription… attempt %lld of %lld"), attempt, total)
+                        }
+                    }
+                    statusText = userName
                     combined += r.content + "\n"
                     fetchedTitle = fetchedTitle ?? r.title
                     fetchedIntervalHours = fetchedIntervalHours ?? r.updateIntervalHours
@@ -187,6 +226,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             isDone = true
             stop()
         } catch {
+            statusText = userName
             errorText = error.localizedDescription
         }
     }
