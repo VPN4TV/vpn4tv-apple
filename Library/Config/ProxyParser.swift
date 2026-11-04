@@ -31,7 +31,12 @@ public enum ProxyParser {
         if t.hasPrefix("ssconf://") { return parseOutlineDynamicKey(t) }
         if t.hasPrefix("naive+https://") || t.hasPrefix("naive+quic://") { return parseNaive(t) }
         if t.hasPrefix("wg://") { return parseWgUri(t) }
-        if t.hasPrefix("olcrtc://") { return parseOlcrtc(t) }
+        // olcRTC is out of the core (2026-11-02, as in Native 5.4.2): such a key is
+        // left out, the rest of the profile works.
+        if t.hasPrefix("olcrtc://") {
+            NSLog("[VPN4TV] skipping an olcrtc:// key: olcRTC is not supported")
+            return nil
+        }
         return nil
     }
 
@@ -61,7 +66,45 @@ public enum ProxyParser {
                            server: server, serverPort: 0, outbound: [:], olcrtcUrl: uri)
     }
 
+    /// The uTLS fingerprint names the core knows, lower case: the core's own
+    /// (common/tls/utls_client.go, uTLSClientHelloID) and Xray's pinned names
+    /// (xrayFingerprints there). A key whose fp is none of them would fail the
+    /// start of the whole profile with "unknown uTLS fingerprint", so it is left
+    /// out with a warning; another fingerprint is never put in its place.
+    /// The same list as KNOWN_FINGERPRINTS in Native's ProxyParser.kt.
+    static let knownFingerprints: Set<String> = [
+        "", "chrome", "chrome_psk", "chrome_psk_shuffle", "chrome_padding_psk_shuffle", "chrome_pq", "chrome_pq_psk",
+        "chrome133", "hellochrome_133", "firefox", "hellofirefox_148", "edge", "safari", "hellosafari_26_3",
+        "360", "qq", "ios", "android", "random", "randomized",
+        "hellofirefox_99", "hellofirefox_102", "hellofirefox_105", "hellofirefox_120",
+        "hellochrome_83", "hellochrome_87", "hellochrome_96", "hellochrome_100", "hellochrome_102",
+        "hellochrome_106_shuffle", "hellochrome_120", "hellochrome_131", "helloios_13", "helloios_14",
+        "helloedge_85", "helloedge_106", "hellosafari_16_0", "hello360_11_0", "helloqq_11_1",
+        "hellogolang", "hellorandomized", "hellorandomizedalpn", "hellorandomizednoalpn",
+        "hellofirefox_auto", "hellofirefox_55", "hellofirefox_56", "hellofirefox_63", "hellofirefox_65",
+        "hellochrome_auto", "hellochrome_58", "hellochrome_62", "hellochrome_70", "hellochrome_72",
+        "helloios_auto", "helloios_11_1", "helloios_12_1", "helloandroid_11_okhttp", "helloedge_auto",
+        "hellosafari_auto", "hello360_auto", "hello360_7_5", "helloqq_auto",
+        "hellochrome_100_psk", "hellochrome_112_psk_shuf", "hellochrome_114_padding_psk_shuf",
+        "hellochrome_115_pq", "hellochrome_115_pq_psk", "hellochrome_120_pq",
+    ]
+
+    /// False for a proxy whose uTLS fingerprint the core does not know (see knownFingerprints).
+    static func knownFingerprint(_ proxy: ProxyConfig) -> Bool {
+        guard let tls = proxy.outbound["tls"] as? [String: Any],
+              let utls = tls["utls"] as? [String: Any],
+              let fp = utls["fingerprint"] as? String
+        else { return true }
+        if knownFingerprints.contains(fp.lowercased()) { return true }
+        NSLog("[VPN4TV] skipping '\(proxy.tag)': uTLS fingerprint '\(fp)' is not supported")
+        return false
+    }
+
     public static func parseSubscription(_ content: String) -> [ProxyConfig] {
+        parseSubscription0(content).filter { knownFingerprint($0) }
+    }
+
+    private static func parseSubscription0(_ content: String) -> [ProxyConfig] {
         // Our own link carries the real payload; everything below works on that.
         let source = decodeVpn4tvLink(content) ?? content
         let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
