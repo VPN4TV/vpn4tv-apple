@@ -16,8 +16,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     private lazy var platformInterface = ExtensionPlatformInterface(self)
     private var startOptionsURL: URL?
     private let russiaDirect = RussiaDirectRuntime.shared
-    /// VPN4TV: the session marker with the memory figures (SessionMarker).
+    /// VPN4TV: the session marker with the memory figures, and the bridges'
+    /// own logs into the core's (SessionMarker, BridgeLogPump).
     private let session = SessionMarker.shared
+    private let bridgeLogs = BridgeLogPump()
 
     // VPN4TV: what the core's threads read (openTun, includeAllNetworks) while a
     // reload replaces it, the stop flag that a start or reload under way reads,
@@ -354,10 +356,13 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // VPN4TV: what a reload that fails goes back to.
         lastGoodOptions = effectiveOptions
         writeMessage("(packet-tunnel): Here I stand")
-        // VPN4TV: the memory line in the log the start has just cleared, and
-        // the reports of earlier sessions.
+        // VPN4TV: the memory line in the log the start has just cleared, the
+        // bridges' logs from now on, and the reports of earlier sessions.
         session.setPhase("running")
         session.logMemoryNow()
+        bridgeLogs.start { [weak self] level, line in
+            self?.writeLog(level, line)
+        }
         scheduleReportUpload()
         #if os(macOS)
             if Variant.useSystemExtension {
@@ -475,6 +480,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 phase: { [weak self] phase in self?.setPhase(stage + phase) }
             )
         } catch {
+            // VPN4TV: into the Logs screen too, not only the system log.
+            writeLog(2, "ERROR (packet-tunnel) start bridges: \(error.localizedDescription)")
             throw ExtensionStartupError("(packet-tunnel) error: start bridges: \(error.localizedDescription)")
         }
         try checkStop()
@@ -563,6 +570,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // VPN4TV: a stop in order, not a crash: Russia direct's crash guard comes off.
         russiaDirect.onStopped()
         // VPN4TV: stop the embedded bridges after the sing-box service closes.
+        bridgeLogs.stop()
         BridgeOrchestrator.stopAll()
         platformInterface.reset()
     }

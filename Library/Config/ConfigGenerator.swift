@@ -413,7 +413,7 @@ enum XrayConfigGenerator {
         }
         outbounds.append(["tag": "direct", "protocol": "freedom"])
         let config: [String: Any] = [
-            "log": ["loglevel": "debug"],
+            "log": ["loglevel": "warning"],
             "inbounds": inbounds, "outbounds": outbounds,
             "routing": ["domainStrategy": "AsIs", "rules": rules],
         ]

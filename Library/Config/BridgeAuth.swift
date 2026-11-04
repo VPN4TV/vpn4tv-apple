@@ -98,6 +98,10 @@ enum BridgeAuth {
             inbounds[i]["settings"] = settings
         }
         root["inbounds"] = inbounds
+        // VPN4TV: warnings only, also for sidecars written with "debug" before:
+        // its output goes to the extension's stdout, which nothing reads, at
+        // the cost of formatting every line in a 50 MB process.
+        root["log"] = ["loglevel": "warning"]
         return serialize(root) ?? json
     }
 
