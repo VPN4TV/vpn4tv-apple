@@ -63,7 +63,7 @@ public enum CrashUpload {
         "\(client) \(osVersion) \(model)"
     }
 
-    /// X-VC: the build number (53100), as Android's versionCode.
+    /// X-VC: the build number (CFBundleVersion, 54300 for 5.4.3), as Android's versionCode.
     public static var build: String {
         Bundle.main.versionNumber
     }
