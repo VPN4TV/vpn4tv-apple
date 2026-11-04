@@ -622,6 +622,7 @@
 			membershipExceptions = (
 				Intents.swift,
 				IntentsExtension.swift,
+				Localizable.xcstrings,
 			);
 			target = 3A77016C2A4E6B34008F031F /* IntentsExtension */;
 		};
@@ -1070,6 +1071,7 @@
 			buildPhases = (
 				3A7701692A4E6B34008F031F /* Sources */,
 				3A77016A2A4E6B34008F031F /* Frameworks */,
+				3A77016B2A4E6B34008F031F /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1492,6 +1494,13 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		3A096F842A4ED3DE00D4A2ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3A77016B2A4E6B34008F031F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (

@@ -2,17 +2,19 @@ import AppIntents
 import Foundation
 import Library
 
+// VPN4TV: VPN4TV in the titles the Shortcuts app and Siri show, in place of
+// sing-box, translated in this extension's Localizable.xcstrings.
 struct StartServiceIntent: AppIntent {
-    static var title: LocalizedStringResource = "Start sing-box"
+    static var title: LocalizedStringResource = "Start VPN4TV"
 
     static var description =
-        IntentDescription("Start or reload sing-box service with specified profile")
+        IntentDescription("Start or reload VPN4TV with the specified subscription")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Start sing-box service with profile \(\.$profile).")
+        Summary("Start VPN4TV with subscription \(\.$profile).")
     }
 
-    @Parameter(title: "Profile", optionsProvider: ProfileProvider())
+    @Parameter(title: "Subscription", optionsProvider: ProfileProvider())
     var profile: String
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
@@ -46,13 +48,13 @@ struct StartServiceIntent: AppIntent {
 }
 
 struct RestartServiceIntent: AppIntent {
-    static var title: LocalizedStringResource = "Restart sing-box"
+    static var title: LocalizedStringResource = "Restart VPN4TV"
 
     static var description =
-        IntentDescription("Restart sing-box service")
+        IntentDescription("Restart VPN4TV")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Restart sing-box service")
+        Summary("Restart VPN4TV")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
@@ -71,13 +73,13 @@ struct RestartServiceIntent: AppIntent {
 }
 
 struct StopServiceIntent: AppIntent {
-    static var title: LocalizedStringResource = "Stop sing-box"
+    static var title: LocalizedStringResource = "Stop VPN4TV"
 
     static var description =
-        IntentDescription("Stop sing-box service")
+        IntentDescription("Stop VPN4TV")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Stop sing-box service")
+        Summary("Stop VPN4TV")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
@@ -90,13 +92,13 @@ struct StopServiceIntent: AppIntent {
 }
 
 struct ToggleServiceIntent: AppIntent {
-    static var title: LocalizedStringResource = "Toggle sing-box"
+    static var title: LocalizedStringResource = "Toggle VPN4TV"
 
     static var description =
-        IntentDescription("Toggle sing-box service")
+        IntentDescription("Toggle VPN4TV")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Toggle sing-box service")
+        Summary("Toggle VPN4TV")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
@@ -115,13 +117,13 @@ struct ToggleServiceIntent: AppIntent {
 }
 
 struct GetServiceStatus: AppIntent {
-    static var title: LocalizedStringResource = "Get is sing-box service started"
+    static var title: LocalizedStringResource = "Is VPN4TV Running"
 
     static var description =
-        IntentDescription("Get is sing-box service started")
+        IntentDescription("Is VPN4TV Running")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Get is sing-box service started")
+        Summary("Is VPN4TV Running")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
@@ -133,13 +135,13 @@ struct GetServiceStatus: AppIntent {
 }
 
 struct GetCurrentProfile: AppIntent {
-    static var title: LocalizedStringResource = "Get current sing-box profile"
+    static var title: LocalizedStringResource = "Get Current VPN4TV Subscription"
 
     static var description =
-        IntentDescription("Get current sing-box profile")
+        IntentDescription("Get Current VPN4TV Subscription")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Get current sing-box profile")
+        Summary("Get Current VPN4TV Subscription")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
@@ -151,16 +153,16 @@ struct GetCurrentProfile: AppIntent {
 }
 
 struct UpdateProfileIntent: AppIntent {
-    static var title: LocalizedStringResource = "Update sing-box profile"
+    static var title: LocalizedStringResource = "Update VPN4TV Subscription"
 
     static var description =
-        IntentDescription("Update specified sing-box profile")
+        IntentDescription("Update the specified VPN4TV subscription")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Update sing-box profile \(\.$profile).")
+        Summary("Update VPN4TV subscription \(\.$profile).")
     }
 
-    @Parameter(title: "Profile", optionsProvider: RemoteProfileProvider())
+    @Parameter(title: "Subscription", optionsProvider: RemoteProfileProvider())
     var profile: String
 
     init() {}
@@ -221,7 +223,7 @@ struct ServiceShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: UpdateProfileIntent(),
             phrases: ["Update \(.applicationName) profile"],
-            shortTitle: "Update Profile",
+            shortTitle: "Update Subscription",
             systemImageName: "arrow.down.circle"
         )
     }

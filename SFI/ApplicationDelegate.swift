@@ -119,7 +119,9 @@ class ApplicationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
     private nonisolated func registerFileProviderDomain() {
         let domain = NSFileProviderDomain(
             identifier: NSFileProviderDomainIdentifier(AppConfiguration.fileProviderDomainID),
-            displayName: "sing-box"
+            // VPN4TV: the name of its location in Files; adding the domain again
+            // renames the one an earlier build added as sing-box.
+            displayName: Variant.applicationName
         )
         NSFileProviderManager.add(domain) { error in
             if let error {

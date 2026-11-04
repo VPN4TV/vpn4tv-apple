@@ -203,6 +203,14 @@ public class ExtensionProfile: ObservableObject {
             if config.removeValue(forKey: "wasOnDemandEnabled") != nil {
                 proto.providerConfiguration = config
             }
+            // VPN4TV: a configuration an earlier build installed shows sing-box
+            // as its server in Settings > VPN; VPN4TV from this save on.
+            if proto.serverAddress != Variant.applicationName {
+                proto.serverAddress = Variant.applicationName
+            }
+        }
+        if manager.localizedDescription != Variant.applicationName {
+            manager.localizedDescription = Variant.applicationName
         }
         #if !os(tvOS)
             if let protocolConfiguration = manager.protocolConfiguration {
@@ -634,7 +642,8 @@ public class ExtensionProfile: ObservableObject {
         } else {
             tunnelProtocol.providerBundleIdentifier = AppConfiguration.extensionBundleID
         }
-        tunnelProtocol.serverAddress = "sing-box"
+        // VPN4TV: what Settings > VPN shows as the server.
+        tunnelProtocol.serverAddress = Variant.applicationName
         manager.protocolConfiguration = tunnelProtocol
         manager.isEnabled = true
         try await manager.saveToPreferences()

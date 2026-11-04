@@ -8,8 +8,10 @@ struct ServiceToggleControl: ControlWidget {
             kind: WidgetAppConfiguration.widgetControlKind,
             provider: Provider()
         ) { value in
+            // VPN4TV: VPN4TV in Control Center in place of sing-box, translated
+            // in this extension's Localizable.xcstrings.
             ControlWidgetToggle(
-                "sing-box",
+                "VPN4TV",
                 isOn: value,
                 action: ToggleServiceControlIntent()
             ) { isOn in
@@ -18,8 +20,8 @@ struct ServiceToggleControl: ControlWidget {
             }
             .tint(.init(red: CGFloat(Double(69) / 255), green: CGFloat(Double(90) / 255), blue: CGFloat(Double(100) / 255)))
         }
-        .displayName("Toggle")
-        .description("Start or stop sing-box service.")
+        .displayName("VPN4TV")
+        .description("Start or stop VPN4TV.")
     }
 }
 
@@ -36,7 +38,7 @@ extension ServiceToggleControl {
 }
 
 struct ToggleServiceControlIntent: SetValueIntent {
-    static var title: LocalizedStringResource = "Toggle sing-box"
+    static var title: LocalizedStringResource = "Toggle VPN4TV"
 
     @Parameter(title: "Running")
     var value: Bool

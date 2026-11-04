@@ -51,7 +51,7 @@
 					<string>iPadOS</string>
 				</array>
 				<key>NSApplicationServiceUsageDescription</key>
-				<string>Import sing-box profile from other devices</string>
+				<string>Import a VPN4TV subscription from other devices</string>
 			</dict>
 			<dict>
 				<key>NSApplicationServiceIdentifier</key>
