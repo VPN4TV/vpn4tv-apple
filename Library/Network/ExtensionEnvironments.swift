@@ -203,7 +203,15 @@ public class ExtensionEnvironments: ObservableObject {
     private var remoteReconnectPending = false
     #if canImport(UIKit)
         private var isInBackground = false
+        /// VPN4TV: bumped on every move to the background: a self-check that
+        /// saw one decides nothing (runSelfChecks).
+        private var backgroundEntries = 0
     #endif
+    /// VPN4TV: the post-connect self-checks run from here, for the life of the
+    /// app, whatever started the tunnel (Home, Control Center, on-demand,
+    /// Shortcuts), once per connection: not again after a reload (reasserting).
+    private var statusObservation: AnyCancellable?
+    private var selfCheckedConnection: Date?
 
     /// A dropped session gets this many silent reconnect attempts before the
     /// failure is surfaced. The counter resets once a connection survives
@@ -249,11 +257,19 @@ public class ExtensionEnvironments: ObservableObject {
                 }
             }
             .store(in: &cancellables)
+        $extensionProfile
+            .sink { [weak self] profile in
+                Task { @MainActor [weak self] in
+                    self?.observeStatus(profile)
+                }
+            }
+            .store(in: &cancellables)
         #if canImport(UIKit)
             NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
                 .sink { [weak self] _ in
                     Task { @MainActor [weak self] in
                         self?.isInBackground = true
+                        self?.backgroundEntries += 1
                     }
                 }
                 .store(in: &cancellables)
@@ -324,6 +340,43 @@ public class ExtensionEnvironments: ObservableObject {
         try await extensionProfile?.applyProfileChange()
     }
 
+    /// VPN4TV: the FakeDNS and dns-ru self-checks arm when the tunnel turns
+    /// connected (also when the app opens onto a running one).
+    private func observeStatus(_ profile: ExtensionProfile?) {
+        guard !Variant.screenshotMode else { return }
+        statusObservation = profile?.$status
+            .sink { [weak self] status in
+                guard status == .connected else { return }
+                // Once the observer has stored the status with its connected date.
+                Task { @MainActor [weak self] in
+                    self?.runSelfChecks()
+                }
+            }
+    }
+
+    private func runSelfChecks() {
+        guard let profile = extensionProfile, profile.status == .connected else { return }
+        #if canImport(UIKit)
+            // The app is about to be suspended: its probes would fail for that
+            // alone. The next foreground runs them.
+            guard !isInBackground else { return }
+            let entries = backgroundEntries
+            let interrupted: @MainActor () -> Bool = { [weak self] in
+                guard let self else { return true }
+                return isInBackground || backgroundEntries != entries
+            }
+        #else
+            let interrupted: @MainActor () -> Bool = { false }
+        #endif
+        // Once per connected date: a reload (reasserting back to connected) is
+        // not a new connection.
+        let connection = profile.connectedDate ?? .distantPast
+        guard connection != selfCheckedConnection else { return }
+        selfCheckedConnection = connection
+        FakeDnsHealthCheck.runIfNeeded(profile, interrupted: interrupted)
+        RussiaDirectDnsCheck.runIfNeeded(profile, interrupted: interrupted)
+    }
+
     /// Whether a service daemon (local extension or remote server) is available
     /// for command client calls.
     public var serviceAvailable: Bool {
@@ -388,6 +441,8 @@ public class ExtensionEnvironments: ObservableObject {
     #if canImport(UIKit)
         private func handleEnterForeground() {
             isInBackground = false
+            // VPN4TV: a tunnel that came up while the app was in the background.
+            runSelfChecks()
             // Recover the remote session on resume: a drop deferred while
             // backgrounded, or a connection iOS suspended (whose isConnected
             // flag may still read true against a now-dead socket). A suspension

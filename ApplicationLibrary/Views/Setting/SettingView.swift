@@ -189,6 +189,8 @@ public struct SettingView: View {
                     // by the system (Control Center, on-demand) runs with.
                     guard await SharedPreferences.fakeDnsEnabled.get() != value else { return }
                     await SharedPreferences.fakeDnsEnabled.set(value)
+                    // The user's choice, not the self-heal's from an earlier session.
+                    await SharedPreferences.fakeDnsAutoDisabled.set(false)
                     await environments.extensionProfile?.refreshStartOptionsSnapshot()
                 }
             }

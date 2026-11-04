@@ -88,6 +88,7 @@ public enum SharedPreferences {
     // needed to bypass DNS blocking). `fakeDnsAutoDisabled` is a session flag set
     // by the post-connect health self-heal when the fakeip path is provably
     // broken but the proxy is alive; both cause stripFakeDns in prepareStartOptions.
+    // Cleared by ExtensionProfile.start (a start the user asks for) and by the toggle.
     public static let fakeDnsEnabled = Preference<Bool>("fake_dns_enabled", defaultValue: true)
     public static let fakeDnsAutoDisabled = Preference<Bool>("fake_dns_auto_disabled", defaultValue: false)
     // VPN4TV: LAN destinations go direct (ConfigTransforms.injectBypassLanRule);
@@ -106,7 +107,7 @@ public enum SharedPreferences {
     // VPN4TV: session flag set by the app's dns-ru self-check
     // (RussiaDirectDnsCheck) when Yandex does not answer through the tunnel
     // while the proxy does: Russian names then resolve through dns-direct.
-    // Cleared by a connect the user asks for, like fakeDnsAutoDisabled.
+    // Cleared by a start the user asks for (ExtensionProfile.start), like fakeDnsAutoDisabled.
     public static let ruDirectDnsFallback = Preference<Bool>("ru_direct_dns_fallback", defaultValue: false)
 
     // VPN4TV: the build whose generator shape the saved configs were last brought

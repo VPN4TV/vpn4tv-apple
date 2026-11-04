@@ -1,63 +1,79 @@
 import Foundation
-import Network
+import os
 
 // VPN4TV: post-connect FakeDNS self-heal (Swift port of the Android
 // runFakeDnsHealthCheck). FakeDNS is default-on and rewrites DNS for the whole
 // tunnel; on a network where the fakeip/domain path is broken it silently kills
 // browsing. Runs from the APP process (its traffic traverses the tunnel — the NE
-// process's own traffic does NOT, so this can't live in the extension). One-shot
-// per connect via `running` + the persisted fakeDnsAutoDisabled flag, so there is
-// no probe→restart→probe loop.
+// process's own traffic does NOT, so this can't live in the extension). Armed by
+// ExtensionEnvironments once per connection, whatever started the tunnel. One-shot
+// via `running` + the persisted fakeDnsAutoDisabled flag, which only the next
+// start the user asks for clears (ExtensionProfile.start), so there is no
+// probe→reload→probe loop.
 public enum FakeDnsHealthCheck {
-    private static var running = false
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "vpn4tv", category: "FakeDnsHealthCheck")
+    @MainActor private static var running = false
 
-    /// Call when the tunnel reaches connected. No-op unless FakeDNS is actually
-    /// active in the running config (enabled + not already auto-disabled).
-    public static func runIfNeeded(_ profile: ExtensionProfile) {
-        Task { await run(profile) }
-    }
-
-    private static func run(_ profile: ExtensionProfile) async {
+    /// Call when the tunnel reaches connected. No-op unless dns-fakeip is in
+    /// the running config and FakeDNS is not auto-disabled already.
+    /// `interrupted`: the app left the foreground since the check began; its
+    /// probes then failed for that alone and decide nothing.
+    @MainActor public static func runIfNeeded(_ profile: ExtensionProfile, interrupted: @escaping @MainActor () -> Bool) {
         if running { return }
         running = true
-        defer { running = false }
+        Task {
+            await run(profile, interrupted)
+            running = false
+        }
+    }
 
-        // FakeDNS not in the running config → nothing to heal.
-        if await !(SharedPreferences.fakeDnsEnabled.get()) { return }
+    private static func run(_ profile: ExtensionProfile, _ interrupted: @escaping @MainActor () -> Bool) async {
         if await SharedPreferences.fakeDnsAutoDisabled.get() { return }
+        // FakeDNS not in the running config (turned off, a profile made only of
+        // bridges) → nothing to heal. The extension says what runs.
+        if !RussiaDirectDnsCheck.runningState("usesFakeIp") { return }
 
         try? await Task.sleep(nanoseconds: 3 * NSEC_PER_SEC) // let tunnel + bridges settle
-        if await !isConnected(profile) { return }
+        if await !stillWanted(profile, interrupted) { return }
 
         // fakeip/domain path healthy?
-        if await probeGenerate204() { return }
-        if await !isConnected(profile) { return }
+        if await probeGenerate204() {
+            logger.info("FakeDNS health check OK")
+            return
+        }
+        if await !stillWanted(profile, interrupted) { return }
 
         // Discriminator: is the proxy itself down (then stripping FakeDNS won't
         // help and would forfeit DNS-bypass), or is only the fakeip path broken?
-        // Connect to a stable anycast IP through the tunnel — by IP, so no DNS.
-        if await !probeProxyAliveByIP() { return }
-        if await !isConnected(profile) { return }
+        if await !probeProxyAliveByIP() {
+            logger.warning("FakeDNS health check: no answer by name, but the proxy is down too — not blaming FakeDNS")
+            return
+        }
+        if await !stillWanted(profile, interrupted) { return }
 
-        // Proxy alive but fakeip broken → disable FakeDNS and restart so
-        // prepareStartOptions regenerates the config with stripFakeDns.
+        // Proxy alive but fakeip broken → FakeDNS off for this session; the
+        // reload sends the running extension options built without it
+        // (prepareStartOptions, stripFakeDns): no teardown, the VPN stays up.
+        logger.warning("FakeDNS health check FAILED — the proxy answers, the fakeip path does not; FakeDNS off for this session, reloading")
         await SharedPreferences.fakeDnsAutoDisabled.set(true)
-        try? await profile.stop()
-        try? await profile.start()
+        do {
+            try await profile.reloadService()
+        } catch {
+            logger.error("FakeDNS self-heal reload: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
-    private static func isConnected(_ profile: ExtensionProfile) async -> Bool {
-        await MainActor.run { profile.status.isConnectedStrict }
+    /// Still connected (a reload under way counts), and the app stayed in the foreground.
+    private static func stillWanted(_ profile: ExtensionProfile, _ interrupted: @escaping @MainActor () -> Bool) async -> Bool {
+        await MainActor.run { profile.status.isConnectedStrict && !interrupted() }
     }
 
     /// GET YouTube's generate_204 through the tunnel. Any HTTP response means the
     /// fakeip→sniff→proxy path works. 3 attempts to ride out the flaky first
     /// seconds after connect.
     private static func probeGenerate204() async -> Bool {
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 5
-        config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        let session = URLSession(configuration: config)
+        let session = probeSession()
+        defer { session.invalidateAndCancel() }
         guard let url = URL(string: "https://www.youtube.com/generate_204") else { return false }
         for _ in 0 ..< 3 {
             do {
@@ -70,34 +86,43 @@ public enum FakeDnsHealthCheck {
         return false
     }
 
-    /// TCP-connect to a stable anycast IP:443 through the tunnel (no DNS). Success
-    /// on either = the selected outbound is forwarding. Russia direct's dns-ru
-    /// self-check (RussiaDirectDnsCheck) asks it too.
+    /// HTTPS by IP through the tunnel, no DNS: an answer means the selected
+    /// outbound forwards. A TLS handshake and an HTTP response need the far
+    /// end; the bare TCP connect used before proved nothing, as the tun's
+    /// mixed stack completes the handshake locally before it dials the proxy
+    /// (sing-tun stack_system). Both certificates carry the IP address. Russia
+    /// direct's dns-ru self-check (RussiaDirectDnsCheck) asks it too.
     static func probeProxyAliveByIP() async -> Bool {
-        for ip in ["1.1.1.1", "8.8.8.8"] {
-            if await tcpConnect(host: ip, port: 443, timeout: 5) { return true }
+        let session = probeSession()
+        defer { session.invalidateAndCancel() }
+        for address in ["https://1.1.1.1/cdn-cgi/trace", "https://8.8.8.8/"] {
+            guard let url = URL(string: address) else { continue }
+            do {
+                let (_, response) = try await session.data(from: url)
+                if response is HTTPURLResponse { return true }
+            } catch {
+                logger.warning("proxy probe \(address, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
         }
         return false
     }
 
-    private static func tcpConnect(host: String, port: UInt16, timeout: TimeInterval) async -> Bool {
-        await withCheckedContinuation { cont in
-            let conn = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
-            var finished = false
-            func finish(_ ok: Bool) {
-                if finished { return }; finished = true
-                conn.cancel()
-                cont.resume(returning: ok)
-            }
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { finish(false) }
-            conn.stateUpdateHandler = { state in
-                switch state {
-                case .ready: finish(true)
-                case .failed, .cancelled: finish(false)
-                default: break
-                }
-            }
-            conn.start(queue: DispatchQueue.global())
+    /// One ephemeral session per probe round, invalidated after it. Redirects
+    /// are not followed: the redirect is an answer already, and 8.8.8.8 sends
+    /// to dns.google, a name the proxy probe must not need.
+    private static func probeSession() -> URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 5
+        config.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        return URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
+    }
+
+    private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _: URLSession, task _: URLSessionTask, willPerformHTTPRedirection _: HTTPURLResponse,
+            newRequest _: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+        ) {
+            completionHandler(nil)
         }
     }
 }

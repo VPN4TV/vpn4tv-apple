@@ -86,10 +86,8 @@ public struct VPN4TVHomeView: View {
             if status.isConnected {
                 environments.connect()
             }
-            if status.isConnectedStrict {
-                FakeDnsHealthCheck.runIfNeeded(profile)
-                RussiaDirectDnsCheck.runIfNeeded(profile)
-            }
+            // The FakeDNS and dns-ru self-checks arm in ExtensionEnvironments,
+            // whatever started the tunnel.
         }
         .onReceive(environments.commandClient.$groups) { groups in
             groupModel.setGroups(groups)
@@ -326,11 +324,8 @@ public struct VPN4TVHomeView: View {
             if stopping {
                 try await profile.stop()
             } else if profile.status == .disconnected {
-                // User-initiated connect: re-enable FakeDNS (clear a prior
-                // session's self-heal auto-disable) so it's retried on this network.
-                await SharedPreferences.fakeDnsAutoDisabled.set(false)
-                // Likewise dns-ru for Russia direct's Russian names.
-                await SharedPreferences.ruDirectDnsFallback.set(false)
+                // The self-checks' fallbacks (FakeDNS, dns-ru) are cleared by
+                // ExtensionProfile.start, for every start the user asks for.
                 try await profile.start()
                 // From here the system's status drives the button; should it not
                 // move at all, the button must not stay blocked.

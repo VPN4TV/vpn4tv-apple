@@ -475,7 +475,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             guard let self else { return false }
             return self.commandServer != nil && !self.stopping
         }
-        russiaDirect.publish(routed)
+        // VPN4TV: what runs, for the app's self-checks (Android looks at the
+        // config the same way).
+        russiaDirect.publish(routed, usesFakeIp: routed.content.contains("\"dns-fakeip\""))
         #if os(macOS)
             if !Variant.useSystemExtension, commandServer?.needWIFIState() == true {
                 locationManager = CLLocationManager()

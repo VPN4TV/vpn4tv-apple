@@ -216,11 +216,14 @@ public final class RussiaDirectRuntime: @unchecked Sendable {
     }
 
     /// state.json for the app's dns-ru self-check (and anyone reading the container).
-    public func publish(_ prepared: Prepared) {
+    /// VPN4TV: `usesFakeIp`, dns-fakeip is in the running config, is for the
+    /// app's FakeDNS self-check (FakeDnsHealthCheck).
+    public func publish(_ prepared: Prepared, usesFakeIp: Bool = false) {
         guard let directory = locked({ directory }) else { return }
         let state: [String: Any] = [
             "line": prepared.line,
             "usesDnsRu": prepared.usesDnsRu,
+            "usesFakeIp": usesFakeIp,
             "revision": RussiaDirectLists.revision,
             "at": Int(Date().timeIntervalSince1970),
         ]

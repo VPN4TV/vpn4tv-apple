@@ -178,6 +178,12 @@ public class ExtensionProfile: ObservableObject {
         guard !isPreparing else { return }
         isPreparing = true
         defer { isPreparing = false }
+        // VPN4TV: a start the user asks for (Home, Shortcuts, the widget, a
+        // restart) tries FakeDNS and dns-ru on this network again: the
+        // self-checks' fallbacks hold for one session. Before the options are
+        // built from them. The self-checks themselves apply theirs by a reload.
+        await SharedPreferences.fakeDnsAutoDisabled.set(false)
+        await SharedPreferences.ruDirectDnsFallback.set(false)
         try await fetchProfile()
         // VPN4TV: the options first, saved where starts by the system read them,
         // and only then the configuration with on-demand armed: once it is saved

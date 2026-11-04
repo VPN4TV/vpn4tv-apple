@@ -15,66 +15,76 @@ import os
 // Runs from the APP, like FakeDnsHealthCheck: the extension's own traffic does
 // not go through its tunnel. The extension writes state.json after every start
 // and reload (RussiaDirectRuntime.publish), which says whether dns-ru is in the
-// running config at all.
+// running config at all. Armed by ExtensionEnvironments once per connection.
 public enum RussiaDirectDnsCheck {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "vpn4tv", category: "RussiaDirectDnsCheck")
-    private static var running = false
+    @MainActor private static var running = false
 
     /// The tun's DNS address (ConfigGenerator: 172.19.0.1/30), the one the system resolver asks.
     private static let tunDns = "172.19.0.2"
     private static let probeName = "ya.ru"
 
     /// Call when the tunnel reaches connected. No-op unless dns-ru is in the running config.
-    public static func runIfNeeded(_ profile: ExtensionProfile) {
-        Task { await run(profile) }
-    }
-
-    private static func run(_ profile: ExtensionProfile) async {
+    /// `interrupted`: the app left the foreground since the check began (FakeDnsHealthCheck).
+    @MainActor public static func runIfNeeded(_ profile: ExtensionProfile, interrupted: @escaping @MainActor () -> Bool) {
         if running { return }
         running = true
-        defer { running = false }
+        Task {
+            await run(profile, interrupted)
+            running = false
+        }
+    }
 
-        if await !wanted(profile) { return }
+    private static func run(_ profile: ExtensionProfile, _ interrupted: @escaping @MainActor () -> Bool) async {
+        if await !wanted(profile, interrupted) { return }
         try? await Task.sleep(nanoseconds: 4 * NSEC_PER_SEC) // let the tunnel and bridges settle
         // A second round a minute later when the first cannot tell: the proxy
         // was not up yet either (slow bridges, a start at boot).
         for round in 1 ... 2 {
-            if await !wanted(profile) { return }
+            if await !wanted(profile, interrupted) { return }
             if await probeDnsRu(attempts: 3, profile) {
                 logger.info("dns-ru health check OK")
                 return
             }
-            if await !wanted(profile) { return }
+            if await !wanted(profile, interrupted) { return }
             if await FakeDnsHealthCheck.probeProxyAliveByIP() { break }
             logger.warning("dns-ru health check: no answer, but the proxy is down too — not blaming dns-ru (round \(round) of 2)")
             if round == 2 { return }
             try? await Task.sleep(nanoseconds: 60 * NSEC_PER_SEC)
         }
+        if await !wanted(profile, interrupted) { return }
         logger.warning("dns-ru health check FAILED — Russian names resolve through dns-direct this session; reloading")
         await SharedPreferences.ruDirectDnsFallback.set(true)
-        if await !isConnected(profile) { return }
-        try? await profile.reloadService()
+        do {
+            try await profile.reloadService()
+        } catch {
+            logger.error("dns-ru fallback reload: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
-    /// Connected, dns-ru in the running config, and no fallback yet.
-    private static func wanted(_ profile: ExtensionProfile) async -> Bool {
+    /// Connected, dns-ru in the running config, no fallback yet, and the app
+    /// stayed in the foreground.
+    private static func wanted(_ profile: ExtensionProfile, _ interrupted: @escaping @MainActor () -> Bool) async -> Bool {
         if await !isConnected(profile) { return false }
+        if await interrupted() { return false }
         if await SharedPreferences.ruDirectDnsFallback.get() { return false }
-        return usesDnsRu()
+        return runningState("usesDnsRu")
     }
 
     private static func isConnected(_ profile: ExtensionProfile) async -> Bool {
         await MainActor.run { profile.status.isConnectedStrict }
     }
 
-    private static func usesDnsRu() -> Bool {
+    /// A flag of state.json, which the extension writes after every start and
+    /// reload: usesDnsRu, usesFakeIp (FakeDnsHealthCheck).
+    static func runningState(_ key: String) -> Bool {
         let url = FilePath.sharedDirectory
             .appendingPathComponent(RussiaDirectRuntime.directoryName, isDirectory: true)
             .appendingPathComponent(RussiaDirectRuntime.stateFileName)
         guard let data = try? Data(contentsOf: url),
               let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         else { return false }
-        return (state["usesDnsRu"] as? Bool) ?? false
+        return (state[key] as? Bool) ?? false
     }
 
     /// A DNS query for a Russian name through the tunnel. True on an answer
