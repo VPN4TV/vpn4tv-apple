@@ -243,6 +243,14 @@ public enum ProxyParser {
             ob["server_port"] = port
         }
         if !obfsType.isEmpty { ob["obfs"] = ["type": obfsType, "password": obfsPassword] }
+        #if os(iOS) || os(tvOS)
+            // VPN4TV: the core's hysteria2 windows are 8 MB a stream and 20 MB
+            // a connection, which a stalled reader (paused video) can fill inside
+            // the 50 MB extension. 2 MB a stream still carries 160 Mbit/s at
+            // 100 ms. The macOS extension has no such limit and keeps them.
+            ob["stream_receive_window"] = "2MB"
+            ob["connection_receive_window"] = "6MB"
+        #endif
         return ProxyConfig(tag: name, type: "hysteria2", server: host, serverPort: port, outbound: ob)
     }
 
