@@ -9,32 +9,32 @@ public enum ConfigTransforms {
 
     /// Rewrite dns-remote/dns-direct servers to the probed DoH/UDP winner.
     /// Mirrors BoxService.injectProbedDns.
-    public static func injectProbedDns(_ jsonText: String, _ probed: DnsProber.DnsResult) -> String {
-        guard var root = JSON.object(jsonText),
+    /// VPN4TV: each only to a server that passed the probe (DnsProber.remoteServer,
+    /// directServer); one with nothing to go by keeps what the generator wrote, so
+    /// a probe that found nothing no longer turns dns-remote into plain DNS (which
+    /// a profile with no UDP proxy cannot carry). Nil: the config as it is.
+    public static func injectProbedDns(_ jsonText: String, _ probed: DnsProber.DnsResult?) -> String {
+        guard let probed,
+              var root = JSON.object(jsonText),
               var dns = root["dns"] as? [String: Any],
               var servers = dns["servers"] as? [[String: Any]] else { return jsonText }
-        // dns-remote goes through the tunnel; where it can go through one of our
-        // bridges, the fallback asks the same server over TCP instead of UDP.
-        let remoteOverTcp = ConfigGenerator.dnsOverTcp(root)
 
         for i in servers.indices {
             switch servers[i].str("tag") {
             case "dns-remote":
-                if probed.dohWorks {
+                if let server = DnsProber.remoteServer(probed) {
                     servers[i]["type"] = "https"
-                    servers[i]["server"] = DnsProber.dohServer(probed)
-                } else {
-                    servers[i]["type"] = remoteOverTcp ? "tcp" : "udp"
-                    servers[i]["server"] = probed.udpServer
+                    servers[i]["server"] = server
                 }
             case "dns-direct":
-                if let dohIp = DnsProber.dohCapableIp(probed) {
-                    servers[i]["type"] = "https"
-                    servers[i]["server"] = dohIp
-                    servers[i]["path"] = "/dns-query"
-                } else {
-                    servers[i]["type"] = "udp"
-                    servers[i]["server"] = probed.udpServer
+                if let direct = DnsProber.directServer(probed) {
+                    servers[i]["type"] = direct.type
+                    servers[i]["server"] = direct.server
+                    if direct.type == "https" {
+                        servers[i]["path"] = "/dns-query"
+                    } else {
+                        servers[i].removeValue(forKey: "path")
+                    }
                 }
             default: break
             }
@@ -44,15 +44,9 @@ public enum ConfigTransforms {
         return JSON.string(root)
     }
 
-    /// Resolve every outbound server hostname via the DoH chain and pin the
-    /// results as a `hosts` DNS server + a first-priority rule. sing-box still
-    /// has no DNS-server failover, so this fallback chain is the highest-value
-    /// resilience step. Mirrors BoxService.injectResolvedHosts + preResolveHosts.
-    public static func injectResolvedHosts(_ jsonText: String) async -> String {
-        guard var root = JSON.object(jsonText),
-              var dns = root["dns"] as? [String: Any],
-              let outbounds = root["outbounds"] as? [[String: Any]] else { return jsonText }
-
+    /// VPN4TV: the outbound server hostnames, for DoHResolver.preResolve.
+    public static func serverHosts(_ jsonText: String) -> [String] {
+        guard let root = JSON.object(jsonText), let outbounds = root["outbounds"] as? [[String: Any]] else { return [] }
         var hosts: [String] = []
         for ob in outbounds {
             let server = ob.str("server")
@@ -60,15 +54,26 @@ public enum ConfigTransforms {
             if server.range(of: "^\\d+\\.\\d+\\.\\d+\\.\\d+$", options: .regularExpression) != nil { continue }
             hosts.append(server)
         }
-        let uniqueHosts = Array(Set(hosts))
-        guard !uniqueHosts.isEmpty else { return jsonText }
+        return Array(Set(hosts))
+    }
 
-        var resolved: [String: [String]] = [:]
-        for host in uniqueHosts {
-            let ips = await DoHResolver.resolveAll(host)
-            if !ips.isEmpty { resolved[host] = ips }
-        }
-        guard !resolved.isEmpty else { return jsonText }
+    /// Pin the outbound server hostnames resolved via the DoH chain
+    /// (DoHResolver.preResolve, serverHosts) as a `hosts` DNS server + a
+    /// first-priority rule. sing-box still has no DNS-server failover, so this
+    /// fallback chain is the highest-value resilience step. Mirrors
+    /// BoxService.injectResolvedHosts + preResolveHosts.
+    /// VPN4TV: the pinned outbounds also get domain_resolver dns-hosts. The rule
+    /// alone only answered apps: route.default_domain_resolver (dns-direct) goes
+    /// to its server directly and skips the DNS rules (core dialer.go, dns
+    /// router Lookup), so the outbounds never dialed the pins, and with dns-direct
+    /// blocked every server addressed by name failed. An outbound's own
+    /// domain_resolver wins over the default one; the hostname stays in server
+    /// for SNI and Host.
+    public static func injectResolvedHosts(_ jsonText: String, _ resolved: [String: [String]]) -> String {
+        guard !resolved.isEmpty,
+              var root = JSON.object(jsonText),
+              var dns = root["dns"] as? [String: Any],
+              var outbounds = root["outbounds"] as? [[String: Any]] else { return jsonText }
 
         var servers = dns["servers"] as? [[String: Any]] ?? []
         servers.append(["type": "hosts", "tag": "dns-hosts", "predefined": resolved])
@@ -79,6 +84,10 @@ public enum ConfigTransforms {
         let oldRules = dns["rules"] as? [[String: Any]] ?? []
         dns["rules"] = [hostsRule] + oldRules
 
+        for i in outbounds.indices where resolved[outbounds[i].str("server")] != nil {
+            outbounds[i]["domain_resolver"] = "dns-hosts"
+        }
+        root["outbounds"] = outbounds
         root["dns"] = dns
         return JSON.string(root)
     }

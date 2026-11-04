@@ -16,9 +16,10 @@ public enum DnsProviders {
         let udpIps: [String]
         /// DoH cert carries IP SANs → the raw IP is usable as a sing-box https DNS server.
         let ipCertSan: Bool
-        /// RU-jurisdiction: last resort for the probe only, NEVER in the in-app chain.
-        /// (Russia direct's dns-ru asks Yandex for Russian names only, outside the
-        /// tunnel: RussiaDirectLists.dnsRuServer, not this registry.)
+        /// RU-jurisdiction: NEVER in the in-app chain, nor picked by the probe
+        /// (no use probing it). (Russia direct's dns-ru asks Yandex for Russian
+        /// names only, outside the tunnel: RussiaDirectLists.dnsRuServer, not
+        /// this registry.)
         let lastResort: Bool
         init(name: String, dohUrls: [String], jsonUrls: [String] = [], udpIps: [String] = [], ipCertSan: Bool = false, lastResort: Bool = false) {
             self.name = name; self.dohUrls = dohUrls; self.jsonUrls = jsonUrls
@@ -49,8 +50,9 @@ public enum DnsProviders {
     /// One resolution attempt: wire = RFC 8484 binary, else JSON API.
     public struct Endpoint { public let url: String; public let wire: Bool }
 
-    /// DoH URLs for the startup reachability probe (all providers).
-    public static let dohProbeCandidates: [String] = providers.flatMap { $0.dohUrls }
+    /// DoH URLs for the reachability probe (DnsProber): every provider but the
+    /// last-resort ones, which it would never pick.
+    public static let dohProbeCandidates: [String] = providers.filter { !$0.lastResort }.flatMap { $0.dohUrls }
 
     /// Plain-UDP fallback IPs, preference order.
     public static let udpCandidates: [String] = providers.flatMap { $0.udpIps }

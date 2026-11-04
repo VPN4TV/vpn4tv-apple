@@ -172,7 +172,8 @@ public enum ConfigGenerator {
     /// True when root (a generated config) can send DNS through one of our bridges.
     /// Remote DNS then goes over TCP: olcRTC carries nothing else, and over Outline,
     /// AmneziaWG and xray the bridge's TCP path is the one known to work.
-    /// ConfigTransforms checks it before it puts a UDP DNS server in.
+    /// ConfigUpgrade checks it on saved configs (ConfigTransforms no longer puts
+    /// a UDP server into dns-remote).
     static func dnsOverTcp(_ root: [String: Any]) -> Bool {
         (root["outbounds"] as? [[String: Any]] ?? []).contains(where: isBridgeOutbound)
     }

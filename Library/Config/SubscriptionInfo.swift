@@ -65,7 +65,7 @@ public enum SubscriptionInfo {
             // VPN4TV: DNS/URLSession blocked → fall back to the infra anchor
             // (SNI-pinned bell IP + api→bell mirror). Body only; the userinfo
             // headers are lost on this path, but recovering the config matters most.
-            guard let data = await InfraAnchor.get(urlString, headers: headers, timeout: 30) else {
+            guard let data = await InfraAnchor.get(urlString, headers: headers, timeout: 30, direct: false) else {
                 throw error
             }
             return SubscriptionFetchResult(

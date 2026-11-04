@@ -13,6 +13,8 @@ import Foundation
 /// instead of leaving the user with a dead endpoint.
 public enum OutlineDynamicKeys {
     private static let fetchTimeout: TimeInterval = 8
+    /// VPN4TV: what all the keys together may take (fetchAll).
+    private static let overallDeadline: TimeInterval = 5
     private static let cachePrefix = "vpn4tv.outlineKey."
 
     /// The sidecar without the endpoints that still have no key: a dynamic key that
@@ -51,11 +53,13 @@ public enum OutlineDynamicKeys {
         }
 
         var changed = false
-        for index in endpoints.indices {
-            guard let dynamicURL = endpoints[index]["dynamicUrl"] as? String, !dynamicURL.isEmpty else {
-                continue
-            }
-            let fetched = await fetchKey(dynamicURL)
+        let dynamic = endpoints.indices.compactMap { index -> (Int, String)? in
+            guard let dynamicURL = endpoints[index]["dynamicUrl"] as? String, !dynamicURL.isEmpty else { return nil }
+            return (index, dynamicURL)
+        }
+        let fetchedKeys = await fetchAll(dynamic)
+        for (index, dynamicURL) in dynamic {
+            let fetched = fetchedKeys[index]
             let url = fetched ?? cachedKey(for: dynamicURL)
             guard let url else {
                 NSLog("[VPN4TV] no key available for \(dynamicURL)")
@@ -79,6 +83,36 @@ public enum OutlineDynamicKeys {
             return outlineJSON
         }
         return text
+    }
+
+    /// VPN4TV: every key at once, within one deadline. One after another,
+    /// each up to fetchTimeout, they held the bridges, and so the tunnel's
+    /// start, for as long as the slow key hosts took together. A key not here
+    /// by the deadline falls back to the cached one. Index -> key.
+    private static func fetchAll(_ keys: [(Int, String)]) async -> [Int: String] {
+        if keys.isEmpty { return [:] }
+        return await withTaskGroup(of: (Int, String?)?.self) { group in
+            for (index, url) in keys {
+                group.addTask { (index, await fetchKey(url)) }
+            }
+            // The deadline: a child that answers nil.
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(overallDeadline * 1_000_000_000))
+                return nil
+            }
+            var out: [Int: String] = [:]
+            var left = keys.count
+            while left > 0, let item = await group.next() {
+                guard let item else {
+                    NSLog("[VPN4TV] dynamic keys: \(left) not fetched within \(Int(overallDeadline)) s, using the cached ones")
+                    break
+                }
+                left -= 1
+                if let key = item.1 { out[item.0] = key }
+            }
+            group.cancelAll()
+            return out
+        }
     }
 
     private static func fetchKey(_ urlString: String) async -> String? {

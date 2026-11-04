@@ -19,6 +19,9 @@ public class ExtensionProfile: ObservableObject {
 
     @Published public var status: NEVPNStatus
     @Published public var connectedDate: Date?
+    /// VPN4TV: a start from the app is preparing its options (subscription
+    /// refresh, DNS probe, server names), before the system reports anything.
+    @Published public private(set) var isPreparing = false
 
     public init(_ manager: NEVPNManager) {
         self.manager = manager
@@ -164,6 +167,11 @@ public class ExtensionProfile: ObservableObject {
             return
         }
         guard let manager else { return }
+        // VPN4TV: one start at a time: a second press while this one prepares
+        // would run the whole preparation again in parallel.
+        guard !isPreparing else { return }
+        isPreparing = true
+        defer { isPreparing = false }
         try await fetchProfile()
         manager.isEnabled = true
         let alwaysOn = await SharedPreferences.alwaysOn.get()
@@ -194,7 +202,7 @@ public class ExtensionProfile: ObservableObject {
             }
         #endif
         try await manager.saveToPreferences()
-        let options = try await prepareStartOptions()
+        let options = try await prepareStartOptions(.start)
         try manager.connection.startVPNTunnel(options: options)
     }
 
@@ -202,7 +210,7 @@ public class ExtensionProfile: ObservableObject {
         if isMock {
             return
         }
-        let options = try await prepareStartOptions()
+        let options = try await prepareStartOptions(.reload)
         let data = try ExtensionStartOptions.encode(options)
         guard let session = connection as? NETunnelProviderSession else {
             throw NSError(domain: "ExtensionStartOptions", code: -1, userInfo: [
@@ -226,7 +234,30 @@ public class ExtensionProfile: ObservableObject {
         }
     }
 
-    private func prepareStartOptions() async throws -> [String: NSObject] {
+    /// VPN4TV: how much network building the start options may cost.
+    private enum PrepareMode {
+        /// A start from the app: an expired subscription is refreshed, the DNS
+        /// probe redone when its cached result is old, server names resolved;
+        /// each within a few seconds.
+        case start
+        /// A reload of the running tunnel. The app's own traffic goes through it,
+        /// so no probe (the cached one, made off the tunnel) and no subscription
+        /// refresh (its callers have just updated, or changed a setting); only
+        /// server names without a fresh answer in the cache are resolved.
+        case reload
+    }
+
+    /// VPN4TV: what an expired subscription's refresh may hold up a start for;
+    /// past that the start goes on with the stored config and the refresh ends
+    /// in the background. An empty config has nothing to start with: it waits
+    /// longer.
+    private static let refreshWaitExpired: TimeInterval = 3
+    private static let refreshWaitEmpty: TimeInterval = 15
+    /// VPN4TV: the budget for resolving the server names, run alongside the DNS
+    /// probe (which gives up on a candidate after 3 s).
+    private static let resolveBudget: TimeInterval = 4
+
+    private func prepareStartOptions(_ mode: PrepareMode) async throws -> [String: NSObject] {
         var options: [String: NSObject] = [
             "manualStart": NSNumber(value: true),
             "locale": NSString(string: ApplicationLocale.preferredIdentifier),
@@ -242,12 +273,13 @@ public class ExtensionProfile: ObservableObject {
         // VPN4TV: if the persisted subscription is expired (or the config file is
         // empty), refresh via the converter before starting — avoids repeatedly
         // connecting to a dead/absent config. Best-effort: keep the old config on
-        // failure so an offline start still uses what we have.
-        if profile.type == .remote, let id = profile.id {
+        // failure so an offline start still uses what we have. Bounded: see
+        // refreshWaitExpired.
+        if mode == .start, profile.type == .remote, let id = profile.id {
             let emptyConfig = ((try? await profile.readAsync())?.isEmpty ?? true)
             let expired = await SubscriptionInfo.load(profileID: id)?.isExpired ?? false
             if emptyConfig || expired {
-                try? await SubscriptionUpdater.update(profile)
+                await Self.refreshSubscription(profile, wait: emptyConfig ? Self.refreshWaitEmpty : Self.refreshWaitExpired)
             }
         }
 
@@ -256,10 +288,14 @@ public class ExtensionProfile: ObservableObject {
         // before the tunnel). Probe the reachable DoH/UDP resolver, rewrite
         // dns-remote/dns-direct, and pin outbound server hostnames via the DoH
         // chain (sing-box has no DNS-server failover). Best-effort: any failure
-        // leaves the config unchanged.
-        let probedDns = await DnsProber.probe()
-        configContent = ConfigTransforms.injectProbedDns(configContent, probedDns)
-        configContent = await ConfigTransforms.injectResolvedHosts(configContent)
+        // leaves the config unchanged. The probe and the names run side by side,
+        // each bounded, and both keep what they found in the app group.
+        let hosts = ConfigTransforms.serverHosts(configContent)
+        let preferred = await DnsProber.cached()?.passed ?? []
+        async let probedDns: DnsProber.DnsResult? = mode == .start ? DnsProber.forStart() : DnsProber.cached()
+        async let pinned = DoHResolver.preResolve(hosts, budget: Self.resolveBudget, preferred: preferred)
+        configContent = await ConfigTransforms.injectProbedDns(configContent, probedDns)
+        configContent = await ConfigTransforms.injectResolvedHosts(configContent, pinned)
         // VPN4TV: strip FakeDNS when the user disabled it or the post-connect
         // health self-heal flagged the fakeip path as broken on this network.
         let fakeDnsEnabled = await SharedPreferences.fakeDnsEnabled.get()
@@ -320,6 +356,54 @@ public class ExtensionProfile: ObservableObject {
         #endif
 
         return options
+    }
+
+    /// VPN4TV: refresh an expired subscription before a start, waiting for it
+    /// at most `wait` seconds. One that ends later applies itself as any update
+    /// does (onProfileUpdated: a reload, or the saved start options).
+    private static func refreshSubscription(_ profile: Profile, wait: TimeInterval) async {
+        let refresh = Task.detached { () -> Bool in
+            (try? await SubscriptionUpdater.update(profile).changed) ?? false
+        }
+        if await valueWithin(wait, of: refresh) != nil {
+            return
+        }
+        logger.info("subscription refresh still running after \(Int(wait)) s, starting with the stored config")
+        Task.detached {
+            if await refresh.value {
+                try? await profile.onProfileUpdated()
+            }
+        }
+    }
+
+    /// VPN4TV: the value of `task` if it ends within `seconds`, else nil; the
+    /// task itself runs on.
+    private nonisolated static func valueWithin<T>(_ seconds: TimeInterval, of task: Task<T, Never>) async -> T? {
+        let gate = ResumeGate()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            let timer = Task.detached {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                if !Task.isCancelled, gate.open() { continuation.resume(returning: nil) }
+            }
+            Task.detached {
+                let value = await task.value
+                if gate.open() { continuation.resume(returning: value) }
+                timer.cancel()
+            }
+        }
+    }
+
+    private final class ResumeGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var opened = false
+
+        func open() -> Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            if opened { return false }
+            opened = true
+            return true
+        }
     }
 
     public func fetchProfile() async throws {

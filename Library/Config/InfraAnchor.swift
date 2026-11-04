@@ -19,8 +19,10 @@ public enum InfraAnchor {
 
     /// GET with fallback: normal URLSession → (if the host is ours) the infra
     /// anchor (bell IP, SNI-pinned). Returns body bytes or nil.
-    public static func get(_ urlString: String, headers: [String: String] = [:], timeout: TimeInterval = 30) async -> Data? {
-        if let data = try? await urlSessionGet(urlString, headers: headers, timeout: timeout) { return data }
+    /// VPN4TV: `direct: false` for a caller whose own plain request has just
+    /// failed: straight to the anchor, not another wait of `timeout` first.
+    public static func get(_ urlString: String, headers: [String: String] = [:], timeout: TimeInterval = 30, direct: Bool = true) async -> Data? {
+        if direct, let data = try? await urlSessionGet(urlString, headers: headers, timeout: timeout) { return data }
         guard let host = URL(string: urlString)?.host, hosts.contains(host) else { return nil }
         let target = mirror(urlString)
         return try? await anchoredGet(target, headers: headers, timeout: timeout)
