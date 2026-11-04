@@ -130,8 +130,9 @@ enum BridgeOrchestrator {
     static let optionOutline = "vpn4tvOutlineConfig"
     static let optionWireproxy = "vpn4tvWireproxyConfig"
     static let optionOlcrtc = "vpn4tvOlcrtcConfig"
+    static let optionTrustTunnel = "vpn4tvTrustTunnelConfig"
 
-    private enum Kind: CaseIterable { case xray, outline, wireproxy, olcrtc }
+    private enum Kind: CaseIterable { case xray, outline, wireproxy, olcrtc, trusttunnel }
 
     private static let lock = NSLock()
     /// The config each running bridge was started from, as the app passed it:
@@ -143,10 +144,10 @@ enum BridgeOrchestrator {
 
     /// VPN4TV: `phase` hears which step runs, for the start watchdog's report.
     static func sync(
-        xray: String?, outline: String?, wireproxy: String?, olcrtc: String?,
+        xray: String?, outline: String?, wireproxy: String?, olcrtc: String?, trusttunnel: String? = nil,
         phase: ((String) -> Void)? = nil
     ) async throws {
-        let wanted = ([.xray: xray, .outline: outline, .wireproxy: wireproxy, .olcrtc: olcrtc] as [Kind: String?])
+        let wanted = ([.xray: xray, .outline: outline, .wireproxy: wireproxy, .olcrtc: olcrtc, .trusttunnel: trusttunnel] as [Kind: String?])
             .compactMapValues { config in config.flatMap { $0.isEmpty ? nil : $0 } }
         let generation = currentGeneration()
         // Outline dynamic keys (ssconf://) are fetched when the bridge starts
@@ -223,6 +224,7 @@ enum BridgeOrchestrator {
             try OutlineBridge.start(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(usable)))
         case .wireproxy: try WireproxyBridge.start(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
         case .olcrtc: try OlcrtcBridge.start(BridgeAuth.applyToEndpoints(config))
+        case .trusttunnel: try TrustTunnelBridge.start(BridgeAuth.applyToEndpoints(config))
         }
         return true
     }
@@ -233,6 +235,7 @@ enum BridgeOrchestrator {
         case .outline: OutlineBridge.stop()
         case .wireproxy: WireproxyBridge.stop()
         case .olcrtc: OlcrtcBridge.stop()
+        case .trusttunnel: TrustTunnelBridge.stop()
         }
     }
 

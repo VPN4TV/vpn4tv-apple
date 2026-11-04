@@ -383,6 +383,7 @@ public class ExtensionProfile: ObservableObject {
         if let o = sidecars.outline { options[BridgeOrchestrator.optionOutline] = NSString(string: o) }
         if let w = sidecars.wireproxy { options[BridgeOrchestrator.optionWireproxy] = NSString(string: w) }
         if let o = sidecars.olcrtc { options[BridgeOrchestrator.optionOlcrtc] = NSString(string: o) }
+        if let t = sidecars.tt { options[BridgeOrchestrator.optionTrustTunnel] = NSString(string: t) }
 
         #if os(macOS)
             options["oomKillerEnabled"] = await NSNumber(value: SharedPreferences.oomKillerEnabled.get())

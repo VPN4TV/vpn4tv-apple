@@ -418,6 +418,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 outline: startOptions?[BridgeOrchestrator.optionOutline] as? String,
                 wireproxy: startOptions?[BridgeOrchestrator.optionWireproxy] as? String,
                 olcrtc: startOptions?[BridgeOrchestrator.optionOlcrtc] as? String,
+                trusttunnel: startOptions?[BridgeOrchestrator.optionTrustTunnel] as? String,
                 phase: { [weak self] phase in self?.setPhase(stage + phase) }
             )
         } catch {
@@ -685,12 +686,15 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if let commandServer {
             commandServer.pause()
         }
+        // VPN4TV: the TrustTunnel clients keep their own sessions to the endpoints.
+        TrustTunnelBridge.notifySleep()
     }
 
     override open func wake() {
         if let commandServer {
             commandServer.wake()
         }
+        TrustTunnelBridge.notifyWake()
     }
 }
 
