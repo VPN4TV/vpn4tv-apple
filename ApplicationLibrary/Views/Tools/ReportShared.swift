@@ -96,6 +96,8 @@ struct ReportFileContentView: View {
             try? FileManager.default.removeItem(at: strippedURL)
             try FileManager.default.copyItem(at: fileURL, to: strippedURL)
             try? FileManager.default.removeItem(at: strippedURL.appendingPathComponent(ReportArchive.readMarkerFileName))
+            try? FileManager.default.removeItem(at: strippedURL.appendingPathComponent(ReportArchive.uploadedMarkerFileName))
+            try? FileManager.default.removeItem(at: strippedURL.appendingPathComponent(ReportArchive.uploadingMarkerFileName))
             if !includeConfig {
                 try? FileManager.default.removeItem(at: strippedURL.appendingPathComponent(ReportArchive.configFileName))
             }

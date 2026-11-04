@@ -16,6 +16,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     private lazy var platformInterface = ExtensionPlatformInterface(self)
     private var startOptionsURL: URL?
     private let russiaDirect = RussiaDirectRuntime.shared
+    /// VPN4TV: the session marker with the memory figures (SessionMarker).
+    private let session = SessionMarker.shared
 
     // VPN4TV: what the core's threads read (openTun, includeAllNetworks) while a
     // reload replaces it, the stop flag that a start or reload under way reads,
@@ -177,7 +179,40 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                     xpcService?.markServiceNotReady(error)
                 }
             #endif
+            // VPN4TV: a start that failed ended in order: no exit-unclean
+            // report for it (a hang has its own).
+            session.end()
             throw error
+        } catch {
+            session.end()
+            throw error
+        }
+    }
+
+    /// VPN4TV: the session marker and the report uploads where the app can
+    /// read the extension's files: not in the macOS system extension.
+    private var reportsHere: Bool {
+        #if os(macOS)
+            return !Variant.useSystemExtension
+        #else
+            return true
+        #endif
+    }
+
+    private func writeLog(_ level: Int32, _ line: String) {
+        commandServer?.writeMessage(level, message: line)
+    }
+
+    /// VPN4TV: ten seconds after a start, with the tunnel still up, the
+    /// reports earlier sessions left go to bell (ReportUploader): from here
+    /// too, since under on-demand the app may never be opened. Off the Swift
+    /// concurrency pool.
+    private func scheduleReportUpload() {
+        guard reportsHere else { return }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 10) { [weak self] in
+            guard let self, self.commandServer != nil, !self.stopping else { return }
+            CrashReportManager.archivePendingExtensionReports()
+            ReportUploader.uploadPending()
         }
     }
 
@@ -262,6 +297,16 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         LibboxPromoteOOMDraft()
 
+        // VPN4TV: this session's marker, with the memory sampled from now on
+        // (SessionMarker). One an earlier session left (LibboxSetup has just
+        // archived a Go crash that may explain it) goes out as an exit-unclean
+        // report once the start has settled.
+        if reportsHere {
+            session.begin(directory: URL(fileURLWithPath: workingPath), bridges: CrashUpload.bridges(effectiveOptions)) { [weak self] level, line in
+                self?.writeLog(level, line)
+            }
+        }
+
         // VPN4TV: Russia direct. Its crash guard keeps its marks next to the
         // start options; a start of the tunnel is a new session for it.
         russiaDirect.configure(basePath: basePath) { content in
@@ -309,6 +354,11 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // VPN4TV: what a reload that fails goes back to.
         lastGoodOptions = effectiveOptions
         writeMessage("(packet-tunnel): Here I stand")
+        // VPN4TV: the memory line in the log the start has just cleared, and
+        // the reports of earlier sessions.
+        session.setPhase("running")
+        session.logMemoryNow()
+        scheduleReportUpload()
         #if os(macOS)
             if Variant.useSystemExtension {
                 xpcService.markServiceReady()
@@ -344,6 +394,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// VPN4TV: the step the start or reload under way is at, for its watchdog's report.
     private func setPhase(_ phase: String) {
         lifecycle?.phase = phase
+        // VPN4TV: and in the session marker: where an extension the system
+        // killed was.
+        session.setPhase("\(lifecycle?.kind ?? "start"):\(phase)")
     }
 
     /// VPN4TV: a stop came, or the watchdog gave up on the start or reload under way.
@@ -560,9 +613,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 return failReload(error)
             }
             writeMessage("(packet-tunnel) reload failed, the previous configuration runs again: \(error.localizedDescription)")
+            session.setPhase("running")
             return "The new configuration did not start; the previous one runs again.\n\(error.localizedDescription)".data(using: .utf8)
         }
         lastGoodOptions = options
+        session.setPhase("running")
+        session.setBridges(CrashUpload.bridges(options))
         do {
             try persistStartOptions(options)
         } catch {
@@ -585,6 +641,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // VPN4TV: a start or reload under way gives up at its next step; the
         // stop waits for it to let go, but not for long (stopWait).
         stopping = true
+        session.setPhase("stopping")
         let ownsGate = await lifecycleGate.acquire(timeout: Self.stopWait)
         defer {
             if ownsGate { lifecycleGate.release() }
@@ -614,6 +671,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 ControlCenter.shared.reloadControls(ofKind: ExtensionProfile.controlKind)
             }
         #endif
+        // VPN4TV: the session ended in order.
+        session.end()
     }
 
     override open func handleAppMessage(_ messageData: Data) async -> Data? {
@@ -752,9 +811,9 @@ final class LifecycleGate: @unchecked Sendable {
 /// VPN4TV: one deadline for a whole start or reload of the tunnel (Android
 /// BoxService's connect watchdog, 45 s), armed before anything else. A GCD
 /// timer races the work and needs nothing from it. When it fires, the hang
-/// report (a goroutine dump and the phase the work was at) goes out and the
-/// caller gets the error; the work keeps the gate until it ends, and gives up
-/// at its next step. A work that still has not ended a little later is stuck
+/// report (the native threads, a goroutine dump and the phase the work was at)
+/// goes out and the caller gets the error; the work keeps the gate until it
+/// ends, and gives up at its next step. A work that still has not ended a little later is stuck
 /// past saving: the process exits, so the next start gets a fresh Go runtime
 /// (Android kills the process the same way).
 final class LifecycleWatchdog: @unchecked Sendable {
@@ -844,25 +903,47 @@ final class LifecycleWatchdog: @unchecked Sendable {
     }
 
     /// The hang report, sent before the caller hears of the timeout: the
-    /// process may not outlive a failed start for long. Both steps are bounded.
+    /// process may not outlive a failed start for long. Every step is bounded,
+    /// each snapshot on a thread of its own, none on the Swift concurrency
+    /// pool. VPN4TV: the native threads go first (hang-native): a Swift
+    /// callback the core waits on (runBlocking) shows in the Go dump only as a
+    /// goroutine in cgo. The goroutines come after, as on Android (hang-java,
+    /// then hang): runtime.Stack(all) may block when the Go runtime is wedged.
     private func report(_ phase: String) {
-        final class Box { var dump = "" }
+        final class Box { var native: String?; var dump = "" }
         let box = Box()
+        let memory = SessionMarker.shared.summary()
+        let bridges = SessionMarker.shared.bridges
+        let uploads = DispatchGroup()
+
+        let snapped = DispatchSemaphore(value: 0)
+        Thread {
+            box.native = NativeCrashReporter.liveReportText()
+            snapped.signal()
+        }.start()
+        if snapped.wait(timeout: .now() + Self.dumpWait) == .success, let native = box.native {
+            uploads.enter()
+            CrashUpload.upload(
+                ReportUploader.hangNativeBody(native, kind: kind, phase: phase, memory: memory),
+                kind: "hang-native", phase: "\(kind):\(phase)", bridges: bridges
+            ) { _ in uploads.leave() }
+        }
+
         let dumped = DispatchSemaphore(value: 0)
         Thread {
             box.dump = VTDebugGoroutineDump()
             dumped.signal()
         }.start()
-        let trailer = "# vpn4tv watchdog kind=\(kind) phase=\(phase) deadline=\(Int(Self.deadline))s\n"
+        let trailer = "# vpn4tv watchdog kind=\(kind) phase=\(phase) deadline=\(Int(Self.deadline))s client=\(CrashUpload.client) core=\(CrashUpload.coreVersion) \(memory)\n"
         let body: String
         if dumped.wait(timeout: .now() + Self.dumpWait) == .success {
             body = box.dump + "\n" + trailer
         } else {
             body = "goroutine dump did not come within \(Int(Self.dumpWait)) s\n" + trailer
         }
-        let sent = DispatchSemaphore(value: 0)
-        CrashUpload.upload(body, kind: "hang", phase: "\(kind):\(phase)") { sent.signal() }
-        _ = sent.wait(timeout: .now() + Self.uploadWait)
+        uploads.enter()
+        CrashUpload.upload(body, kind: "hang", phase: "\(kind):\(phase)", bridges: bridges) { _ in uploads.leave() }
+        _ = uploads.wait(timeout: .now() + Self.uploadWait)
     }
 
     private func locked<T>(_ body: () -> T) -> T {

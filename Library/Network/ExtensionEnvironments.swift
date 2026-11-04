@@ -321,6 +321,30 @@ public class ExtensionEnvironments: ObservableObject {
             await reload()
             await crashReportManager.refresh()
             await oomReportManager.refresh()
+            await uploadReports()
+        }
+    }
+
+    /// VPN4TV: what the refreshes archived goes to bell (ReportUploader), at
+    /// every launch and return to the foreground. With the tunnel down, a
+    /// session the extension did not end becomes an exit-unclean report: a
+    /// marker refreshed in the last 75 s may still belong to a live extension
+    /// (it samples every 30 s).
+    private func uploadReports() async {
+        if Variant.screenshotMode {
+            return
+        }
+        #if os(macOS)
+            if Variant.useSystemExtension {
+                return
+            }
+        #endif
+        let tunnelDown = extensionProfile.map { $0.status == .disconnected || $0.status == .invalid } ?? true
+        await BlockingIO.run {
+            if tunnelDown {
+                SessionMarker.claimLeftover(in: FilePath.workingDirectory, quietFor: 75)
+            }
+            ReportUploader.uploadPending()
         }
     }
 

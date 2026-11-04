@@ -72,6 +72,9 @@ public struct CrashReportArtifactContents {
 
 public enum ReportArchive {
     public static let readMarkerFileName = ".read"
+    /// VPN4TV: the receiver took it; one process is sending it (ReportUploader).
+    public static let uploadedMarkerFileName = ".uploaded"
+    public static let uploadingMarkerFileName = ".uploading"
     public static let metadataFileName = "metadata.json"
     public static let configFileName = "configuration.json"
     public static let goLogFileName = "go.log"

@@ -47,6 +47,17 @@ public class CrashReportManager: ObservableObject {
         }
     }
 
+    /// VPN4TV: the extension, before it uploads (ReportUploader): its own
+    /// native crash report waiting from an earlier session goes into the
+    /// archive, merged with the Go report of the same crash (its LibboxSetup
+    /// archived that one). In a crash loop under on-demand the app may never
+    /// open, and PLCrashReporter keeps one pending report: the next crash
+    /// would overwrite it.
+    public nonisolated static func archivePendingExtensionReports() {
+        importPendingNativeCrashReports(including: AppConfiguration.packetTunnelBundleIDs.map { ($0, "NetworkExtension") })
+        coalesceArchivedCrashReports()
+    }
+
     private nonisolated static func archivePendingCrashLogs() {
         for source in ["NetworkExtension", "Application"] {
             let url = FilePath.workingDirectory.appendingPathComponent("CrashReport-\(source).log")
@@ -217,12 +228,27 @@ public class CrashReportManager: ObservableObject {
         if let appBundleIdentifier = Bundle.main.bundleIdentifier {
             pendingReports.append((appBundleIdentifier, "Application"))
         }
+        importPendingNativeCrashReports(including: pendingReports)
+    }
+
+    private nonisolated static func importPendingNativeCrashReports(including pendingReports: [(bundleIdentifier: String, source: String)]) {
         for (bundleIdentifier, source) in pendingReports {
-            let reportURL = CrashReportArchive.pendingNativeCrashReportURL(bundleIdentifier: bundleIdentifier)
+            let pendingURL = CrashReportArchive.pendingNativeCrashReportURL(bundleIdentifier: bundleIdentifier)
+            // VPN4TV: the app and the extension both import the extension's
+            // report: the one whose rename succeeds archives it.
+            let reportURL = pendingURL.appendingPathExtension("importing-\(getpid())")
+            guard FileManager.default.fileExists(atPath: pendingURL.path),
+                  rename(pendingURL.path, reportURL.path) == 0
+            else {
+                continue
+            }
             guard let data = try? Data(contentsOf: reportURL), !data.isEmpty else {
+                try? FileManager.default.removeItem(at: reportURL)
                 continue
             }
 
+            // A report that does not parse is not tried again.
+            defer { try? FileManager.default.removeItem(at: reportURL) }
             do {
                 let crashReport = try PLCrashReport(data: data)
                 guard let text = PLCrashReportTextFormatter.stringValue(for: crashReport, with: PLCrashReportTextFormatiOS),
@@ -242,7 +268,6 @@ public class CrashReportManager: ObservableObject {
                     date: crashDate,
                     metadata: metadata
                 )
-                try? FileManager.default.removeItem(at: reportURL)
             } catch {
                 continue
             }

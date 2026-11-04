@@ -53,6 +53,32 @@ public enum NativeCrashReporter {
         return data
     }
 
+    /// VPN4TV: every thread's stack of this process right now, as text, for
+    /// the watchdog's hang-native report (not archived). Nil without a
+    /// reporter or when the snapshot fails.
+    public static func liveReportText() -> String? {
+        installLock.lock()
+        guard let reporter else {
+            installLock.unlock()
+            return nil
+        }
+        installLock.unlock()
+
+        do {
+            let data = try reporter.generateLiveReportAndReturnError()
+            let crashReport = try PLCrashReport(data: data)
+            guard let text = PLCrashReportTextFormatter.stringValue(for: crashReport, with: PLCrashReportTextFormatiOS),
+                  !text.isEmpty
+            else {
+                return nil
+            }
+            return text
+        } catch {
+            logger.warning("Failed to generate live native report: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     public static func archiveLiveReportForCurrentProcess() {
         installLock.lock()
         guard let reporter else {
