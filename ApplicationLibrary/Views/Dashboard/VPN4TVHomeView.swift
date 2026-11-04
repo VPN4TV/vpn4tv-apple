@@ -59,7 +59,11 @@ public struct VPN4TVHomeView: View {
                 // before anything reads them; a running tunnel takes the change,
                 // a stopped one gets fresh saved start options.
                 if await SavedConfigUpgrade.runIfNeeded() {
-                    try? await profile.applyProfileChange()
+                    do {
+                        try await profile.applyProfileChange()
+                    } catch {
+                        alert = AlertState(action: "reload service", error: error)
+                    }
                 }
                 await reload()
             }
@@ -381,7 +385,13 @@ public struct VPN4TVHomeView: View {
             // only replay the config the tunnel started with. A stopped tunnel
             // gets fresh saved start options for a start by the system.
             if result.changed {
-                try? await profile.applyProfileChange()
+                // VPN4TV: a reload that failed says what runs now: the previous
+                // configuration again, or nothing (the VPN went off).
+                do {
+                    try await profile.applyProfileChange()
+                } catch {
+                    alert = AlertState(action: "reload service", error: error)
+                }
             }
             environments.profileUpdate.send()
             await reload()

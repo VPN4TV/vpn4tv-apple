@@ -14,11 +14,47 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
     public private(set) var commandServer: LibboxCommandServer?
     private lazy var platformInterface = ExtensionPlatformInterface(self)
-    public var tunnelOptions: [String: NSObject]?
     private var startOptionsURL: URL?
-    /// VPN4TV: the tunnel is stopping; a failed start is not retried then.
-    private var stopping = false
     private let russiaDirect = RussiaDirectRuntime.shared
+
+    // VPN4TV: what the core's threads read (openTun, includeAllNetworks) while a
+    // reload replaces it, the stop flag that a start or reload under way reads,
+    // and the reload requests waiting for the gate: under one lock.
+    private let stateLock = NSLock()
+    private var lockedTunnelOptions: [String: NSObject]?
+    private var lockedOverridePreferences: OverridePreferences?
+    private var lockedStopping = false
+    private var reloadTickets = 0
+    private var pendingReload: (ticket: Int, options: [String: NSObject])?
+
+    public var tunnelOptions: [String: NSObject]? {
+        get { locked { lockedTunnelOptions } }
+        set { locked { lockedTunnelOptions = newValue } }
+    }
+
+    /// VPN4TV: the tunnel is stopping: a start or reload under way gives up at
+    /// its next step, and a failed one is not retried or rolled back.
+    private var stopping: Bool {
+        get { locked { lockedStopping } }
+        set { locked { lockedStopping = newValue } }
+    }
+
+    // VPN4TV: start, reload and stop run one at a time, in the order they came
+    // (Android BoxService: "Starts and reloads run one at a time"). Only the
+    // start or reload holding the gate touches the fields below.
+    private let lifecycleGate = LifecycleGate()
+    /// The watchdog of the start or reload holding the gate.
+    private var lifecycle: LifecycleWatchdog?
+    /// The options the service last started or reloaded with: a reload that
+    /// fails goes back to them.
+    private var lastGoodOptions: [String: NSObject]?
+    /// The newest reload request a reload has served, and its answer. A burst
+    /// of requests is one reload, with the newest options; every request it
+    /// served gets its answer.
+    private var servedReload: (upTo: Int, answer: Data?) = (0, nil)
+    /// How long a stop waits for a start or reload under way to let go. One
+    /// stuck in the core must not hold the stop; its watchdog deals with it.
+    private static let stopWait: TimeInterval = 5
 
     public struct OverridePreferences {
         public var includeAllNetworks: Bool = false
@@ -28,7 +64,16 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         public var excludeAPNsRoute: Bool = false
     }
 
-    public var overridePreferences: OverridePreferences?
+    public var overridePreferences: OverridePreferences? {
+        get { locked { lockedOverridePreferences } }
+        set { locked { lockedOverridePreferences = newValue } }
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return body()
+    }
 
     private func applyStartOptions(_ options: [String: NSObject]) throws {
         try ApplicationLocale.apply(options["locale"] as? String)
@@ -103,6 +148,43 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     }
 
     override open func startTunnel(options startOptions: [String: NSObject]?) async throws {
+        // VPN4TV: a new session; a stop of an earlier one no longer counts. The
+        // watchdog is armed before anything else and covers the whole start:
+        // setup, the command server, the bridges and their Outline keys, Russia
+        // direct's check and the core (Android BoxService's connect watchdog).
+        stopping = false
+        let watchdog = LifecycleWatchdog(kind: "start")
+        do {
+            try await watchdog.race(
+                in: lifecycleGate,
+                onHang: { [weak self] phase in self?.onHang(phase) },
+                onLate: { [weak self] in self?.closeLateService() }
+            ) { [self] in
+                lifecycle = watchdog
+                defer { lifecycle = nil }
+                do {
+                    try await startTunnel0(startOptions)
+                } catch {
+                    // Nothing of a failed start stays up: BridgeOrchestrator
+                    // leaves the bridges it started to its caller.
+                    BridgeOrchestrator.stopAll()
+                    throw error
+                }
+            }
+        } catch let error as ServiceStartTimeout {
+            #if os(macOS)
+                if Variant.useSystemExtension {
+                    xpcService?.markServiceNotReady(error)
+                }
+            #endif
+            throw error
+        }
+    }
+
+    private func startTunnel0(_ startOptions: [String: NSObject]?) async throws {
+        // A stop or the watchdog may have come while it waited for the gate.
+        try checkStop()
+        setPhase("setup")
         let basePath: String
         let workingPath: String
         let tempPath: String
@@ -182,7 +264,6 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
         // VPN4TV: Russia direct. Its crash guard keeps its marks next to the
         // start options; a start of the tunnel is a new session for it.
-        stopping = false
         russiaDirect.configure(basePath: basePath) { content in
             var error: NSError?
             LibboxCheckConfig(content, &error)
@@ -190,13 +271,18 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         russiaDirect.newSession()
 
+        setPhase("command-server")
         var error: NSError?
-        commandServer = LibboxNewCommandServer(platformInterface, platformInterface, &error)
+        let server = LibboxNewCommandServer(platformInterface, platformInterface, &error)
         if let error {
             throw ExtensionStartupError("(packet-tunnel): create command server error: \(error.localizedDescription)")
         }
+        guard let server else {
+            throw ExtensionStartupError("(packet-tunnel): create command server error: no server")
+        }
+        commandServer = server
         do {
-            try commandServer!.start()
+            try server.start()
         } catch {
             throw ExtensionStartupError("(packet-tunnel): start command server error: \(error.localizedDescription)")
         }
@@ -210,6 +296,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         #endif
 
         do {
+            try checkStop()
             try await startService()
         } catch {
             #if os(macOS)
@@ -219,6 +306,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             #endif
             throw error
         }
+        // VPN4TV: what a reload that fails goes back to.
+        lastGoodOptions = effectiveOptions
         writeMessage("(packet-tunnel): Here I stand")
         #if os(macOS)
             if Variant.useSystemExtension {
@@ -252,29 +341,69 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         commandServer?.writeMessage(prepared.warn ? 3 : 4, message: (prepared.warn ? "WARN " : "INFO ") + line)
     }
 
-    private func startServiceWithWatchdog(_ configContent: String, _ options: LibboxOverrideOptions) async throws {
-        let timeoutSeconds: UInt64 = 20
-        let server = commandServer
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            group.addTask {
-                try await BlockingIO.run {
-                    try server!.startOrReloadService(configContent, options: options)
-                }
-            }
-            group.addTask {
-                try await Task.sleep(nanoseconds: timeoutSeconds * NSEC_PER_SEC)
-                CrashUpload.upload(VTDebugGoroutineDump(), kind: "hang")
-                throw ServiceStartTimeout("service start timed out after \(timeoutSeconds)s; goroutine dump uploaded")
-            }
-            defer { group.cancelAll() }
-            try await group.next()
+    /// VPN4TV: the step the start or reload under way is at, for its watchdog's report.
+    private func setPhase(_ phase: String) {
+        lifecycle?.phase = phase
+    }
+
+    /// VPN4TV: a stop came, or the watchdog gave up on the start or reload under way.
+    private var abandoned: Bool {
+        stopping || lifecycle?.expired == true
+    }
+
+    /// VPN4TV: after every step that waits: a stop came, or the watchdog gave
+    /// up on this start or reload. Then nothing more is started.
+    private func checkStop() throws {
+        if stopping {
+            throw StartAbandoned("(packet-tunnel) the tunnel is stopping")
+        }
+        if let lifecycle, lifecycle.expired {
+            throw StartAbandoned("(packet-tunnel) the watchdog gave up on this \(lifecycle.kind)")
         }
     }
 
-    private func startService() async throws {
+    /// VPN4TV: the core's start or reload, on BlockingIO's queue rather than
+    /// the Swift concurrency pool. What it started while a stop came or the
+    /// watchdog gave up is closed again: nothing else would close it.
+    private func startOrReloadService(_ content: String, _ options: LibboxOverrideOptions) async throws {
+        guard let server = commandServer else {
+            throw StartAbandoned("(packet-tunnel) the command server is closed")
+        }
+        try await BlockingIO.run {
+            try server.startOrReloadService(content, options: options)
+        }
+        do {
+            try checkStop()
+        } catch {
+            try? server.closeService()
+            throw error
+        }
+    }
+
+    /// VPN4TV: the watchdog gave up on a start or reload. A start of the core
+    /// with Russia direct in costs the block a strike (its crash guard), as
+    /// before. Swift only: the core may be what is stuck.
+    private func onHang(_ phase: String) {
+        Self.logger.error("start or reload timed out at \(phase, privacy: .public)")
+        if phase.hasSuffix("service") {
+            russiaDirect.startHung()
+        }
+    }
+
+    /// VPN4TV: a start or reload the watchdog gave up on ended well after all.
+    /// Its caller already has the error (a failed start, a cancelled tunnel):
+    /// what it started goes.
+    private func closeLateService() {
+        Self.logger.warning("a start or reload the watchdog gave up on ended late; closing what it started")
+        stopService()
+    }
+
+    /// `stage` prefixes the phases: "rollback:" for a failed reload going back.
+    private func startService(_ stage: String = "") async throws {
         guard let configContent = tunnelOptions?["configContent"] as? String else {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
         }
+        let startOptions = tunnelOptions
 
         // VPN4TV: bring the embedded bridges (xray/outline/wireproxy/olcrtc) in
         // line with the profile BEFORE the sing-box service starts, so its
@@ -282,16 +411,19 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // by the app in the tunnel options. Runs on both start and reload
         // (startService is the shared path); see BridgeOrchestrator.sync. No-op
         // when the profile uses no bridge transports.
+        setPhase(stage + "bridges")
         do {
             try await BridgeOrchestrator.sync(
-                xray: tunnelOptions?[BridgeOrchestrator.optionXray] as? String,
-                outline: tunnelOptions?[BridgeOrchestrator.optionOutline] as? String,
-                wireproxy: tunnelOptions?[BridgeOrchestrator.optionWireproxy] as? String,
-                olcrtc: tunnelOptions?[BridgeOrchestrator.optionOlcrtc] as? String
+                xray: startOptions?[BridgeOrchestrator.optionXray] as? String,
+                outline: startOptions?[BridgeOrchestrator.optionOutline] as? String,
+                wireproxy: startOptions?[BridgeOrchestrator.optionWireproxy] as? String,
+                olcrtc: startOptions?[BridgeOrchestrator.optionOlcrtc] as? String,
+                phase: { [weak self] phase in self?.setPhase(stage + phase) }
             )
         } catch {
             throw ExtensionStartupError("(packet-tunnel) error: start bridges: \(error.localizedDescription)")
         }
+        try checkStop()
 
         let options = LibboxOverrideOptions()
         // The bridges require the BridgeAuth pair; it goes into the config in
@@ -299,31 +431,34 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // config without Russia direct: what a start that fails with it is
         // retried with (RussiaDirectRuntime).
         let base = BridgeAuth.applyToSingbox(configContent)
-        var routed = await russiaDirect.prepare(base, startOptions: tunnelOptions)
+        setPhase(stage + "russia-direct")
+        var routed = await russiaDirect.prepare(base, startOptions: startOptions)
         do {
-            // VPN4TV: watchdog — a hung libbox start would hang the NE until the
-            // OS reaps it, invisible in the field. Race the (blocking) start
-            // against a timeout; on timeout, upload a goroutine dump (kind=hang)
-            // and fail cleanly so the tunnel errors out instead of wedging.
-            try await startServiceWithWatchdog(routed.content, options)
-        } catch let error as ServiceStartTimeout {
-            // Not retried: a second wait would outlast what the system gives a
-            // start. With Russia direct in, it costs the block (crash guard).
-            if routed.guarded { russiaDirect.startHung() }
-            throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
+            try checkStop()
+            // VPN4TV: the core's start is the last part of the start or reload,
+            // under the watchdog that covers all of it (startTunnel, reload).
+            setPhase(stage + "service")
+            try await startOrReloadService(routed.content, options)
+        } catch let error as StartAbandoned {
+            russiaDirect.onStopped()
+            throw error
         } catch {
             // A start that fails with Russia direct is retried without it; if
             // that fails too, the block was not the cause and the error is the
             // one the user saw before. Without it means with the torrents rule
             // alone: torrents go direct in every mode.
             let fallback = RussiaDirectRuntime.torrentsOnly(base, reason: "session")
-            if routed.content == base || routed.content == fallback || stopping {
+            if routed.content == base || routed.content == fallback || abandoned {
                 russiaDirect.onStopped()
                 throw ExtensionStartupError("(packet-tunnel) error: start service: \(error.localizedDescription)")
             }
             Self.logger.warning("start with Russia direct failed, retrying without it: \(error.localizedDescription, privacy: .public)")
             do {
-                try await startServiceWithWatchdog(fallback, options)
+                setPhase(stage + "service:without-russia-direct")
+                try await startOrReloadService(fallback, options)
+            } catch let retryError as StartAbandoned {
+                russiaDirect.onStopped()
+                throw retryError
             } catch let retryError {
                 russiaDirect.onStopped()
                 throw ExtensionStartupError("(packet-tunnel) error: start service: \(retryError.localizedDescription)")
@@ -342,7 +477,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         russiaDirect.publish(routed)
         #if os(macOS)
-            if !Variant.useSystemExtension, commandServer!.needWIFIState() {
+            if !Variant.useSystemExtension, commandServer?.needWIFIState() == true {
                 locationManager = CLLocationManager()
                 locationDelegate = stubLocationDelegate()
                 locationManager!.delegate = locationDelegate
@@ -376,18 +511,81 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         platformInterface.reset()
     }
 
-    func reloadService() async throws {
+    /// VPN4TV: a reload with new options from the app. They are kept, and
+    /// saved for starts by the system, only once the service runs with them.
+    /// A reload that fails goes back to the options the service last ran with,
+    /// and bridges whose config did not change keep running throughout. If
+    /// even that does not start, the tunnel is cancelled with the error rather
+    /// than left up without a service (Android: failReload, stopAndAlert).
+    /// Nil when it reloaded, else what to tell the app.
+    private func reload(_ options: [String: NSObject]) async -> Data? {
+        do {
+            try checkStop()
+        } catch {
+            return error.localizedDescription.data(using: .utf8)
+        }
+        guard commandServer != nil else {
+            return "(packet-tunnel) reload: the tunnel is not running".data(using: .utf8)
+        }
         writeMessage("(packet-tunnel) reloading service")
         reasserting = true
         defer {
             reasserting = false
         }
-        try await startService()
+        let previous = lastGoodOptions
+        do {
+            try applyStartOptions(options)
+            try await startService()
+        } catch {
+            // A stop or the watchdog ended it (the core may have failed under
+            // the stop): nothing to go back to.
+            if error is StartAbandoned || abandoned {
+                return error.localizedDescription.data(using: .utf8)
+            }
+            Self.logger.error("reload failed: \(error.localizedDescription, privacy: .public)")
+            guard let previous else {
+                return failReload(error)
+            }
+            do {
+                try applyStartOptions(previous)
+                try await startService("rollback:")
+            } catch let rollbackError {
+                if rollbackError is StartAbandoned || abandoned {
+                    return rollbackError.localizedDescription.data(using: .utf8)
+                }
+                Self.logger.error("the previous configuration did not start again: \(rollbackError.localizedDescription, privacy: .public)")
+                return failReload(error)
+            }
+            writeMessage("(packet-tunnel) reload failed, the previous configuration runs again: \(error.localizedDescription)")
+            return "The new configuration did not start; the previous one runs again.\n\(error.localizedDescription)".data(using: .utf8)
+        }
+        lastGoodOptions = options
+        do {
+            try persistStartOptions(options)
+        } catch {
+            Self.logger.warning("persist start options: \(error.localizedDescription, privacy: .public)")
+        }
+        return nil
+    }
+
+    /// VPN4TV: nothing could be restored after a failed reload: the tunnel
+    /// goes down with the error (readable through fetchLastDisconnectError)
+    /// instead of showing Connected with no service. stopTunnel follows.
+    private func failReload(_ error: Error) -> Data? {
+        reasserting = false
+        cancelTunnelWithError(error)
+        return "The new configuration did not start, nor did the previous one; the VPN is off.\n\(error.localizedDescription)".data(using: .utf8)
     }
 
     override open func stopTunnel(with reason: NEProviderStopReason) async {
         writeMessage("(packet-tunnel) stopping, reason: \(reason)")
+        // VPN4TV: a start or reload under way gives up at its next step; the
+        // stop waits for it to let go, but not for long (stopWait).
         stopping = true
+        let ownsGate = await lifecycleGate.acquire(timeout: Self.stopWait)
+        defer {
+            if ownsGate { lifecycleGate.release() }
+        }
         stopService()
         if let server = commandServer {
             try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
@@ -416,13 +614,67 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     }
 
     override open func handleAppMessage(_ messageData: Data) async -> Data? {
+        let options: [String: NSObject]
         do {
-            let options = try ExtensionStartOptions.decode(messageData)
-            try applyStartOptions(options)
-            try persistStartOptions(options)
-            try await reloadService()
-            return nil
+            options = try ExtensionStartOptions.decode(messageData)
         } catch {
+            return error.localizedDescription.data(using: .utf8)
+        }
+        // VPN4TV: the newest options wait for the next reload, which serves
+        // every request made before it read them. The watchdog is armed now:
+        // the wait for the gate counts too.
+        let ticket: Int = locked {
+            reloadTickets += 1
+            pendingReload = (reloadTickets, options)
+            return reloadTickets
+        }
+        return await gatedReload { [self] in
+            if servedReload.upTo >= ticket {
+                return servedReload.answer
+            }
+            let pending: (ticket: Int, options: [String: NSObject])? = locked {
+                defer { pendingReload = nil }
+                return pendingReload
+            }
+            guard let pending else { return nil }
+            let answer = await reload(pending.options)
+            servedReload = (pending.ticket, answer)
+            return answer
+        }
+    }
+
+    /// VPN4TV: a reload asked over the command server (serviceReload) runs
+    /// the options the service runs with, through the same gate and watchdog.
+    func reloadService() async throws {
+        let answer = await gatedReload { [self] in
+            guard let options = lastGoodOptions else {
+                return "(packet-tunnel) reload: the tunnel is not running".data(using: .utf8)
+            }
+            return await reload(options)
+        }
+        if let answer {
+            throw ExtensionStartupError(String(decoding: answer, as: UTF8.self))
+        }
+    }
+
+    /// VPN4TV: `body` in the gate, under a reload's watchdog. When the
+    /// watchdog gives up, the core may hold no service, and nothing can be
+    /// restored while it is stuck: the tunnel is cancelled with the error.
+    private func gatedReload(_ body: @escaping () async -> Data?) async -> Data? {
+        let watchdog = LifecycleWatchdog(kind: "reload")
+        do {
+            return try await watchdog.race(
+                in: lifecycleGate,
+                onHang: { [weak self] phase in self?.onHang(phase) },
+                onLate: { [weak self] in self?.closeLateService() }
+            ) { [self] () -> Data? in
+                lifecycle = watchdog
+                defer { lifecycle = nil }
+                return await body()
+            }
+        } catch {
+            reasserting = false
+            cancelTunnelWithError(error)
             return error.localizedDescription.data(using: .utf8)
         }
     }
@@ -437,5 +689,179 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if let commandServer {
             commandServer.wake()
         }
+    }
+}
+
+/// VPN4TV: start, reload and stop of the tunnel one at a time, in the order
+/// they came. A waiter with a timeout gives up its place when it passes.
+final class LifecycleGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var busy = false
+    private var waiters: [(id: Int, resume: (Bool) -> Void)] = []
+    private var nextID = 0
+
+    /// Waits for the gate. False when `timeout` passed first: the caller goes
+    /// on without it and must not release it.
+    @discardableResult
+    func acquire(timeout: TimeInterval? = nil) async -> Bool {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            lock.lock()
+            if !busy {
+                busy = true
+                lock.unlock()
+                continuation.resume(returning: true)
+                return
+            }
+            let id = nextID
+            nextID += 1
+            waiters.append((id, { continuation.resume(returning: $0) }))
+            lock.unlock()
+            guard let timeout else { return }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { [self] in
+                lock.lock()
+                guard let index = waiters.firstIndex(where: { $0.id == id }) else {
+                    lock.unlock()
+                    return
+                }
+                let waiter = waiters.remove(at: index)
+                lock.unlock()
+                waiter.resume(false)
+            }
+        }
+    }
+
+    func release() {
+        lock.lock()
+        guard !waiters.isEmpty else {
+            busy = false
+            lock.unlock()
+            return
+        }
+        let next = waiters.removeFirst()
+        lock.unlock()
+        next.resume(true)
+    }
+}
+
+/// VPN4TV: one deadline for a whole start or reload of the tunnel (Android
+/// BoxService's connect watchdog, 45 s), armed before anything else. A GCD
+/// timer races the work and needs nothing from it. When it fires, the hang
+/// report (a goroutine dump and the phase the work was at) goes out and the
+/// caller gets the error; the work keeps the gate until it ends, and gives up
+/// at its next step. A work that still has not ended a little later is stuck
+/// past saving: the process exits, so the next start gets a fresh Go runtime
+/// (Android kills the process the same way).
+final class LifecycleWatchdog: @unchecked Sendable {
+    static let deadline: TimeInterval = 45
+    /// The goroutine dump needs the Go runtime, which may be what is stuck.
+    private static let dumpWait: TimeInterval = 3
+    private static let uploadWait: TimeInterval = 5
+    /// From the error to the caller to the exit, for a work that has not ended.
+    private static let exitGrace: TimeInterval = 10
+    private static let logger = Logger(category: "LifecycleWatchdog")
+
+    /// "start" or "reload".
+    let kind: String
+    private let lock = NSLock()
+    private var currentPhase = "queued"
+    private var resolved = false
+    private var fired = false
+    private var ended = false
+
+    init(kind: String) {
+        self.kind = kind
+    }
+
+    /// The step the work is at.
+    var phase: String {
+        get { locked { currentPhase } }
+        set { locked { currentPhase = newValue } }
+    }
+
+    /// The deadline passed: the work's result goes to nobody.
+    var expired: Bool {
+        locked { fired }
+    }
+
+    /// Runs `work` in `gate` against the deadline. `onHang` hears the phase
+    /// when the deadline passes; `onLate` runs, still in the gate, when the
+    /// work succeeds after that.
+    func race<T>(
+        in gate: LifecycleGate,
+        onHang: @escaping (String) -> Void,
+        onLate: @escaping () -> Void,
+        _ work: @escaping () async throws -> T
+    ) async throws -> T {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
+            Task { [self] in
+                await gate.acquire()
+                let result: Result<T, Error>
+                do {
+                    let value = try await work()
+                    result = .success(value)
+                } catch {
+                    result = .failure(error)
+                }
+                if claim(expiring: false) {
+                    continuation.resume(with: result)
+                } else if case .success = result {
+                    onLate()
+                }
+                locked { ended = true }
+                gate.release()
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + Self.deadline) { [self] in
+                guard claim(expiring: true) else { return }
+                let phase = phase
+                onHang(phase)
+                report(phase)
+                continuation.resume(throwing: ServiceStartTimeout(
+                    "(packet-tunnel) error: the \(kind) timed out after \(Int(Self.deadline)) s at \(phase); report uploaded"
+                ))
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.exitGrace) { [self] in
+                    guard !locked({ ended }) else { return }
+                    Self.logger.error("the \(self.kind, privacy: .public) is still stuck at \(self.phase, privacy: .public); exiting")
+                    _exit(0)
+                }
+            }
+        }
+    }
+
+    /// Whoever comes first, the work or the deadline, answers the caller.
+    private func claim(expiring: Bool) -> Bool {
+        locked {
+            if resolved { return false }
+            resolved = true
+            fired = expiring
+            return true
+        }
+    }
+
+    /// The hang report, sent before the caller hears of the timeout: the
+    /// process may not outlive a failed start for long. Both steps are bounded.
+    private func report(_ phase: String) {
+        final class Box { var dump = "" }
+        let box = Box()
+        let dumped = DispatchSemaphore(value: 0)
+        Thread {
+            box.dump = VTDebugGoroutineDump()
+            dumped.signal()
+        }.start()
+        let trailer = "# vpn4tv watchdog kind=\(kind) phase=\(phase) deadline=\(Int(Self.deadline))s\n"
+        let body: String
+        if dumped.wait(timeout: .now() + Self.dumpWait) == .success {
+            body = box.dump + "\n" + trailer
+        } else {
+            body = "goroutine dump did not come within \(Int(Self.dumpWait)) s\n" + trailer
+        }
+        let sent = DispatchSemaphore(value: 0)
+        CrashUpload.upload(body, kind: "hang", phase: "\(kind):\(phase)") { sent.signal() }
+        _ = sent.wait(timeout: .now() + Self.uploadWait)
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
     }
 }

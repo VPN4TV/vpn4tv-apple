@@ -239,13 +239,25 @@ public class ExtensionProfile: ObservableObject {
                 NSLocalizedDescriptionKey: "Tunnel session unavailable",
             ])
         }
-        let response = try await withCheckedThrowingContinuation { continuation in
+        // VPN4TV: the extension answers within its watchdog (LifecycleWatchdog,
+        // 45 s and the hang report); past that the reload is not waited for.
+        let gate = ResumeGate()
+        let response: Data? = try await withCheckedThrowingContinuation { continuation in
+            let timeout = DispatchWorkItem {
+                guard gate.open() else { return }
+                continuation.resume(throwing: NSError(domain: "ExtensionStartOptions", code: -1, userInfo: [
+                    NSLocalizedDescriptionKey: "The tunnel did not answer the reload within \(Int(Self.reloadAnswerWait)) s",
+                ]))
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + Self.reloadAnswerWait, execute: timeout)
             do {
                 try session.sendProviderMessage(data) { response in
-                    continuation.resume(returning: response)
+                    timeout.cancel()
+                    if gate.open() { continuation.resume(returning: response) }
                 }
             } catch {
-                continuation.resume(throwing: error)
+                timeout.cancel()
+                if gate.open() { continuation.resume(throwing: error) }
             }
         }
         if let response, !response.isEmpty {
@@ -281,6 +293,8 @@ public class ExtensionProfile: ObservableObject {
     /// VPN4TV: the budget for resolving the server names, run alongside the DNS
     /// probe (which gives up on a candidate after 3 s).
     private static let resolveBudget: TimeInterval = 4
+    /// VPN4TV: how long a reload's answer from the extension is waited for.
+    private static let reloadAnswerWait: TimeInterval = 60
 
     private func prepareStartOptions(_ mode: PrepareMode) async throws -> [String: NSObject] {
         var options: [String: NSObject] = [

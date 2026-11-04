@@ -121,8 +121,10 @@ enum OlcrtcBridge {
 /// alone on reload since 872eb064), one the profile no longer has is stopped, and
 /// a changed one is restarted, like BoxService.syncBridges on Android. Each
 /// bridge gets the BridgeAuth pair (and Outline/AmneziaWG the BridgeDns servers)
-/// in memory only. A start failure tears down
-/// every bridge and rethrows. stopAll() runs after the service stops.
+/// in memory only. A start failure stops only that bridge and rethrows: the
+/// others keep running, the unchanged ones the running service still routes
+/// to among them. A failed reload goes back to the old configs, a failed start
+/// stops them all (ExtensionProvider). stopAll() runs after the service stops.
 enum BridgeOrchestrator {
     static let optionXray = "vpn4tvXrayConfig"
     static let optionOutline = "vpn4tvOutlineConfig"
@@ -135,10 +137,18 @@ enum BridgeOrchestrator {
     /// The config each running bridge was started from, as the app passed it:
     /// before the credentials and before Outline dynamic keys are resolved.
     private static var running: [Kind: String] = [:]
+    /// VPN4TV: bumped by stopAll(). A sync that was waiting on an Outline key
+    /// while the tunnel stopped starts nothing afterwards.
+    private static var generation = 0
 
-    static func sync(xray: String?, outline: String?, wireproxy: String?, olcrtc: String?) async throws {
+    /// VPN4TV: `phase` hears which step runs, for the start watchdog's report.
+    static func sync(
+        xray: String?, outline: String?, wireproxy: String?, olcrtc: String?,
+        phase: ((String) -> Void)? = nil
+    ) async throws {
         let wanted = ([.xray: xray, .outline: outline, .wireproxy: wireproxy, .olcrtc: olcrtc] as [Kind: String?])
             .compactMapValues { config in config.flatMap { $0.isEmpty ? nil : $0 } }
+        let generation = currentGeneration()
         // Outline dynamic keys (ssconf://) are fetched when the bridge starts
         // rather than at import: the provider rotates servers behind them, so a
         // key resolved once goes stale. Falls back to the last key that worked
@@ -146,14 +156,26 @@ enum BridgeOrchestrator {
         // keeps the bridge running costs no fetch.
         var resolvedOutline: String?
         if let outline = wanted[.outline], outline != runningConfig(.outline) {
+            phase?("bridges:outline-key")
             resolvedOutline = await OutlineDynamicKeys.resolve(outline)
         }
-        try apply(wanted, resolvedOutline: resolvedOutline)
+        phase?("bridges:start")
+        // VPN4TV: the LibboxStart* calls block: on BlockingIO's queue, not on
+        // the Swift concurrency pool.
+        try await BlockingIO.run {
+            try apply(wanted, resolvedOutline: resolvedOutline, generation: generation)
+        }
     }
 
     static func stopAll() {
         lock.lock(); defer { lock.unlock() }
+        generation += 1
         stopAllLocked()
+    }
+
+    private static func currentGeneration() -> Int {
+        lock.lock(); defer { lock.unlock() }
+        return generation
     }
 
     private static func runningConfig(_ kind: Kind) -> String? {
@@ -161,8 +183,13 @@ enum BridgeOrchestrator {
         return running[kind]
     }
 
-    private static func apply(_ wanted: [Kind: String], resolvedOutline: String?) throws {
+    private static func apply(_ wanted: [Kind: String], resolvedOutline: String?, generation: Int) throws {
         lock.lock(); defer { lock.unlock() }
+        guard generation == self.generation else {
+            throw NSError(domain: "BridgeOrchestrator", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "the bridges were stopped meanwhile",
+            ])
+        }
         for kind in Kind.allCases where wanted[kind] != running[kind] {
             guard let config = wanted[kind] else {
                 stop(kind)
@@ -173,7 +200,9 @@ enum BridgeOrchestrator {
                 // Not recorded when it did not start, so the next sync tries again.
                 running[kind] = try start(kind, config, resolvedOutline: resolvedOutline) ? config : nil
             } catch {
-                stopAllLocked()
+                // VPN4TV: only this one is down (a start replaces the bridge of
+                // its kind); the others stay as they are.
+                running[kind] = nil
                 throw error
             }
         }
