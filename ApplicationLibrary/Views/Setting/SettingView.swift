@@ -342,12 +342,24 @@ public struct SettingView: View {
             }
             .buttonStyle(.plain)
 
-            Link(destination: URL(string: "tg://resolve?domain=VPN4TV")!) {
+            // VPN4TV: the Telegram app, else t.me in the browser (a tg:// link
+            // with no app to take it did nothing); tvOS opens neither, so the
+            // handles are text there.
+            #if os(tvOS)
                 Label("Telegram channel @VPN4TV", systemImage: "paperplane.fill")
-            }
-            Link(destination: URL(string: "tg://resolve?domain=vpn4tv_support")!) {
                 Label("Support @vpn4tv_support", systemImage: "questionmark.circle.fill")
-            }
+            #else
+                Button {
+                    openTelegram("VPN4TV")
+                } label: {
+                    Label("Telegram channel @VPN4TV", systemImage: "paperplane.fill")
+                }
+                Button {
+                    openTelegram("vpn4tv_support")
+                } label: {
+                    Label("Support @vpn4tv_support", systemImage: "questionmark.circle.fill")
+                }
+            #endif
 
             #if !os(tvOS)
                 RequestReviewButton {
@@ -361,6 +373,18 @@ public struct SettingView: View {
             }
         }
     }
+
+    #if !os(tvOS)
+        @Environment(\.openURL) private var openURL
+
+        private func openTelegram(_ domain: String) {
+            openURL(URL(string: "tg://resolve?domain=\(domain)")!) { accepted in
+                if !accepted {
+                    openURL(URL(string: "https://t.me/\(domain)")!)
+                }
+            }
+        }
+    #endif
 
     public init() {}
     public var body: some View {

@@ -7,11 +7,17 @@ import SwiftUI
 public struct PasteImportView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.selection) private var selection
     @State private var text = ""
     @State private var importing = false
     @State private var errorText: String?
+    private let onImported: (() -> Void)?
 
-    public init() {}
+    /// VPN4TV: `onImported` takes over after a successful import (onboarding
+    /// closes itself); without it the screen goes back to Home.
+    public init(onImported: (() -> Void)? = nil) {
+        self.onImported = onImported
+    }
 
     public var body: some View {
         FormView {
@@ -57,7 +63,12 @@ public struct PasteImportView: View {
                 try? await environments.applySelectedProfile()
                 await ProfileUpdateTask.scheduleAfterImport()
                 importing = false
-                dismiss()
+                if let onImported {
+                    onImported()
+                } else {
+                    dismiss()
+                    selection.wrappedValue = .dashboard
+                }
             } catch {
                 errorText = error.localizedDescription
                 importing = false

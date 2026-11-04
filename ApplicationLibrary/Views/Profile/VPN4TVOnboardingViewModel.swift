@@ -12,14 +12,33 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     public let uuid = UUID().uuidString
     public let code10: String = (0 ..< 10).map { _ in String(Int.random(in: 0 ... 9)) }.joined()
 
+    /// VPN4TV: what the screen shows, as Android's AddProfileScreen: waiting
+    /// for the bot, adding what it sent, added (shown a moment before the
+    /// screen closes), or failed with the reason (the polls go on: the bot can
+    /// be asked again).
+    public enum Phase: Equatable {
+        case waiting
+        case adding
+        case done
+        case failed(String)
+    }
+
+    /// The download's attempts while adding.
     @Published public var statusText: String = ""
     @Published public var userName: String = ""
-    @Published public var isDone = false
-    @Published public var errorText: String?
+    @Published public var phase: Phase = .waiting
     @Published public var showLanFallback = false
+
+    public var isDone: Bool { phase == .done }
 
     private var netFailures = 0
     private var pollTask: Task<Void, Never>?
+    /// VPN4TV: the import of what the bot sent runs on its own: closing the
+    /// screen stops the polls, not the import of a key the server has already
+    /// handed over (and taken off its queue).
+    private var importTask: Task<Void, Never>?
+    private weak var environments: ExtensionEnvironments?
+    private var stoppedTunnelForPolls = false
     /// VPN4TV: the server holds a poll 30 s (LONG_POLLING_TIMEOUT); the client
     /// waits longer, so an empty poll ends with the server's own answer
     /// instead of a client timeout a moment before it.
@@ -36,8 +55,11 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// tg:// deep link for the on-device "Open Telegram" button — opens the
     /// Telegram app directly instead of a browser (whose site may be blocked).
     public var telegramDeepLink: String { "tg://resolve?domain=VPN4TV_Bot&start=\(uuid)" }
+    /// VPN4TV: where the button goes without the Telegram app.
+    public var telegramWebURL: String { "https://t.me/VPN4TV_Bot?start=\(uuid)" }
     /// MTProto proxy fallback for when Telegram itself can't connect.
     public let telegramProxyURL = "tg://proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
+    public let telegramProxyWebURL = "https://t.me/proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
     /// "D DDD DDD DDD" grouping for the on-screen code.
     public var codeDisplay: String {
         let c = Array(code10)
@@ -47,13 +69,13 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     // MARK: - lifecycle
 
-    public func start(extensionProfile: ExtensionProfile?) {
-        guard pollTask == nil else { return }
-        // Tear down any active tunnel so /poll hits the underlying network
-        // directly (a config routed through a now-removed server would hang).
-        if let extensionProfile, extensionProfile.status.isConnected {
-            Task { try? await extensionProfile.stop() }
-        }
+    public func start(environments: ExtensionEnvironments) {
+        guard pollTask == nil, !isDone else { return }
+        self.environments = environments
+        // VPN4TV: the tunnel is left as it is while the screen is open: opening
+        // and closing it stopped the VPN and turned on-demand off before. It
+        // stops when it holds up the polls, and before a key the bot sent is
+        // downloaded (stopTunnel).
         pollTask = Task { await pollLoop() }
     }
 
@@ -65,7 +87,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// Fire an immediate extra poll (call on scenePhase == .active, i.e. after
     /// the user returns from the Telegram app).
     public func pokeOnResume() {
-        guard !isDone, pollTask != nil else { return }
+        guard !isDone, importTask == nil, pollTask != nil else { return }
         Task { _ = await handle(await pollServer(uuid)) }
     }
 
@@ -86,9 +108,21 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                     }
                 }
             }
+            // VPN4TV: an import started: the next poll waits for it (a cancel
+            // of this loop does not reach it).
+            if let importTask {
+                await importTask.value
+            }
             if isDone || Task.isCancelled { break }
             // Count a network failure only when BOTH keys were unreachable.
             if failures == 2 {
+                // VPN4TV: a running tunnel whose servers no longer answer holds
+                // up the polls: it stops first, and the round does not count.
+                if !stoppedTunnelForPolls, environments?.extensionProfile?.status.isConnected == true {
+                    stoppedTunnelForPolls = true
+                    await stopTunnel()
+                    continue
+                }
                 netFailures += 1
                 if netFailures >= 3 { showLanFallback = true }
             } else {
@@ -135,15 +169,21 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         guard case let .data(json) = outcome else { return false }
         switch json["type"] as? String {
         case "user_info":
-            let first = json["first_name"] as? String ?? ""
-            let last = json["last_name"] as? String ?? ""
+            // VPN4TV: the name is under "data", as Android reads it; at the top
+            // level as the server sent it before.
+            let info = json["data"] as? [String: Any] ?? json
+            let first = info["first_name"] as? String ?? ""
+            let last = info["last_name"] as? String ?? ""
             userName = [first, last].filter { !$0.isEmpty }.joined(separator: " ")
-            if !userName.isEmpty { statusText = userName }
             return false
         case "vpn_config_processed":
             let configs = (json["config"] as? [Any])?.compactMap { $0 as? String } ?? []
-            await processConfigs(configs)
-            return isDone
+            guard !configs.isEmpty, importTask == nil, !isDone else { return false }
+            importTask = Task {
+                await self.processConfigs(configs)
+                self.importTask = nil
+            }
+            return true
         default:
             return false
         }
@@ -152,7 +192,9 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     // MARK: - config processing
 
     private func processConfigs(_ configs: [String]) async {
-        guard !configs.isEmpty else { return }
+        phase = .adding
+        statusText = ""
+        await stopTunnel()
         do {
             // VPN4TV: the import paste and LAN share (ManualImporter): parsing,
             // generation and the check run off the main actor, and the same
@@ -166,12 +208,34 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                         : String(format: String(localized: "Downloading the subscription… attempt %lld of %lld"), attempt, total)
                 }
             }
-            statusText = userName
-            isDone = true
+            statusText = ""
+            phase = .done
             stop()
+            // VPN4TV: here and not in the view, which may be closed by now: the
+            // new profile is the selected one, with saved start options for a
+            // start by the system; its background updates are scheduled.
+            if let environments {
+                environments.profileUpdate.send()
+                environments.selectedProfileUpdate.send()
+                try? await environments.applySelectedProfile()
+            }
+            await ProfileUpdateTask.scheduleAfterImport()
         } catch {
-            statusText = userName
-            errorText = error.localizedDescription
+            statusText = ""
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    /// VPN4TV: a key arrived (or the polls get nowhere through the tunnel):
+    /// a running tunnel stops first, as its servers may be the ones that no
+    /// longer work and the key is already off the server. Until the system
+    /// reports it down, a few seconds at most.
+    private func stopTunnel() async {
+        guard let profile = environments?.extensionProfile, profile.status.isConnected else { return }
+        try? await profile.stop()
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while profile.status != .disconnected, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 250_000_000)
         }
     }
 }

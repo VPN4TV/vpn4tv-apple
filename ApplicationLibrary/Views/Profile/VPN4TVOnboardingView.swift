@@ -7,6 +7,7 @@ public struct VPN4TVOnboardingView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @StateObject private var viewModel = VPN4TVOnboardingViewModel()
 
     public init() {}
@@ -25,34 +26,59 @@ public struct VPN4TVOnboardingView: View {
             .fontWeight(.bold)
     }
 
+    // VPN4TV: Android's wording: the code goes to the bot; the QR is for a
+    // phone's camera (not Telegram's scanner); the code also works on the site.
+    private var sendCodeText: some View {
+        Text("Send this code to @VPN4TV_Bot")
+            .font(.headline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+    }
+
+    private var otherWaysText: some View {
+        VStack(spacing: 4) {
+            Text("or scan the QR with your phone")
+            Text("or enter it at api.vpn4tv.com")
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+    }
+
     public var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 Text("Add Subscription")
                     .font(.title2).fontWeight(.bold)
-                Text("Scan the QR in Telegram, or send the code to @VPN4TV_Bot.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
 
                 #if os(tvOS)
                     HStack(alignment: .center, spacing: 40) {
                         qr.frame(width: 300, height: 300)
                         VStack(spacing: 12) {
-                            Text("Your code").font(.headline).foregroundStyle(.secondary)
+                            sendCodeText
                             codeText
+                            otherWaysText
                         }
                     }
                 #else
+                    sendCodeText
                     codeText
-                    Link(destination: URL(string: viewModel.telegramDeepLink)!) {
+                    // VPN4TV: the Telegram app, else t.me in the browser: a tg://
+                    // link with no app to take it did nothing.
+                    Button {
+                        open(viewModel.telegramDeepLink, else: viewModel.telegramWebURL)
+                    } label: {
                         Label("Open Telegram", systemImage: "paperplane.fill")
                     }
                     .buttonStyle(.borderedProminent)
-                    Link(destination: URL(string: viewModel.telegramProxyURL)!) {
+                    Button {
+                        open(viewModel.telegramProxyURL, else: viewModel.telegramProxyWebURL)
+                    } label: {
                         Label("Telegram won't open? Use our proxy", systemImage: "shield.lefthalf.filled")
                     }
                     .buttonStyle(.bordered)
                     .font(.footnote)
+                    otherWaysText
                     qr.frame(width: 200, height: 200)
                 #endif
 
@@ -60,33 +86,108 @@ public struct VPN4TVOnboardingView: View {
                     Label(viewModel.userName, systemImage: "person.crop.circle.badge.checkmark")
                         .foregroundStyle(.green)
                 }
-                if !viewModel.statusText.isEmpty {
-                    Text(verbatim: viewModel.statusText).font(.footnote).foregroundStyle(.secondary)
+                phaseView
+                if viewModel.showLanFallback, viewModel.phase != .adding, !viewModel.isDone {
+                    fallback
                 }
-                if let err = viewModel.errorText {
-                    Text(verbatim: err).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
-                }
-                if viewModel.showLanFallback {
-                    Text("Can't reach the server? Import a profile from a nearby device or a file instead.")
-                        .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }
-                ProgressView().padding(.top, 8)
             }
             .padding()
         }
-        .onAppear { viewModel.start(extensionProfile: environments.extensionProfile) }
+        // VPN4TV: while a key is being added the sheet stays (the import would
+        // go on without it, but the result would not be seen).
+        .interactiveDismissDisabled(viewModel.phase == .adding)
+        .onAppear { viewModel.start(environments: environments) }
         .onDisappear { viewModel.stop() }
         .onChangeCompat(of: viewModel.isDone) { done in
             guard done else { return }
-            // VPN4TV: the new profile is the selected one: saved start options
-            // for a start by the system (the tunnel was stopped for the poll);
-            // its background updates are scheduled now.
+            // VPN4TV: the view model applied the new profile and scheduled its
+            // updates; "Subscription added!" stays a moment, as on Android.
             Task {
-                try? await environments.applySelectedProfile()
-                await ProfileUpdateTask.scheduleAfterImport()
+                try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
+                dismiss()
             }
-            dismiss()
         }
         .onChangeCompat(of: scenePhase) { phase in if phase == .active { viewModel.pokeOnResume() } }
     }
+
+    @ViewBuilder private var phaseView: some View {
+        switch viewModel.phase {
+        case .waiting:
+            HStack(spacing: 10) {
+                ProgressView()
+                Text("Waiting for the Telegram bot…")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            .padding(.top, 8)
+        case .adding:
+            VStack(spacing: 8) {
+                ProgressView()
+                Text("Adding the subscription…")
+                    .font(.headline)
+                if !viewModel.statusText.isEmpty {
+                    Text(verbatim: viewModel.statusText)
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.top, 8)
+        case .done:
+            Label("Subscription added!", systemImage: "checkmark.circle.fill")
+                .font(.headline)
+                .foregroundStyle(.green)
+                .padding(.top, 8)
+        case let .failed(message):
+            VStack(spacing: 6) {
+                Label("Couldn't add the subscription", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.red)
+                Text(verbatim: message)
+                    .font(.footnote).foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                Text("Ask @VPN4TV_Bot for the key again.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    // VPN4TV: Android's fallback after the server could not be reached three
+    // times: a real way out, LAN import on tvOS and paste on iOS and the Mac,
+    // inside this sheet; a key added there closes it.
+    private var fallback: some View {
+        VStack(spacing: 10) {
+            Text("Telegram unavailable? Add a key another way:")
+                .font(.footnote).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            #if os(tvOS)
+                NavigationLink {
+                    LanImportView(onImported: { dismiss() })
+                        .environmentObject(environments)
+                } label: {
+                    Label("Add over local network", systemImage: "network")
+                }
+                .buttonStyle(.bordered)
+            #else
+                NavigationLink {
+                    PasteImportView(onImported: { dismiss() })
+                        .environmentObject(environments)
+                } label: {
+                    Label("Paste a key or link", systemImage: "doc.on.clipboard")
+                }
+                .buttonStyle(.bordered)
+            #endif
+        }
+        .padding(.top, 8)
+    }
+
+    #if !os(tvOS)
+        private func open(_ link: String, else web: String) {
+            guard let url = URL(string: link) else { return }
+            openURL(url) { accepted in
+                if !accepted, let webURL = URL(string: web) {
+                    openURL(webURL)
+                }
+            }
+        }
+    #endif
 }

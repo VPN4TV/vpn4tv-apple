@@ -51,7 +51,7 @@ public enum SubscriptionInfo {
                              onAttempt: ((Int) async -> Void)? = nil) async throws -> SubscriptionFetchResult
     {
         guard URL(string: urlString) != nil else {
-            throw NSError(domain: "SubscriptionInfo", code: -1, userInfo: [NSLocalizedDescriptionKey: "bad url"])
+            throw NSError(domain: "SubscriptionInfo", code: -1, userInfo: [NSLocalizedDescriptionKey: String(localized: "The subscription link is not valid.")])
         }
         var lastError: Error = URLError(.cannotConnectToHost)
         for attempt in 1 ... max(1, attempts) {

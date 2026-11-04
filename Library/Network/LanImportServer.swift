@@ -25,27 +25,49 @@ public final class LanImportServer {
         return "http://\(ip):\(port)/\(token)"
     }
 
-    public func start(onReady: @escaping () -> Void) {
+    /// VPN4TV: call on the main thread. `onStopped` comes on the main thread
+    /// when the server stops by itself, after its 5 minutes or a listener
+    /// failure (not after stop()): the address shown is dead by then.
+    public func start(onReady: @escaping () -> Void, onStopped: @escaping () -> Void = {}) {
         guard listener == nil else { return }
         do {
             let l = try NWListener(using: .tcp)
             listener = l
             l.stateUpdateHandler = { [weak self] state in
                 guard let self else { return }
-                if case .ready = state, let p = l.port {
-                    self.port = p.rawValue
-                    DispatchQueue.main.async(execute: onReady)
+                switch state {
+                case .ready:
+                    if let p = l.port {
+                        self.port = p.rawValue
+                        DispatchQueue.main.async(execute: onReady)
+                    }
+                case .failed:
+                    DispatchQueue.main.async { [weak self] in
+                        self?.stopByItself(l, onStopped)
+                    }
+                default:
+                    break
                 }
             }
             l.newConnectionHandler = { [weak self] conn in
                 self?.handle(conn)
             }
             l.start(queue: queue)
-            // Hard backstop: never keep the port open beyond 5 minutes.
-            queue.asyncAfter(deadline: .now() + 300) { [weak self] in self?.stop() }
+            // Hard backstop: never keep the port open beyond 5 minutes. VPN4TV:
+            // only this listener: a restarted server has its own 5 minutes.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 300) { [weak self] in
+                self?.stopByItself(l, onStopped)
+            }
         } catch {
             listener = nil
+            DispatchQueue.main.async(execute: onStopped)
         }
+    }
+
+    private func stopByItself(_ l: NWListener, _ onStopped: () -> Void) {
+        guard listener === l else { return }
+        stop()
+        onStopped()
     }
 
     public func stop() {

@@ -242,7 +242,7 @@ public class ExtensionProfile: ObservableObject {
         let data = try ExtensionStartOptions.encode(options)
         guard let session = connection as? NETunnelProviderSession else {
             throw NSError(domain: "ExtensionStartOptions", code: -1, userInfo: [
-                NSLocalizedDescriptionKey: "Tunnel session unavailable",
+                NSLocalizedDescriptionKey: String(localized: "The VPN session is unavailable."),
             ])
         }
         // VPN4TV: the extension answers within its watchdog (LifecycleWatchdog,
@@ -252,7 +252,7 @@ public class ExtensionProfile: ObservableObject {
             let timeout = DispatchWorkItem {
                 guard gate.open() else { return }
                 continuation.resume(throwing: NSError(domain: "ExtensionStartOptions", code: -1, userInfo: [
-                    NSLocalizedDescriptionKey: "The tunnel did not answer the reload within \(Int(Self.reloadAnswerWait)) s",
+                    NSLocalizedDescriptionKey: String(format: String(localized: "The VPN did not answer the reload within %lld s."), Int(Self.reloadAnswerWait)),
                 ]))
             }
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + Self.reloadAnswerWait, execute: timeout)
@@ -311,7 +311,8 @@ public class ExtensionProfile: ObservableObject {
         let profileID = await SharedPreferences.selectedProfileID.get()
         guard let profile = try await ProfileManager.get(profileID) else {
             throw NSError(domain: "ExtensionProfile", code: -1, userInfo: [
-                NSLocalizedDescriptionKey: "Missing selected profile",
+                // VPN4TV: in the user's language, as Android's "Подписка не настроена".
+                NSLocalizedDescriptionKey: String(localized: "No subscription is set up."),
             ])
         }
 

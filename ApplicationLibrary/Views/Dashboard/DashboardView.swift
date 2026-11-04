@@ -145,10 +145,10 @@ public struct DashboardView: View {
                     #endif
                 }
         } else {
-            FormView {
-                InstallProfileButton {
-                    await environments.reload()
-                }
+            // VPN4TV: an explanation and "Allow VPN" instead of the bare
+            // "Install Network Extension" button.
+            VPN4TVAllowVPNView {
+                await environments.reload()
             }
         }
     }

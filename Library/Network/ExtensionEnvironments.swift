@@ -45,11 +45,38 @@ public struct AlertState: Equatable {
     private static func formatErrorMessage(action: String, error: Error) -> String {
         let normalizedAction = action.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedDescription = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-        let actionText = normalizedAction.isEmpty ? "complete operation" : normalizedAction
-        if normalizedDescription.isEmpty {
-            return "Failed to \(actionText)"
+        // VPN4TV: the actions of our screens read in the user's language; the
+        // other upstream ones keep their English action after a translated
+        // "Failed to".
+        let actionLine: String
+        if let title = localizedFailure(normalizedAction) {
+            actionLine = title
+        } else if normalizedAction.isEmpty {
+            actionLine = String(localized: "The operation failed")
+        } else {
+            actionLine = String(format: String(localized: "Failed to %@"), normalizedAction)
         }
-        return "Failed to \(actionText)\n\(normalizedDescription)"
+        if normalizedDescription.isEmpty {
+            return actionLine
+        }
+        return "\(actionLine)\n\(normalizedDescription)"
+    }
+
+    private static func localizedFailure(_ action: String) -> String? {
+        switch action {
+        case "start service": return String(localized: "Couldn't connect")
+        case "stop service": return String(localized: "Couldn't disconnect")
+        case "reload service": return String(localized: "Couldn't apply the change to the VPN")
+        case "restart service": return String(localized: "Couldn't restart the VPN")
+        case "update subscription", "update remote profile": return String(localized: "Couldn't update the key")
+        case "install network extension": return String(localized: "Couldn't allow the VPN")
+        case "import profile", "import profile from URL": return String(localized: "Couldn't add the key")
+        case "delete profile": return String(localized: "Couldn't delete the subscription")
+        case "rename profile": return String(localized: "Couldn't rename the subscription")
+        case "select outbound": return String(localized: "Couldn't select the server")
+        case "run URL test": return String(localized: "Couldn't test the servers")
+        default: return nil
+        }
     }
 
     private static func copyErrorMessage(_ text: String) {

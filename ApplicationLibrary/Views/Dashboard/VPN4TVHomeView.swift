@@ -17,6 +17,8 @@ public struct VPN4TVHomeView: View {
     @StateObject private var groupModel = GroupListViewModel()
 
     @State private var profiles: [Profile] = []
+    /// VPN4TV: the list was read once: before that, an empty list says nothing.
+    @State private var profilesLoaded = false
     @State private var selectedProfileID: Int64 = -1
     @State private var showOnboarding = false
     @State private var didAutoOnboard = false
@@ -207,6 +209,12 @@ public struct VPN4TVHomeView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityHint(Text("Subscriptions"))
+            } else if profilesLoaded {
+                // VPN4TV: as Android's "Подписка не настроена"; Connect opens
+                // onboarding then.
+                Text("No subscription is set up")
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
             }
 
             // Expiry (and traffic for third-party subs) of the SELECTED config,
@@ -255,6 +263,12 @@ public struct VPN4TVHomeView: View {
                 .foregroundStyle(statusColor)
 
             Button {
+                // VPN4TV: with no subscription there is nothing to connect with:
+                // onboarding instead of an error.
+                if profilesLoaded, profiles.isEmpty, profile.status == .disconnected {
+                    showOnboarding = true
+                    return
+                }
                 // The press itself shows "Connecting…" and turns a second press
                 // away (toggle).
                 guard !isStarting else { return }
@@ -271,7 +285,7 @@ public struct VPN4TVHomeView: View {
             .buttonStyle(.borderedProminent)
             .tint(showsDisconnect ? .red : nil)
             .controlSize(.large)
-            .disabled(environments.emptyProfiles || !connectEnabled)
+            .disabled(!connectEnabled)
 
             if profile.status.isConnectedStrict {
                 serverSelector
@@ -481,6 +495,10 @@ public struct VPN4TVHomeView: View {
         let selected = await SharedPreferences.selectedProfileID.get()
         await MainActor.run {
             profiles = list
+            profilesLoaded = true
+            // VPN4TV: kept here, where the list is read on every platform (on
+            // the Mac it stayed true after onboarding).
+            environments.emptyProfiles = list.isEmpty
             selectedProfileID = list.contains(where: { $0.id == selected }) ? selected : (list.first?.id ?? -1)
             if list.isEmpty, !didAutoOnboard {
                 didAutoOnboard = true

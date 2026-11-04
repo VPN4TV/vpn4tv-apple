@@ -8,10 +8,20 @@ import SwiftUI
 public final class LanImportModel: ObservableObject {
     @Published var url: String?
     @Published var importedName: String?
+    /// VPN4TV: the server stopped by itself (its 5 minutes, or a failure):
+    /// the address is cleared and a restart offered.
+    @Published var stopped = false
+    /// VPN4TV: the server is up, but the TV has no Wi-Fi or Ethernet address.
+    @Published var noNetwork = false
     private var server: LanImportServer?
 
+    var isRunning: Bool { server != nil }
+
     func start(_ environments: ExtensionEnvironments) {
-        guard server == nil else { return }
+        guard server == nil, importedName == nil else { return }
+        url = nil
+        stopped = false
+        noNetwork = false
         let server = LanImportServer { [weak self] config in
             do {
                 let name = try await ManualImporter.importText(config)
@@ -34,9 +44,25 @@ public final class LanImportModel: ObservableObject {
             }
         }
         self.server = server
-        server.start { [weak self] in
-            Task { @MainActor in self?.url = server.importURL }
-        }
+        server.start(onReady: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.server === server else { return }
+                self.url = server.importURL
+                self.noNetwork = self.url == nil
+            }
+        }, onStopped: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.server === server else { return }
+                self.server = nil
+                self.url = nil
+                self.stopped = true
+            }
+        })
+    }
+
+    func restart(_ environments: ExtensionEnvironments) {
+        stop()
+        start(environments)
     }
 
     func stop() {
@@ -48,9 +74,16 @@ public final class LanImportModel: ObservableObject {
 public struct LanImportView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.selection) private var selection
     @StateObject private var model = LanImportModel()
+    private let onImported: (() -> Void)?
 
-    public init() {}
+    /// VPN4TV: `onImported` takes over after a successful import (onboarding
+    /// closes itself); without it the screen goes back to Home.
+    public init(onImported: (() -> Void)? = nil) {
+        self.onImported = onImported
+    }
 
     public var body: some View {
         VStack(spacing: 20) {
@@ -62,6 +95,26 @@ public struct LanImportView: View {
 
             if let name = model.importedName {
                 Label(name, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            } else if model.stopped {
+                Text("Time is up: this address no longer works.")
+                    .font(.headline).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button {
+                    model.restart(environments)
+                } label: {
+                    Label("Start again", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.borderedProminent)
+            } else if model.noNetwork {
+                Text("No local network. Connect the TV to Wi-Fi or Ethernet and try again.")
+                    .font(.headline).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button {
+                    model.restart(environments)
+                } label: {
+                    Label("Try again", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.borderedProminent)
             } else if let url = model.url {
                 HStack(alignment: .center, spacing: 40) {
                     ExternalQRCodeView(
@@ -83,9 +136,33 @@ public struct LanImportView: View {
         .padding(40)
         .onAppear { model.start(environments) }
         .onDisappear { model.stop() }
+        // VPN4TV: the port is not held while the app is in the background (as
+        // Android ties it to the screen being started); back in the
+        // foreground it opens again, with a new address.
+        .onChangeCompat(of: scenePhase) { phase in
+            switch phase {
+            case .background:
+                model.stop()
+            case .active:
+                if !model.isRunning, !model.stopped {
+                    model.start(environments)
+                }
+            default:
+                break
+            }
+        }
         .onChangeCompat(of: model.importedName) { name in
             if name != nil {
-                Task { try? await Task.sleep(nanoseconds: 1_500_000_000); dismiss() }
+                Task {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    // VPN4TV: back to Home, where the new key is the selected one.
+                    if let onImported {
+                        onImported()
+                    } else {
+                        dismiss()
+                        selection.wrappedValue = .dashboard
+                    }
+                }
             }
         }
     }
