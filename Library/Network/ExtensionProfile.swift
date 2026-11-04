@@ -341,6 +341,9 @@ public class ExtensionProfile: ObservableObject {
         async let pinned = DoHResolver.preResolve(hosts, budget: Self.resolveBudget, network: mode != .snapshot, preferred: preferred)
         configContent = await ConfigTransforms.injectProbedDns(configContent, probedDns)
         configContent = await ConfigTransforms.injectResolvedHosts(configContent, pinned)
+        // VPN4TV: the cache file, where the core remembers the chosen server,
+        // also in configs saved before the generator always wrote it.
+        configContent = ConfigTransforms.ensureCacheFile(configContent)
         // VPN4TV: strip FakeDNS when the user disabled it or the post-connect
         // health self-heal flagged the fakeip path as broken on this network.
         let fakeDnsEnabled = await SharedPreferences.fakeDnsEnabled.get()

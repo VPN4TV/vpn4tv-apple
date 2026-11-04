@@ -138,8 +138,27 @@ public enum ConfigTransforms {
         return JSON.string(root)
     }
 
+    /// VPN4TV: the cache file in every config of ours, whichever generator
+    /// wrote it: the core keeps the server picked in "select" there, so the
+    /// pick survives a reconnect and every reload (ConfigGenerator.generateFull).
+    /// Configs saved before had it only with FakeDNS. One with a cache_file of
+    /// its own, or not of our shape (no "select" selector), is left as it is.
+    public static func ensureCacheFile(_ jsonText: String) -> String {
+        guard var root = JSON.object(jsonText),
+              let outbounds = root["outbounds"] as? [[String: Any]],
+              outbounds.contains(where: { $0.str("type") == "selector" && $0.str("tag") == "select" })
+        else { return jsonText }
+        var experimental = root["experimental"] as? [String: Any] ?? [:]
+        if experimental["cache_file"] != nil { return jsonText }
+        experimental["cache_file"] = ["enabled": true]
+        root["experimental"] = experimental
+        return JSON.string(root)
+    }
+
     /// Remove the fakeip server, its rules, the HTTPS/SVCB reject rule, and
-    /// cache_file — for when the user disables FakeDNS. Mirrors BoxService.stripFakeDns.
+    /// the fake addresses from the cache file — for when the user disables
+    /// FakeDNS. Mirrors BoxService.stripFakeDns. VPN4TV: the cache file itself
+    /// stays: it keeps the server choice.
     public static func stripFakeDns(_ jsonText: String) -> String {
         guard var root = JSON.object(jsonText), var dns = root["dns"] as? [String: Any] else { return jsonText }
         if var servers = dns["servers"] as? [[String: Any]] {
@@ -155,9 +174,12 @@ public enum ConfigTransforms {
             dns["rules"] = rules
         }
         root["dns"] = dns
-        if var experimental = root["experimental"] as? [String: Any] {
-            experimental.removeValue(forKey: "cache_file")
-            if experimental.isEmpty { root.removeValue(forKey: "experimental") } else { root["experimental"] = experimental }
+        if var experimental = root["experimental"] as? [String: Any],
+           var cacheFile = experimental["cache_file"] as? [String: Any]
+        {
+            cacheFile.removeValue(forKey: "store_fakeip")
+            experimental["cache_file"] = cacheFile
+            root["experimental"] = experimental
         }
         return JSON.string(root)
     }

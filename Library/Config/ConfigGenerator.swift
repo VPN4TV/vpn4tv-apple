@@ -113,9 +113,15 @@ public enum ConfigGenerator {
             "outbounds": buildOutbounds(procs),
             "route": buildRoute(procs),
         ]
+        // VPN4TV: the cache file always: the core keeps the server picked in
+        // "select" there (selector LoadSelected/StoreSelected), so the pick
+        // survives a reconnect and every reload. The fake addresses go in only
+        // with FakeDNS.
+        var cacheFile: [String: Any] = ["enabled": true]
         if fakeDnsEnabled(procs) {
-            config["experimental"] = ["cache_file": ["enabled": true, "store_fakeip": true]]
+            cacheFile["store_fakeip"] = true
         }
+        config["experimental"] = ["cache_file": cacheFile]
 
         let xrayJSON = xrayOutbounds.isEmpty ? nil : XrayConfigGenerator.build(xrayOutbounds).0
         let outlineJSON = outlineUrls.isEmpty ? nil : OutlineConfigGenerator.build(outlineUrls, firstPort: BridgePorts.base + BridgePorts.outlineOffset)
