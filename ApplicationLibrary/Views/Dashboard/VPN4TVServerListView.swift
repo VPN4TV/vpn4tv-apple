@@ -24,7 +24,8 @@ struct VPN4TVServerListView: View {
                         groupModel.selectOutbound(groupTag: group.tag, outboundTag: item.tag)
                     } label: {
                         HStack(spacing: 12) {
-                            Text(verbatim: item.tag)
+                            // VPN4TV: the urltest group by what it does, not its tag.
+                            Text(verbatim: item.tag == "auto" ? String(localized: "Auto (best)") : item.tag)
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                                 .truncationMode(.middle)

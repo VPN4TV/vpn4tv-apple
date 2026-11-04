@@ -36,6 +36,15 @@ public struct VPN4TVHomeView: View {
     /// VPN4TV: a changed config came while a start was on its way, which may
     /// have read the old one: the tunnel reloads once it is up.
     @State private var reloadWhenConnected = false
+    #if os(tvOS)
+        /// VPN4TV: Connect takes the focus when Home opens, as Android's
+        /// connectFocus.requestFocus().
+        private enum HomeFocus: Hashable {
+            case connect
+        }
+
+        @FocusState private var focus: HomeFocus?
+    #endif
 
     public init() {}
 
@@ -51,15 +60,28 @@ public struct VPN4TVHomeView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
-            header
-            Spacer(minLength: 16)
-            connectSection
-            Spacer(minLength: 16)
-            addButton
+        // VPN4TV: scrolls when it does not fit (iPhone landscape, large text,
+        // a small phone), and still fills the screen with the spacers when it
+        // does; one column at most ~420 pt wide on the iPad and the Mac.
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    Spacer(minLength: 16)
+                    connectSection
+                    Spacer(minLength: 16)
+                    addButton
+                }
+                #if !os(tvOS)
+                .frame(maxWidth: 420)
+                #endif
+                .padding(24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(24)
+        #if os(tvOS)
+        .defaultFocus($focus, .connect)
+        #endif
         .alert($alert)
         .onAppear {
             environments.connect()
@@ -173,21 +195,26 @@ public struct VPN4TVHomeView: View {
             HStack {
                 Text("VPN4TV")
                     .font(.largeTitle.bold())
-                Spacer()
-                if selectedProfile?.remoteURL?.isEmpty == false {
-                    Button {
-                        Task { await updateSubscription() }
-                    } label: {
-                        if isUpdating {
-                            ProgressView()
-                        } else {
-                            Image(systemName: "arrow.clockwise")
+                // VPN4TV: on tvOS the update is a labelled button in the centre
+                // column (below): the focus engine could not reach an icon at the
+                // right edge from the centred controls, and it showed no text.
+                #if !os(tvOS)
+                    Spacer()
+                    if canUpdateSelected {
+                        Button {
+                            Task { await updateSubscription() }
+                        } label: {
+                            if isUpdating {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                            }
                         }
+                        .disabled(isUpdating)
+                        .help("Update key")
+                        .accessibilityLabel("Update key")
                     }
-                    .disabled(isUpdating)
-                    .help("Update key")
-                    .accessibilityLabel("Update key")
-                }
+                #endif
             }
 
             // VPN4TV: the subscription's name opens the subscriptions screen,
@@ -217,6 +244,24 @@ public struct VPN4TVHomeView: View {
                     .foregroundStyle(.secondary)
             }
 
+            #if os(tvOS)
+                if canUpdateSelected {
+                    Button {
+                        Task { await updateSubscription() }
+                    } label: {
+                        HStack(spacing: 10) {
+                            if isUpdating {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                            }
+                            Text("Update key")
+                        }
+                    }
+                    .disabled(isUpdating)
+                }
+            #endif
+
             // Expiry (and traffic for third-party subs) of the SELECTED config,
             // right under it — refreshed with the selection, every update and
             // every connect.
@@ -226,7 +271,23 @@ public struct VPN4TVHomeView: View {
         }
     }
 
+    private var canUpdateSelected: Bool {
+        selectedProfile?.remoteURL?.isEmpty == false
+    }
+
     // MARK: - server selector
+
+    /// VPN4TV: "auto" is the urltest group: it reads "Авто — <its pick>" with
+    /// the pick's delay, not the bare tag; any other server, its name and delay.
+    private func serverLabel(_ group: OutboundGroup) -> (title: String, delay: OutboundGroupItem?) {
+        guard group.selected == "auto" else {
+            return (group.selected, group.items.first { $0.tag == group.selected })
+        }
+        guard let auto = groupModel.groups.first(where: { $0.tag == "auto" }), !auto.selected.isEmpty else {
+            return (String(localized: "Auto"), group.items.first { $0.tag == "auto" })
+        }
+        return (String(format: String(localized: "Auto — %@"), auto.selected), auto.items.first { $0.tag == auto.selected })
+    }
 
     // The current server as a button that opens the server list, as on Android
     // (Home → ServersScreen). A menu Picker here was rebuilt with every group update
@@ -236,11 +297,14 @@ public struct VPN4TVHomeView: View {
             Button {
                 showServers = true
             } label: {
+                let label = serverLabel(group)
                 HStack(spacing: 8) {
-                    Text(verbatim: group.selected)
+                    Text(verbatim: label.title)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    if let item = group.items.first(where: { $0.tag == group.selected }), item.urlTestDelay > 0 {
+                    if let item = label.delay, item.urlTestDelay > 0 {
+                        Text(verbatim: "·")
+                            .foregroundStyle(.secondary)
                         Text(item.delayString)
                             .foregroundStyle(item.delayColor)
                             .monospacedDigit()
@@ -286,6 +350,9 @@ public struct VPN4TVHomeView: View {
             .tint(showsDisconnect ? .red : nil)
             .controlSize(.large)
             .disabled(!connectEnabled)
+            #if os(tvOS)
+            .focused($focus, equals: .connect)
+            #endif
 
             if profile.status.isConnectedStrict {
                 serverSelector
