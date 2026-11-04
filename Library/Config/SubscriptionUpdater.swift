@@ -48,6 +48,7 @@ public enum SubscriptionUpdater {
             let changed = oldConfig != generated.singbox
                 || old.xray != generated.xrayJSON || old.outline != generated.outlineJSON
                 || old.wireproxy != generated.wireproxyJSON || old.olcrtc != generated.olcrtcJSON
+                || old.tt != generated.ttJSON
             if changed {
                 try ConfigGenerator.writeAll(configPath: absPath, generated)
             }

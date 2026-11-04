@@ -31,6 +31,7 @@ public enum ProxyParser {
         if t.hasPrefix("ssconf://") { return parseOutlineDynamicKey(t) }
         if t.hasPrefix("naive+https://") || t.hasPrefix("naive+quic://") { return parseNaive(t) }
         if t.hasPrefix("wg://") { return parseWgUri(t) }
+        if t.hasPrefix("tt://") { return parseTrustTunnel(t) }
         // olcRTC is out of the core (2026-11-02, as in Native 5.4.2): such a key is
         // left out, the rest of the profile works.
         if t.hasPrefix("olcrtc://") {
@@ -38,6 +39,28 @@ public enum ProxyParser {
             return nil
         }
         return nil
+    }
+
+    /// tt://?<base64url TLV>[#<label>] — the '?' is optional. The link is decoded by
+    /// the TrustTunnel library on the device; here it is only kept, with a tag. The
+    /// subscription server may write a label after '#'; only the part before it is
+    /// the key. Without a usable label a short fingerprint keeps several TrustTunnel
+    /// keys apart. Port of ProxyParser.kt parseTrustTunnel (Android 5.4.3).
+    private static func parseTrustTunnel(_ uri: String) -> ProxyConfig? {
+        var body = String(uri.dropFirst("tt://".count))
+        if body.hasPrefix("?") { body.removeFirst() }
+        let payload: String
+        var label = ""
+        if let hash = body.firstIndex(of: "#") {
+            payload = String(body[..<hash])
+            let fragment = String(body[body.index(after: hash)...]).replacingOccurrences(of: "+", with: "%2B")
+            label = (fragment.removingPercentEncoding ?? "").trimmingCharacters(in: .whitespaces)
+        } else {
+            payload = body
+        }
+        guard !payload.isEmpty, payload.range(of: "^[A-Za-z0-9_=-]+$", options: .regularExpression) != nil else { return nil }
+        return ProxyConfig(tag: label.isEmpty ? "TrustTunnel \(payload.suffix(6))" : label, type: "trusttunnel",
+                           server: "", serverPort: 0, outbound: [:], ttUrl: "tt://?\(payload)")
     }
 
     /// olcrtc://<provider>?<transport>[<params>]@<room>#<key>$<comment>

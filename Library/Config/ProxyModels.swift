@@ -39,6 +39,10 @@ public struct ProxyConfig {
     /// meeting service, run by LibboxStartOlcrtcBridge. The core parses the
     /// link itself; the app only carries it.
     var olcrtcUrl: String? = nil
+    /// TrustTunnel link (tt://?<base64url TLV>), without the label: run by the
+    /// TrustTunnel client inside the extension (VPN4TVTrustTunnel), which decodes
+    /// it on the device. The app only carries it.
+    var ttUrl: String? = nil
 }
 
 /// DNS extracted from a subscription (Xray JSON path). remoteDns detours THROUGH
@@ -57,13 +61,15 @@ public struct GeneratedConfig {
     public let outlineJSON: String?
     public let wireproxyJSON: String?
     public let olcrtcJSON: String?
+    public let ttJSON: String?
 
-    public init(singbox: String, xrayJSON: String?, outlineJSON: String?, wireproxyJSON: String?, olcrtcJSON: String? = nil) {
+    public init(singbox: String, xrayJSON: String?, outlineJSON: String?, wireproxyJSON: String?, olcrtcJSON: String? = nil, ttJSON: String? = nil) {
         self.singbox = singbox
         self.xrayJSON = xrayJSON
         self.outlineJSON = outlineJSON
         self.wireproxyJSON = wireproxyJSON
         self.olcrtcJSON = olcrtcJSON
+        self.ttJSON = ttJSON
     }
 }
 

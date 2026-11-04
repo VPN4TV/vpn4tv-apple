@@ -16,6 +16,7 @@ enum BridgePorts {
     static let outlineOffset = 1000         // outline bucket = base + 1000
     static let wgOffset = 2000              // wireproxy bucket = base + 2000
     static let olcrtcOffset = 3000          // olcrtc bucket = base + 3000
+    static let trusttunnelOffset = 4000     // trusttunnel bucket = base + 4000
 }
 
 public enum ConfigGenerator {
@@ -88,6 +89,23 @@ public enum ConfigGenerator {
             procs[i].outbound = ob
         }
 
+        // TrustTunnel: the link goes to the client whole (it decodes it). Its SOCKS
+        // listener takes names in CONNECT and resolves them through the tunnel. TCP
+        // and UDP: UDP by plain SOCKS5 UDP ASSOCIATE (the library does not speak
+        // sing-box's UDP over TCP); the relay of our build of the library takes
+        // datagrams only from sockets of this process (VPN4TV_IN_PROCESS_BRIDGE).
+        // The relay takes addresses only, no names: see resolvesUdpNames.
+        var ttUrls: [String] = []
+        for i in procs.indices {
+            guard let url = procs[i].ttUrl else { continue }
+            let port = BridgePorts.base + BridgePorts.trusttunnelOffset + ttUrls.count
+            ttUrls.append(url)
+            var ob: [String: Any] = ["type": "socks", "tag": procs[i].tag, "server": BridgePorts.socksHost,
+                                     "server_port": port, "version": "5"]
+            ob["domain_strategy"] = "ipv4_only"
+            procs[i].outbound = ob
+        }
+
         // Dedupe tags (sing-box requires unique outbound tags)
         var seen = Set<String>()
         for i in procs.indices {
@@ -127,8 +145,9 @@ public enum ConfigGenerator {
         let outlineJSON = outlineUrls.isEmpty ? nil : OutlineConfigGenerator.build(outlineUrls, firstPort: BridgePorts.base + BridgePorts.outlineOffset)
         let wgJSON = wgInis.isEmpty ? nil : WgConfigGenerator.build(wgInis, firstPort: BridgePorts.base + BridgePorts.wgOffset)
         let olcrtcJSON = olcrtcUrls.isEmpty ? nil : OlcrtcConfigGenerator.build(olcrtcUrls, firstPort: BridgePorts.base + BridgePorts.olcrtcOffset)
+        let ttJSON = ttUrls.isEmpty ? nil : TtConfigGenerator.build(ttUrls, firstPort: BridgePorts.base + BridgePorts.trusttunnelOffset)
 
-        return GeneratedConfig(singbox: JSON.string(config), xrayJSON: xrayJSON, outlineJSON: outlineJSON, wireproxyJSON: wgJSON, olcrtcJSON: olcrtcJSON)
+        return GeneratedConfig(singbox: JSON.string(config), xrayJSON: xrayJSON, outlineJSON: outlineJSON, wireproxyJSON: wgJSON, olcrtcJSON: olcrtcJSON, ttJSON: ttJSON)
     }
 
     /// A socks outbound to a bridge on the loopback. With udpOverTcp, sing-box's UDP
@@ -159,14 +178,26 @@ public enum ConfigGenerator {
     /// Its outbound goes to one of our local bridges (xray included). DNS through
     /// those goes over TCP, see dnsOverTcp.
     private static func reachesBridge(_ p: ProxyConfig) -> Bool {
-        p.xrayOutbound != nil || p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil
+        p.xrayOutbound != nil || p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil || p.ttUrl != nil
     }
 
     /// Routed through a local bridge other than xray: what FakeDNS and the IPv4-only
     /// strategy look at. An Outline dynamic key is an Outline bridge like a plain one.
     private static func isBridged(_ p: ProxyConfig) -> Bool {
-        p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil
+        p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil || p.ttUrl != nil
     }
+
+    /// A UDP flow to a FakeDNS address reaches the outbound with the name, and
+    /// sing-box's socks client writes that name into every datagram; the TrustTunnel
+    /// relay drops such datagrams (it takes addresses only). So a profile with
+    /// FakeDNS and a TrustTunnel outbound resolves the names of its UDP flows on the
+    /// route, through dns-remote (the tunnel), right after hijack-dns. A profile made
+    /// only of bridges has no FakeDNS. As Android's resolvesUdpNames.
+    private static func resolvesUdpNames(_ proxies: [ProxyConfig]) -> Bool {
+        fakeDnsEnabled(proxies) && proxies.contains { $0.ttUrl != nil }
+    }
+
+    static let udpResolveRule: [String: Any] = ["network": "udp", "action": "resolve", "server": "dns-remote", "strategy": "prefer_ipv4"]
 
     /// An outbound to one of our local bridges as the generator writes it: a socks
     /// outbound to the bridge host, or the vless outbound to the xray bridge.
@@ -295,6 +326,9 @@ public enum ConfigGenerator {
             ["action": "sniff"],
             ["protocol": "dns", "action": "hijack-dns"],
         ]
+        // Addresses, not names, in UDP to TrustTunnel; never in the same profile as
+        // the refusal below (a TrustTunnel outbound carries UDP).
+        if resolvesUdpNames(proxies) { rules.append(udpResolveRule) }
         if noUdp {
             rules.append(["network": "udp", "port": 123, "action": "route", "outbound": "direct"])
             rules.append(["network": "udp", "action": "reject"])
@@ -318,6 +352,7 @@ public enum ConfigGenerator {
     static func outlineSidecarPath(_ configPath: String) -> String { configPath + ".outline.json" }
     static func wireproxySidecarPath(_ configPath: String) -> String { configPath + ".wg.json" }
     static func olcrtcSidecarPath(_ configPath: String) -> String { configPath + ".olcrtc.json" }
+    static func ttSidecarPath(_ configPath: String) -> String { configPath + ".tt.json" }
 
     /// Write the sing-box config to configPath and each sidecar next to it,
     /// deleting stale sidecars the new result no longer needs. Mirrors Android
@@ -328,6 +363,7 @@ public enum ConfigGenerator {
         try writeOrDelete(outlineSidecarPath(configPath), result.outlineJSON)
         try writeOrDelete(wireproxySidecarPath(configPath), result.wireproxyJSON)
         try writeOrDelete(olcrtcSidecarPath(configPath), result.olcrtcJSON)
+        try writeOrDelete(ttSidecarPath(configPath), result.ttJSON)
     }
 
     private static func writeOrDelete(_ path: String, _ content: String?) throws {
@@ -340,12 +376,12 @@ public enum ConfigGenerator {
 
     /// Read the sidecar bridge configs sitting next to configPath (nil if absent).
     /// The app passes these into the NE start options; the NE starts the bridges.
-    public static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?, olcrtc: String?) {
+    public static func readSidecars(configPath: String) -> (xray: String?, outline: String?, wireproxy: String?, olcrtc: String?, tt: String?) {
         func read(_ p: String) -> String? {
             guard FileManager.default.fileExists(atPath: p) else { return nil }
             return try? String(contentsOfFile: p, encoding: .utf8)
         }
-        return (read(xraySidecarPath(configPath)), read(outlineSidecarPath(configPath)), read(wireproxySidecarPath(configPath)), read(olcrtcSidecarPath(configPath)))
+        return (read(xraySidecarPath(configPath)), read(outlineSidecarPath(configPath)), read(wireproxySidecarPath(configPath)), read(olcrtcSidecarPath(configPath)), read(ttSidecarPath(configPath)))
     }
 }
 
@@ -401,6 +437,15 @@ enum OutlineConfigGenerator {
 }
 
 enum OlcrtcConfigGenerator {
+    static func build(_ urls: [String], firstPort: Int) -> String {
+        let endpoints = urls.enumerated().map { ["url": $1, "port": firstPort + $0, "listen": BridgePorts.socksHost] as [String: Any] }
+        return JSON.string(["endpoints": endpoints])
+    }
+}
+
+/// The sidecar the TrustTunnel bridge starts from: {"endpoints": [{"url", "port",
+/// "listen"}]}, one client per link, in the bucket after olcRTC's.
+enum TtConfigGenerator {
     static func build(_ urls: [String], firstPort: Int) -> String {
         let endpoints = urls.enumerated().map { ["url": $1, "port": firstPort + $0, "listen": BridgePorts.socksHost] as [String: Any] }
         return JSON.string(["endpoints": endpoints])
