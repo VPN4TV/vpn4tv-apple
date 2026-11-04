@@ -1,5 +1,6 @@
 /.idea/
 /Libbox.xcframework/
+/VPN4TVTrustTunnel.xcframework/
 xcuserdata/
 .DS_Store
 /build/
