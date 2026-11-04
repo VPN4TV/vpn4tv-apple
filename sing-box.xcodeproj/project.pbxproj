@@ -523,6 +523,7 @@
 			membershipExceptions = (
 				Application.swift,
 				LibcxxCompat.c,
+				PrivacyInfo.xcprivacy,
 			);
 			target = 3AEC21082A459B1900A63465 /* SFM */;
 		};
@@ -604,6 +605,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				PacketTunnelProvider.swift,
+				PrivacyInfo.xcprivacy,
 			);
 			target = 3A096F852A4ED3DE00D4A2ED /* Extension */;
 		};
@@ -627,6 +629,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				PacketTunnelProvider.swift,
+				PrivacyInfo.xcprivacy,
 			);
 			target = 3AE171982A8128DD00393060 /* TVExtension */;
 		};
@@ -952,6 +955,7 @@
 			buildPhases = (
 				3A096F822A4ED3DE00D4A2ED /* Sources */,
 				3A096F832A4ED3DE00D4A2ED /* Frameworks */,
+				3A096F842A4ED3DE00D4A2ED /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1487,6 +1491,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		3A096F842A4ED3DE00D4A2ED /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		3A4EAD0E2A4FEAE6005435B3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
