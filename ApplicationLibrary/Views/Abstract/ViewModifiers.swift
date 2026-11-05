@@ -58,6 +58,7 @@ private struct PlatformSheetModifier<SheetContent: View>: ViewModifier {
                 NavigationStackCompat {
                     self.content()
                 }
+                .tvCoverBackground()
             }
         #endif
     }
@@ -88,10 +89,23 @@ private struct PlatformSheetItemModifier<Item: Identifiable, SheetContent: View>
                 NavigationStackCompat {
                     self.content(item)
                 }
+                .tvCoverBackground()
             }
         #endif
     }
 }
+
+#if os(tvOS)
+    private extension View {
+        // VPN4TV: since tvOS 26 a full-screen cover is see-through glass, and the
+        // screen under it (the home's title, status and buttons) showed through
+        // the onboarding's text. A solid background hides it (tvOS has no
+        // systemBackground): black in the dark style, white in the light one.
+        func tvCoverBackground() -> some View {
+            background(Color(uiColor: UIColor { $0.userInterfaceStyle == .light ? .white : .black }).ignoresSafeArea())
+        }
+    }
+#endif
 
 public extension View {
     @ViewBuilder

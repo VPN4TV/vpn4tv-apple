@@ -24,6 +24,9 @@ public struct VPN4TVOnboardingView: View {
         Text(verbatim: viewModel.codeDisplay)
             .font(.system(.title, design: .monospaced))
             .fontWeight(.bold)
+            // One line always: a code broken over lines is misread.
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
     }
 
     // VPN4TV: Android's wording: the code goes to the bot; the QR is for a
@@ -46,68 +49,84 @@ public struct VPN4TVOnboardingView: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                Text("Add Subscription")
-                    .font(.title2).fontWeight(.bold)
-
-                #if os(tvOS)
-                    HStack(alignment: .center, spacing: 40) {
-                        qr.frame(width: 300, height: 300)
-                        VStack(spacing: 12) {
-                            sendCodeText
-                            codeText
-                            otherWaysText
-                        }
-                    }
-                #else
-                    sendCodeText
-                    codeText
-                    // VPN4TV: the Telegram app, else t.me in the browser: a tg://
-                    // link with no app to take it did nothing.
-                    Button {
-                        open(viewModel.telegramDeepLink, else: viewModel.telegramWebURL)
-                    } label: {
-                        Label("Open Telegram", systemImage: "paperplane.fill")
-                    }
-                    .buttonStyle(.borderedProminent)
-                    Button {
-                        open(viewModel.telegramProxyURL, else: viewModel.telegramProxyWebURL)
-                    } label: {
-                        Label("Telegram won't open? Use our proxy", systemImage: "shield.lefthalf.filled")
-                    }
-                    .buttonStyle(.bordered)
-                    .font(.footnote)
-                    otherWaysText
-                    qr.frame(width: 200, height: 200)
-                #endif
-
-                if !viewModel.userName.isEmpty {
-                    Label(viewModel.userName, systemImage: "person.crop.circle.badge.checkmark")
-                        .foregroundStyle(.green)
-                }
-                phaseView
-                if viewModel.showLanFallback, viewModel.phase != .adding, !viewModel.isDone {
-                    fallback
+        scroller
+            // VPN4TV: while a key is being added the sheet stays (the import would
+            // go on without it, but the result would not be seen).
+            .interactiveDismissDisabled(viewModel.phase == .adding)
+            .onAppear { viewModel.start(environments: environments) }
+            .onDisappear { viewModel.stop() }
+            .onChangeCompat(of: viewModel.isDone) { done in
+                guard done else { return }
+                // VPN4TV: the view model applied the new profile and scheduled its
+                // updates; "Subscription added!" stays a moment, as on Android.
+                Task {
+                    try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
+                    dismiss()
                 }
             }
-            .padding()
-        }
-        // VPN4TV: while a key is being added the sheet stays (the import would
-        // go on without it, but the result would not be seen).
-        .interactiveDismissDisabled(viewModel.phase == .adding)
-        .onAppear { viewModel.start(environments: environments) }
-        .onDisappear { viewModel.stop() }
-        .onChangeCompat(of: viewModel.isDone) { done in
-            guard done else { return }
-            // VPN4TV: the view model applied the new profile and scheduled its
-            // updates; "Subscription added!" stays a moment, as on Android.
-            Task {
-                try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
-                dismiss()
+            .onChangeCompat(of: scenePhase) { phase in if phase == .active { viewModel.pokeOnResume() } }
+    }
+
+    // VPN4TV: on the TV the form stands in the middle of the screen; a plain
+    // ScrollView pins it to the top. It still scrolls when it does not fit.
+    @ViewBuilder private var scroller: some View {
+        #if os(tvOS)
+            GeometryReader { proxy in
+                ScrollView {
+                    form.frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+            }
+        #else
+            ScrollView { form }
+        #endif
+    }
+
+    private var form: some View {
+        VStack(spacing: 20) {
+            Text("Add Subscription")
+                .font(.title2).fontWeight(.bold)
+
+            #if os(tvOS)
+                HStack(alignment: .center, spacing: 40) {
+                    qr.frame(width: 300, height: 300)
+                    VStack(spacing: 12) {
+                        sendCodeText
+                        codeText
+                        otherWaysText
+                    }
+                }
+            #else
+                sendCodeText
+                codeText
+                // VPN4TV: the Telegram app, else t.me in the browser: a tg://
+                // link with no app to take it did nothing.
+                Button {
+                    open(viewModel.telegramDeepLink, else: viewModel.telegramWebURL)
+                } label: {
+                    Label("Open Telegram", systemImage: "paperplane.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                Button {
+                    open(viewModel.telegramProxyURL, else: viewModel.telegramProxyWebURL)
+                } label: {
+                    Label("Telegram won't open? Use our proxy", systemImage: "shield.lefthalf.filled")
+                }
+                .buttonStyle(.bordered)
+                .font(.footnote)
+                otherWaysText
+                qr.frame(width: 200, height: 200)
+            #endif
+
+            if !viewModel.userName.isEmpty {
+                Label(viewModel.userName, systemImage: "person.crop.circle.badge.checkmark")
+                    .foregroundStyle(.green)
+            }
+            phaseView
+            if viewModel.showLanFallback, viewModel.phase != .adding, !viewModel.isDone {
+                fallback
             }
         }
-        .onChangeCompat(of: scenePhase) { phase in if phase == .active { viewModel.pokeOnResume() } }
+        .padding()
     }
 
     @ViewBuilder private var phaseView: some View {

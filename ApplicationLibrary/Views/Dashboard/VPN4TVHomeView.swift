@@ -145,46 +145,33 @@ public struct VPN4TVHomeView: View {
         }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
-        .sheet(isPresented: $showOnboarding, onDismiss: { Task { await reload() } }) {
-            NavigationStackCompat {
-                VPN4TVOnboardingView()
-                    .environmentObject(environments)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { showOnboarding = false }
-                        }
+        // VPN4TV: platformSheet, a full screen on tvOS: since tvOS 26 a sheet is
+        // a narrow card, and the onboarding's QR, code and text did not fit it.
+        .platformSheet(isPresented: $showOnboarding, size: .init(minWidth: 520, minHeight: 500), onDismiss: { Task { await reload() } }) {
+            VPN4TVOnboardingView()
+                .environmentObject(environments)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { showOnboarding = false }
                     }
-            }
-            #if os(macOS)
-            .frame(minWidth: 520, minHeight: 500)
-            #endif
+                }
         }
-        .sheet(isPresented: $showServers) {
-            NavigationStackCompat {
-                VPN4TVServerListView(groupModel: groupModel, groupTag: serverGroup?.tag ?? "")
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { showServers = false }
-                        }
+        .platformSheet(isPresented: $showServers, size: .init(minWidth: 420, minHeight: 480)) {
+            VPN4TVServerListView(groupModel: groupModel, groupTag: serverGroup?.tag ?? "")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { showServers = false }
                     }
-            }
-            #if os(macOS)
-            .frame(minWidth: 420, minHeight: 480)
-            #endif
+                }
         }
-        .sheet(isPresented: $showProfiles) {
-            NavigationStackCompat {
-                VPN4TVProfilesView()
-                    .environmentObject(environments)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { showProfiles = false }
-                        }
+        .platformSheet(isPresented: $showProfiles, size: .init(minWidth: 420, minHeight: 480)) {
+            VPN4TVProfilesView()
+                .environmentObject(environments)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { showProfiles = false }
                     }
-            }
-            #if os(macOS)
-            .frame(minWidth: 420, minHeight: 480)
-            #endif
+                }
         }
     }
 
