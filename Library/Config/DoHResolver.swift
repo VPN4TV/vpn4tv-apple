@@ -23,9 +23,10 @@ public enum DoHResolver {
 
     // MARK: - pre-resolution of server names (HwidService.preResolveHosts)
 
-    /// VPN4TV: answers older than this are asked again; younger ones are taken
-    /// as they are, so a reconnect does not resolve every server again.
-    private static let freshFor: TimeInterval = 6 * 3600
+    /// VPN4TV: with a stored answer for every name, the chain gets this long at
+    /// most: the start waits for it no longer, and a slow or blocked chain leaves
+    /// the stored answers.
+    private static let refreshBudget: TimeInterval = 2
     private static let maxInFlight = 4
     private static let cache = SharedPreferences.Preference<String>("vpn4tv_dns_prefetch", defaultValue: "")
 
@@ -36,36 +37,30 @@ public enum DoHResolver {
 
     /// VPN4TV: Swift port of HwidService.preResolveHosts. Resolve `hosts`
     /// through the DoH chain, `maxInFlight` at a time, within `budget` seconds.
-    /// A fresh cached answer is taken without asking; a host that does not
-    /// resolve in time gets its last known answer, whatever its age (a server's
-    /// address rarely moves, while a blocked resolver gives nothing at all).
-    /// With `network` off, only the cache. Never throws; returns what it has.
+    /// Every start asks again: a provider moves a blocked server to a new
+    /// address by changing its A record, and a reconnect must pick that up. A
+    /// host that does not resolve in time gets its last known answer, whatever
+    /// its age (a blocked resolver gives nothing at all). With an answer stored
+    /// for every host, the chain gets `refreshBudget` at most. With `network`
+    /// off, only the cache. Never throws; returns what it has.
     public static func preResolve(_ hosts: [String], budget: TimeInterval, network: Bool = true, preferred: [String] = []) async -> [String: [String]] {
         let unique = Array(Set(hosts))
         if unique.isEmpty { return [:] }
         var stored = await loadCache()
+        guard network else { return stored.filter { unique.contains($0.key) }.mapValues(\.ips) }
         let now = Date().timeIntervalSince1970
-        var result: [String: [String]] = [:]
-        var toResolve: [String] = []
-        for host in unique {
-            if let cached = stored[host], network == false || now - cached.at < freshFor {
-                result[host] = cached.ips
-            } else if network {
-                toResolve.append(host)
-            }
-        }
-        if toResolve.isEmpty { return result }
+        let wait = unique.allSatisfy { stored[$0] != nil } ? min(budget, refreshBudget) : budget
 
-        let resolved = await resolveWithin(budget, toResolve, preferred: preferred)
+        let resolved = await resolveWithin(wait, unique, preferred: preferred)
+        var result = resolved
         for (host, ips) in resolved {
-            result[host] = ips
             stored[host] = CachedAnswer(ips: ips, at: now)
         }
-        for host in toResolve where result[host] == nil {
+        for host in unique where result[host] == nil {
             if let cached = stored[host] { result[host] = cached.ips }
         }
         if !resolved.isEmpty { await saveCache(stored) }
-        NSLog("[VPN4TV] preResolve: \(result.count)/\(unique.count) resolved (\(toResolve.count) queried, \(resolved.count) answered)")
+        NSLog("[VPN4TV] preResolve: \(result.count)/\(unique.count) resolved (\(resolved.count) answered, \(wait) s)")
         return result
     }
 
