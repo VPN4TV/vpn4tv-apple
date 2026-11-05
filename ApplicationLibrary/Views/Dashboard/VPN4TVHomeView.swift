@@ -312,6 +312,9 @@ public struct VPN4TVHomeView: View {
             Text(statusText)
                 .font(.title2.bold())
                 .foregroundStyle(statusColor)
+                // VPN4TV: for the on-device tests (SFTUITests), whatever the language.
+                .accessibilityIdentifier("vpn4tv.status")
+                .accessibilityValue(statusKey)
 
             Button {
                 // VPN4TV: with no subscription there is nothing to connect with:
@@ -337,6 +340,7 @@ public struct VPN4TVHomeView: View {
             .tint(showsDisconnect ? .red : nil)
             .controlSize(.large)
             .disabled(!connectEnabled)
+            .accessibilityIdentifier("vpn4tv.connect")
             #if os(tvOS)
             .focused($focus, equals: .connect)
             #endif
@@ -410,6 +414,15 @@ public struct VPN4TVHomeView: View {
         case .connected, .reasserting: return String(localized: "Connected")
         case .disconnecting: return String(localized: "Disconnecting")
         default: return String(localized: "Disconnected")
+        }
+    }
+
+    private var statusKey: String {
+        if isConnecting { return "connecting" }
+        switch profile.status {
+        case .connected, .reasserting: return "connected"
+        case .disconnecting: return "disconnecting"
+        default: return "disconnected"
         }
     }
 
