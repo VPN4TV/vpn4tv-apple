@@ -157,8 +157,8 @@ public struct VPN4TVHomeView: View {
             VPN4TVDataNoticeView.shown = true
             Task { await reload() }
         }) {
+            // Closable any way (Menu on the remote, a swipe): never a trap.
             VPN4TVDataNoticeView(onContinue: { showDataNotice = false })
-                .interactiveDismissDisabled()
         }
         // VPN4TV: platformSheet, a full screen on tvOS: since tvOS 26 a sheet is
         // a narrow card, and the onboarding's QR, code and text did not fit it.
@@ -361,8 +361,15 @@ public struct VPN4TVHomeView: View {
             #endif
 
             if profile.status.isConnectedStrict {
-                serverSelector
-                    .frame(maxWidth: 360)
+                // VPN4TV: wider on the TV, where 360 cut a server's name to
+                // "US39MO… · 960663".
+                #if os(tvOS)
+                    serverSelector
+                        .frame(maxWidth: 720)
+                #else
+                    serverSelector
+                        .frame(maxWidth: 360)
+                #endif
                 TrafficTotals()
             }
         }
@@ -378,8 +385,10 @@ public struct VPN4TVHomeView: View {
         var body: some View {
             HStack(spacing: 20) {
                 if let status {
-                    Label(VTFormatBytes(status.uplinkTotal), systemImage: "arrow.up")
-                    Label(VTFormatBytes(status.downlinkTotal), systemImage: "arrow.down")
+                    // VPN4TV: the system's units (КБ, not the core's kB), as the
+                    // cache and data sizes in Settings show them.
+                    Label(ByteCountFormatter.string(fromByteCount: status.uplinkTotal, countStyle: .file), systemImage: "arrow.up")
+                    Label(ByteCountFormatter.string(fromByteCount: status.downlinkTotal, countStyle: .file), systemImage: "arrow.down")
                 }
             }
             .font(.callout)

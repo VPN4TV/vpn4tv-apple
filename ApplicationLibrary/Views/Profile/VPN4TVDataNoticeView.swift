@@ -23,30 +23,101 @@ public struct VPN4TVDataNoticeView: View {
         self.onContinue = onContinue
     }
 
+    #if os(tvOS)
+        @FocusState private var continueFocused: Bool
+        @State private var showPolicyCode = false
+    #endif
+
     public var body: some View {
         #if os(tvOS)
-            GeometryReader { proxy in
-                ScrollView {
-                    content.frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                }
-            }
+            // No ScrollView on the TV: it scrolls only by moving the focus, and
+            // nothing above Continue takes it, so a longer page could be neither
+            // read to the end nor left. Everything fits one screen instead, and
+            // Continue has the focus.
+            tvContent
         #else
             ScrollView { content }
         #endif
     }
 
+    private static let items: [(String, LocalizedStringKey, LocalizedStringKey)] = [
+        ("arrow.triangle.2.circlepath", "Subscription updates",
+         "The subscription address gets a random number made at install, the system name and the app version. The VPN4TV server does not keep them."),
+        ("exclamationmark.triangle", "Crash reports",
+         "After a crash: the device model, the system and app versions and the error text, without account data or traffic. Kept up to 90 days."),
+        ("doc.text", "The log",
+         "Stays on this device. It reaches support only when you press Send to support."),
+        ("hand.raised", "What we do not do",
+         "No ads or trackers. We do not record your traffic or the sites you visit and do not pass your data to anyone."),
+    ]
+
+    #if os(tvOS)
+        private var tvContent: some View {
+            VStack(alignment: .leading, spacing: 48) {
+                Text("Data VPN4TV uses")
+                    .font(.title2).fontWeight(.bold)
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 64, alignment: .top), GridItem(.flexible(), alignment: .top)],
+                          alignment: .leading, spacing: 44)
+                {
+                    ForEach(Self.items.indices, id: \.self) { index in
+                        let item = Self.items[index]
+                        self.item(item.0, item.1, item.2)
+                    }
+                }
+                HStack(alignment: .center, spacing: 28) {
+                    policy
+                    Spacer()
+                    if let onContinue {
+                        Button("Continue", action: onContinue)
+                            .buttonStyle(.borderedProminent)
+                            .focused($continueFocused)
+                            .accessibilityIdentifier("vpn4tv.dataNotice.continue")
+                    }
+                }
+            }
+            .frame(maxWidth: 1500)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onAppear {
+                if onContinue != nil {
+                    continueFocused = true
+                }
+            }
+            .fullScreenCover(isPresented: $showPolicyCode) {
+                policyCode
+            }
+        }
+
+        // Only when the policy is chosen: a QR next to the notice could pass for
+        // the one that adds a subscription.
+        private var policyCode: some View {
+            VStack(spacing: 32) {
+                Text("Privacy policy")
+                    .font(.title2).fontWeight(.bold)
+                ExternalQRCodeView(
+                    content: Self.privacyPolicy.absoluteString,
+                    foregroundColor: CGColor(gray: 0, alpha: 1),
+                    backgroundColor: CGColor(gray: 1, alpha: 1)
+                )
+                .frame(width: 360, height: 360)
+                Text("Scan it with your phone's camera to open the page")
+                    .font(.callout).foregroundStyle(.secondary)
+                Text(verbatim: "vpn4tv.com/privacy.html")
+                    .font(.headline)
+                Button("Close") { showPolicyCode = false }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(uiColor: UIColor { $0.userInterfaceStyle == .light ? .white : .black }).ignoresSafeArea())
+        }
+    #endif
+
     private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Data VPN4TV uses")
                 .font(.title2).fontWeight(.bold)
-            item("arrow.triangle.2.circlepath", "Subscription updates",
-                 "To update a subscription the app sends its address a random number made when the app was installed, the system name (iOS, tvOS or macOS) and the app version. The number says nothing about the device. The VPN4TV subscription server does not keep them; another provider's subscription gets the same, and that provider answers for it.")
-            item("exclamationmark.triangle", "Crash reports",
-                 "After a crash the app may send us the device model, the system and app versions and the error text, without account data or anything about your traffic. They are used only to fix bugs and deleted within 90 days.")
-            item("doc.text", "The log",
-                 "The log stays on this device. It reaches support only when you press Send to support.")
-            item("hand.raised", "What we do not do",
-                 "No ads, no analytics, no trackers. We do not record your traffic, DNS queries or the sites you visit, and we do not sell or pass your data to anyone.")
+            ForEach(Self.items.indices, id: \.self) { index in
+                let item = Self.items[index]
+                self.item(item.0, item.1, item.2)
+            }
             policy
             if let onContinue {
                 Button("Continue", action: onContinue)
@@ -65,8 +136,8 @@ public struct VPN4TVDataNoticeView: View {
             Image(systemName: symbol)
                 .font(.title3)
                 .foregroundStyle(.secondary)
-                .frame(width: 32)
-            VStack(alignment: .leading, spacing: 4) {
+                .frame(width: 44)
+            VStack(alignment: .leading, spacing: 6) {
                 Text(title).font(.headline)
                 Text(text).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -74,19 +145,20 @@ public struct VPN4TVDataNoticeView: View {
         }
     }
 
-    // tvOS has no browser: the address and a QR for a phone's camera.
+    // tvOS has no browser: the address, and its QR for a phone's camera once
+    // the policy is chosen.
     @ViewBuilder private var policy: some View {
         #if os(tvOS)
-            HStack(spacing: 24) {
-                ExternalQRCodeView(
-                    content: Self.privacyPolicy.absoluteString,
-                    foregroundColor: CGColor(gray: 0, alpha: 1),
-                    backgroundColor: CGColor(gray: 1, alpha: 1)
-                )
-                .frame(width: 160, height: 160)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Privacy policy").font(.headline)
-                    Text(verbatim: "vpn4tv.com/privacy.html").font(.callout).foregroundStyle(.secondary)
+            Button {
+                showPolicyCode = true
+            } label: {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Privacy policy")
+                        Text(verbatim: "vpn4tv.com/privacy.html").font(.callout).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "lock.doc")
                 }
             }
         #else
