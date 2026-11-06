@@ -90,7 +90,7 @@ public struct VPN4TVHomeView: View {
             environments.connect()
             groupModel.connect()
             Task {
-                if !(await SharedPreferences.dataNoticeShown.get()) {
+                if !VPN4TVDataNoticeView.shown {
                     showDataNotice = true
                 }
                 // Saved configs to the current generator's shape, once per build,
@@ -151,13 +151,11 @@ public struct VPN4TVHomeView: View {
         }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
-        // VPN4TV: what the app sends, before first use (App Review 5.4); it is
-        // shown once, and closing it however it is closed counts.
+        // VPN4TV: what the app sends, before first use (App Review 5.4): once
+        // after an install, and closing it however it is closed counts.
         .platformSheet(isPresented: $showDataNotice, size: .init(minWidth: 520, minHeight: 560), onDismiss: {
-            Task {
-                await SharedPreferences.dataNoticeShown.set(true)
-                await reload()
-            }
+            VPN4TVDataNoticeView.shown = true
+            Task { await reload() }
         }) {
             VPN4TVDataNoticeView(onContinue: { showDataNotice = false })
                 .interactiveDismissDisabled()

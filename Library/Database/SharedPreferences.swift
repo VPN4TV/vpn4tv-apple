@@ -25,9 +25,6 @@ public enum SharedPreferences {
     // VPN4TV: stable per-install hardware id, sent with subscription/poll requests.
     public static let vpn4tvHwid = Preference<String>("vpn4tv_hwid", defaultValue: "")
 
-    // VPN4TV: the data notice (App Review 5.4) was shown before first use.
-    public static let dataNoticeShown = Preference<Bool>("data_notice_shown", defaultValue: false)
-
     #if os(iOS)
         private static let excludeLocalNetworksByDefault = true
     #elseif os(macOS)

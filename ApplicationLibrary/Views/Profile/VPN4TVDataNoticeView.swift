@@ -7,6 +7,15 @@ import SwiftUI
 public struct VPN4TVDataNoticeView: View {
     public static let privacyPolicy = URL(string: "https://vpn4tv.com/privacy.html")!
 
+    /// Once per install: in the app's own defaults, which a reinstall clears and
+    /// the system never purges (settings.db sits in Library/Caches on tvOS).
+    private static let shownKey = "vpn4tv.data_notice_shown"
+
+    public static var shown: Bool {
+        get { UserDefaults.standard.bool(forKey: shownKey) }
+        set { UserDefaults.standard.set(newValue, forKey: shownKey) }
+    }
+
     /// Set on the first-use screen: its Continue button. Nil in Settings.
     private let onContinue: (() -> Void)?
 
