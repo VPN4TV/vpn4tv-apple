@@ -155,23 +155,28 @@ private struct LogViewContent: View {
     private struct TVLogControls: View {
         @ObservedObject var viewModel: LogViewModel
 
+        // Two rows: the four levels at the width of the longest, translated
+        // («Предупреждения»), and the two buttons did not fit one row of a TV.
         var body: some View {
-            HStack(spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
                 Picker("Log Level", selection: Binding(
                     get: { viewModel.selectedLogLevel ?? LogLevel.warn.rawValue },
                     set: { viewModel.selectedLogLevel = $0 }
                 )) {
                     ForEach([LogLevel.error, .warn, .info, .debug]) { level in
-                        Text(verbatim: level.name).tag(level.rawValue)
+                        Text(verbatim: level.title).tag(level.rawValue)
                     }
                 }
                 .pickerStyle(.segmented)
-                Button(role: .destructive) {
-                    viewModel.dataModel.clearLogs()
-                } label: {
-                    Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                .fixedSize()
+                HStack(spacing: 24) {
+                    Button(role: .destructive) {
+                        viewModel.dataModel.clearLogs()
+                    } label: {
+                        Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                    }
+                    SendToSupportButton()
                 }
-                SendToSupportButton()
             }
             .padding(.horizontal)
             .padding(.top, 8)
@@ -221,7 +226,7 @@ private struct LogViewContent: View {
                     },
                 ] + LogLevel.allCases.map { level in
                     UIAction(
-                        title: level.name,
+                        title: level.title,
                         state: viewModel.selectedLogLevel == level.rawValue ? .on : .off
                     ) { _ in
                         viewModel.selectedLogLevel = level.rawValue

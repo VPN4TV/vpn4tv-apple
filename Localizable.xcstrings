@@ -1,12 +1,12 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "After a crash the app may send us the device model, the system and app versions and the error text, without account data or anything about your traffic. They are used only to fix bugs and deleted within 90 days.": {
+    "After a crash: the device model, the system and app versions and the error text, without account data or traffic. Kept up to 90 days.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "После сбоя приложение может отправить нам модель устройства, версии системы и приложения и текст ошибки — без данных аккаунта и без сведений о вашем трафике. Отчёты нужны только для исправления ошибок и удаляются не позднее чем через 90 дней."
+            "value": "После сбоя: модель устройства, версии системы и приложения и текст ошибки, без данных аккаунта и трафика. Хранятся до 90 дней."
           }
         }
       }
@@ -41,12 +41,12 @@
         }
       }
     },
-    "No ads, no analytics, no trackers. We do not record your traffic, DNS queries or the sites you visit, and we do not sell or pass your data to anyone.": {
+    "No ads or trackers. We do not record your traffic or the sites you visit and do not pass your data to anyone.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Никакой рекламы, аналитики и трекеров. Мы не записываем ваш трафик, DNS-запросы и посещённые сайты и никому не продаём и не передаём ваши данные."
+            "value": "Никакой рекламы и трекеров. Мы не записываем ваш трафик и посещённые сайты и никому не передаём ваши данные."
           }
         }
       }
@@ -81,22 +81,22 @@
         }
       }
     },
-    "The log stays on this device. It reaches support only when you press Send to support.": {
+    "Stays on this device. It reaches support only when you press Send to support.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Журнал работы хранится только на этом устройстве. В поддержку он попадает, только если вы нажмёте «Отправить в поддержку»."
+            "value": "Остаётся на этом устройстве. В поддержку он попадает, только если вы нажмёте «Отправить в поддержку»."
           }
         }
       }
     },
-    "To update a subscription the app sends its address a random number made when the app was installed, the system name (iOS, tvOS or macOS) and the app version. The number says nothing about the device. The VPN4TV subscription server does not keep them; another provider's subscription gets the same, and that provider answers for it.": {
+    "The subscription address gets a random number made at install, the system name and the app version. The VPN4TV server does not keep them.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "При обновлении подписки приложение отправляет по её адресу случайный номер, созданный при установке приложения, название системы (iOS, tvOS или macOS) и версию приложения. Номер ничего не говорит об устройстве. Сервер подписки VPN4TV эти данные не сохраняет; подписка другого поставщика получает то же самое, и за эти данные отвечает он."
+            "value": "По адресу подписки уходят случайный номер, созданный при установке, название системы и версия приложения. Сервер VPN4TV их не сохраняет."
           }
         }
       }
@@ -4887,6 +4887,16 @@
         }
       }
     },
+    "Errors": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибки"
+          }
+        }
+      }
+    },
     "Ethernet": {
       "localizations": {
         "fa": {
@@ -6936,6 +6946,16 @@
     },
     "includeAllNetworks": {
       "shouldTranslate": false
+    },
+    "Info": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сведения"
+          }
+        }
+      }
     },
     "Install": {
       "localizations": {
@@ -9412,6 +9432,16 @@
         }
       }
     },
+    "ms": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "мс"
+          }
+        }
+      }
+    },
     "or enter it at api.vpn4tv.com": {
       "extractionState": "manual",
       "localizations": {
@@ -11206,7 +11236,7 @@
         }
       }
     },
-    "Sends the last lines of the log and the newest crash report to VPN4TV support, without keys or the device ID, and shows a code to give to @vpn4tv_support.": {
+    "Sends the last lines of the log and the newest crash report to VPN4TV support, without keys or the installation ID, and shows a code to give to @vpn4tv_support.": {
       "extractionState": "manual",
       "localizations": {
         "fa": {
@@ -11218,7 +11248,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Отправляет в поддержку VPN4TV последние строки журнала и свежий отчёт о сбое, без ключей и идентификатора устройства, и показывает код, который нужно назвать в @vpn4tv_support."
+            "value": "Отправляет в поддержку VPN4TV последние строки журнала и свежий отчёт о сбое, без ключей и ID установки, и показывает код, который нужно назвать в @vpn4tv_support."
           }
         },
         "zh-Hans": {
@@ -13598,6 +13628,16 @@
         }
       }
     },
+    "Trace": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трассировка"
+          }
+        }
+      }
+    },
     "Traffic": {
       "localizations": {
         "fa": {
@@ -14517,6 +14557,16 @@
         }
       }
     },
+    "Warnings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предупреждения"
+          }
+        }
+      }
+    },
     "What is QRS": {
       "localizations": {
         "fa": {
@@ -15024,6 +15074,16 @@
         }
       }
     },
+    "Scan it with your phone's camera to open the page": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте камерой телефона, чтобы открыть страницу"
+          }
+        }
+      }
+    },
     "Scan the QR in Telegram, or send the code to @VPN4TV_Bot.": {
       "extractionState": "manual",
       "localizations": {
@@ -15459,31 +15519,31 @@
         }
       }
     },
-    "Device ID": {
+    "Installation ID": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "ID устройства"
+            "value": "ID установки"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设备 ID"
+            "value": "安装 ID"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "裝置 ID"
+            "value": "安裝 ID"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "شناسه دستگاه"
+            "value": "شناسه نصب"
           }
         }
       }

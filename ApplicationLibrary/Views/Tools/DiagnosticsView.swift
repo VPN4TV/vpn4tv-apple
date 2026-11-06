@@ -18,7 +18,7 @@ public struct DiagnosticsView: View {
             Section {
                 SendToSupportButton()
             } footer: {
-                Text("Sends the last lines of the log and the newest crash report to VPN4TV support, without keys or the device ID, and shows a code to give to @vpn4tv_support.")
+                Text("Sends the last lines of the log and the newest crash report to VPN4TV support, without keys or the installation ID, and shows a code to give to @vpn4tv_support.")
             }
 
             Section {

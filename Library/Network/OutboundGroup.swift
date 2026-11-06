@@ -62,6 +62,7 @@ public struct OutboundGroupItem: Codable, Hashable {
     }
 
     public var delayString: String {
-        "\(urlTestDelay)ms"
+        // VPN4TV: the unit translated (мс).
+        "\(urlTestDelay) " + String(localized: "ms")
     }
 }

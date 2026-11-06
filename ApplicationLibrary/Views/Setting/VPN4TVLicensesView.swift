@@ -29,11 +29,14 @@ public struct VPN4TVLicensesView: View {
         FormView {
             ForEach(items) { item in
                 #if os(tvOS)
+                    // Focusable, or the remote could not scroll past the first
+                    // screen: tvOS scrolls by moving the focus.
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: item.name).font(.headline)
                         Text(verbatim: "\(item.license) · \(item.url)")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    .focusable()
                 #else
                     Link(destination: URL(string: item.url)!) {
                         HStack {

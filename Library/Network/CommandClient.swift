@@ -57,6 +57,17 @@ public enum LogLevel: Int, CaseIterable, Identifiable {
             return "Trace"
         }
     }
+
+    /// VPN4TV: the level as the log screen shows it, translated.
+    public var title: String {
+        switch self {
+        case .error: return String(localized: "Errors")
+        case .warn: return String(localized: "Warnings")
+        case .info: return String(localized: "Info")
+        case .debug: return String(localized: "Debug")
+        case .trace: return String(localized: "Trace")
+        }
+    }
 }
 
 public struct TrafficSnapshot {

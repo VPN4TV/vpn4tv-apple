@@ -303,7 +303,7 @@ public struct SettingView: View {
 
     // VPN4TV: brand + support About section, shown on ALL platforms (upstream's
     // was tvOS-hidden and linked only to sing-box). Version + core + copyable
-    // device id (the support workflow needs the user to read it back) + Telegram
+    // installation id (the support workflow needs the user to read it back) + Telegram
     // channel/support + OSS licenses.
     @ViewBuilder private var vpn4tvAboutSection: some View {
         Section("About") {
@@ -333,7 +333,7 @@ public struct SettingView: View {
                 #endif
             } label: {
                 HStack {
-                    Label("Device ID", systemImage: "number")
+                    Label("Installation ID", systemImage: "number")
                     Spacer()
                     Text(verbatim: hwid)
                         .font(.footnote.monospaced()).foregroundStyle(.secondary)
