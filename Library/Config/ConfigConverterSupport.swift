@@ -124,7 +124,9 @@ struct ProxyURI {
             u.portSpec = spec
             u.port = spec.flatMap { Int($0) } ?? -1
         } else {
-            u.host = s.isEmpty ? nil : s
+            // VPN4TV: empty, or an unclosed "[": no host, the link is dropped
+            // as on Android (the raw text was a name that never resolves).
+            u.host = nil
         }
         return u
     }
@@ -147,7 +149,10 @@ struct ProxyURI {
             }
             return (host, nil)
         }
-        if let colon = s.lastIndex(of: ":") {
+        // VPN4TV: as Android, one ':' separates host and port; more than one
+        // without brackets is an IPv6 address with no port (RFC 3986 brackets
+        // a v6 host that has one), so 2001:db8::abcd stays whole.
+        if let colon = s.lastIndex(of: ":"), s.firstIndex(of: ":") == colon {
             return (String(s[s.startIndex..<colon]), String(s[s.index(after: colon)...]))
         }
         return (s, nil)
