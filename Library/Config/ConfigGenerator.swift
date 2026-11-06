@@ -358,10 +358,19 @@ public enum ConfigGenerator {
     static func olcrtcSidecarPath(_ configPath: String) -> String { configPath + ".olcrtc.json" }
     static func ttSidecarPath(_ configPath: String) -> String { configPath + ".tt.json" }
 
+    /// VPN4TV: serializes the writes of a profile's config and sidecars
+    /// (writeAll) with SavedConfigUpgrade, which rewrites saved configs once
+    /// after an update, as Android's ConfigGenerator.fileLock: a refresh at
+    /// launch must not be overwritten by an upgrade of the file it replaced.
+    /// Both run in the app's process. Not reentrant.
+    public static let fileLock = NSLock()
+
     /// Write the sing-box config to configPath and each sidecar next to it,
     /// deleting stale sidecars the new result no longer needs. Mirrors Android
     /// ConfigGenerator.writeAll. Call after generateFull when saving a profile.
     public static func writeAll(configPath: String, _ result: GeneratedConfig) throws {
+        fileLock.lock()
+        defer { fileLock.unlock() }
         try result.singbox.write(toFile: configPath, atomically: true, encoding: .utf8)
         try writeOrDelete(xraySidecarPath(configPath), result.xrayJSON)
         try writeOrDelete(outlineSidecarPath(configPath), result.outlineJSON)

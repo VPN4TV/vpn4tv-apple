@@ -249,20 +249,7 @@ public enum SavedConfigUpgrade {
             let name = profile.name
             do {
                 let changed = try await BlockingIO.run { () throws -> Bool in
-                    guard let text = try? String(contentsOfFile: configPath, encoding: .utf8) else { return false }
-                    let found = ConfigGenerator.readSidecars(configPath: configPath)
-                    let result = ConfigUpgrade.upgrade(text, ConfigUpgrade.Sidecars(
-                        xray: found.xray, outline: found.outline, wireproxy: found.wireproxy, olcrtc: found.olcrtc))
-                    if let xray = result.xray {
-                        try xray.write(toFile: ConfigGenerator.xraySidecarPath(configPath), atomically: true, encoding: .utf8)
-                    }
-                    if let json = result.json {
-                        try json.write(toFile: configPath, atomically: true, encoding: .utf8)
-                    }
-                    if !result.changes.isEmpty {
-                        NSLog("[VPN4TV] saved config \(name) upgraded: \(result.changes.joined(separator: "; "))")
-                    }
-                    return !result.changes.isEmpty
+                    try !upgradeFile(configPath: configPath, name: name).isEmpty
                 }
                 if changed, profile.id == selected { selectedChanged = true }
             } catch {
@@ -272,5 +259,28 @@ public enum SavedConfigUpgrade {
         }
         if !failed { await SharedPreferences.savedConfigUpgradeBuild.set(build) }
         return selectedChanged
+    }
+
+    /// One saved config and its xray sidecar, read, upgraded and written under
+    /// ConfigGenerator.fileLock (Android's SavedConfigUpgrade.upgradeFile): a
+    /// subscription refresh cannot write between the read and the write and
+    /// then be overwritten. The changes made; none for a missing file.
+    static func upgradeFile(configPath: String, name: String) throws -> [String] {
+        ConfigGenerator.fileLock.lock()
+        defer { ConfigGenerator.fileLock.unlock() }
+        guard let text = try? String(contentsOfFile: configPath, encoding: .utf8) else { return [] }
+        let found = ConfigGenerator.readSidecars(configPath: configPath)
+        let result = ConfigUpgrade.upgrade(text, ConfigUpgrade.Sidecars(
+            xray: found.xray, outline: found.outline, wireproxy: found.wireproxy, olcrtc: found.olcrtc))
+        if let xray = result.xray {
+            try xray.write(toFile: ConfigGenerator.xraySidecarPath(configPath), atomically: true, encoding: .utf8)
+        }
+        if let json = result.json {
+            try json.write(toFile: configPath, atomically: true, encoding: .utf8)
+        }
+        if !result.changes.isEmpty {
+            NSLog("[VPN4TV] saved config \(name) upgraded: \(result.changes.joined(separator: "; "))")
+        }
+        return result.changes
     }
 }
