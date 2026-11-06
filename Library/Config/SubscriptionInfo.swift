@@ -35,10 +35,10 @@ public struct SubscriptionFetchResult {
 }
 
 public enum SubscriptionInfo {
-    /// VPN4TV: the wait for each request of the chain (InfraAnchor.fetch):
-    /// three of them at most, so a blocked server costs no more than the two
-    /// 30 s waits before.
-    private static let requestTimeout: TimeInterval = 20
+    /// VPN4TV: the wait for the bell mirror and the anchor in the chain
+    /// (InfraAnchor.fetch); api.vpn4tv.com itself gets two quick tries first
+    /// (InfraAnchor.quickTimeout), as Android 5.4.4 (54402).
+    private static let requestTimeout: TimeInterval = 30
 
     /// Fetch a subscription with headers. Captures profile-title,
     /// profile-update-interval, and subscription-userinfo — none of which the
@@ -61,7 +61,7 @@ public enum SubscriptionInfo {
             await onAttempt?(attempt)
             let response: InfraAnchor.Response
             do {
-                response = try await InfraAnchor.fetch(urlString, headers: headers, timeout: requestTimeout)
+                response = try await InfraAnchor.fetch(urlString, headers: headers, timeout: requestTimeout, quick: true)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {

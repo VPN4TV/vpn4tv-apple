@@ -14,6 +14,18 @@ public enum InfraAnchor {
     /// VPN4TV: how long the anchor may sit in .waiting (no route, refused)
     /// before it counts as failed instead of running out the whole timeout.
     private static let waitingGrace: TimeInterval = 5
+    /// VPN4TV: api.vpn4tv.com before its bell mirror gets two tries of this
+    /// long each, a hard limit for the whole request, as Android 5.4.4 (54402):
+    /// where api is blocked, the full wait kept the start on it for minutes
+    /// while the mirror answers at once on the same networks.
+    static let quickTimeout: TimeInterval = 5
+    static let quickAttempts = 2
+    private static let quickSession: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.timeoutIntervalForRequest = quickTimeout
+        config.timeoutIntervalForResource = quickTimeout
+        return URLSession(configuration: config)
+    }()
 
     /// api.vpn4tv.com → bell.a4e.ar mirror (bell proxies the same paths).
     public static func mirror(_ url: String) -> String {
@@ -43,8 +55,10 @@ public enum InfraAnchor {
     /// first 2xx answer, else the last answer that came. Throws only when
     /// nothing answered at all: a timeout if any step timed out (for a long
     /// poll that means no answer within its hold, not no network), else the
-    /// last error.
-    public static func fetch(_ urlString: String, headers: [String: String] = [:], timeout: TimeInterval) async throws -> Response {
+    /// last error. `quick`: the first request, when the mirror backs it, is
+    /// [quickAttempts] tries of [quickTimeout] (again only after a timeout),
+    /// the mirror and the anchor keep `timeout`; not for a long poll.
+    public static func fetch(_ urlString: String, headers: [String: String] = [:], timeout: TimeInterval, quick: Bool = false) async throws -> Response {
         guard let url = URL(string: urlString) else { throw URLError(.badURL) }
         var answer: Response?
         var failure: Error = URLError(.cannotConnectToHost)
@@ -63,9 +77,22 @@ public enum InfraAnchor {
             }
         }
 
-        if let response = try await attempt({ try await urlSessionGet(urlString, headers: headers, timeout: timeout) }) {
-            if response.isSuccess { return response }
-            answer = response
+        let mirrored = url.host.map { hosts.contains($0) } == true && mirror(urlString) != urlString
+        let firstTries = quick && mirrored ? quickAttempts : 1
+        for tryNumber in 1 ... firstTries {
+            let response = try await attempt {
+                if firstTries > 1 {
+                    return try await urlSessionGet(urlString, headers: headers, timeout: quickTimeout, session: quickSession)
+                }
+                return try await urlSessionGet(urlString, headers: headers, timeout: timeout)
+            }
+            if let response {
+                if response.isSuccess { return response }
+                answer = response
+                break
+            }
+            if (failure as? URLError)?.code != .timedOut || tryNumber == firstTries { break }
+            try await Task.sleep(nanoseconds: NSEC_PER_SEC)
         }
         if let host = url.host, hosts.contains(host) {
             let target = mirror(urlString)
@@ -88,12 +115,14 @@ public enum InfraAnchor {
         throw timedOut ? URLError(.timedOut) : failure
     }
 
-    private static func urlSessionGet(_ urlString: String, headers: [String: String], timeout: TimeInterval) async throws -> Response {
+    private static func urlSessionGet(_ urlString: String, headers: [String: String], timeout: TimeInterval,
+                                      session: URLSession = .shared) async throws -> Response
+    {
         guard let url = URL(string: urlString) else { throw URLError(.badURL) }
         // VPN4TV: never a cached answer: a subscription or a poll is always asked again.
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await session.data(for: req)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         var fields: [String: String] = [:]
         for (key, value) in http.allHeaderFields {
