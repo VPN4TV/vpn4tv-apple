@@ -15175,64 +15175,6 @@
         }
       }
     },
-    "Renew in Telegram": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Продлить в Telegram"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Telegram 中续费"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 Telegram 中續費"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تمدید در تلگرام"
-          }
-        }
-      }
-    },
-    "Renew in Telegram: @VPN4TV_Bot": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Продлите в Telegram: @VPN4TV_Bot"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请在 Telegram 中续费：@VPN4TV_Bot"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請在 Telegram 中續費：@VPN4TV_Bot"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "در تلگرام تمدید کنید: @VPN4TV_Bot"
-          }
-        }
-      }
-    },
     "Downloading the subscription…": {
       "extractionState": "manual",
       "localizations": {

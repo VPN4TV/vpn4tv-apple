@@ -31,10 +31,6 @@ struct SubscriptionInfoView: View {
         profileID == nil ? given : stored
     }
 
-    #if !os(tvOS)
-        @Environment(\.openURL) private var openURL
-    #endif
-
     private var isOwn: Bool { remoteURL?.contains("api.vpn4tv.com") == true }
 
     private var expiryText: (String, Bool)? { // (text, isExpired)
@@ -62,15 +58,11 @@ struct SubscriptionInfoView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let (text, expired) = expiryText {
+                    // VPN4TV: as on Android, an expired key reads in red and
+                    // nothing more; a start refreshes it first (ExtensionProfile).
                     Label(text, systemImage: "calendar")
                         .font(.footnote)
                         .foregroundStyle(expired ? .red : .secondary)
-                    // VPN4TV: an expired key of ours says where to renew it: the
-                    // bot, in the Telegram app or else on t.me; on tvOS, with no
-                    // Telegram to open, as text.
-                    if expired, isOwn {
-                        renewAction
-                    }
                 }
             }
         }
@@ -81,26 +73,5 @@ struct SubscriptionInfoView: View {
                 stored = await SubscriptionInfo.load(profileID: profileID)
             }
         }
-    }
-
-    @ViewBuilder private var renewAction: some View {
-        #if os(tvOS)
-            Text("Renew in Telegram: @VPN4TV_Bot")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        #else
-            Button {
-                openURL(URL(string: "tg://resolve?domain=VPN4TV_Bot")!) { accepted in
-                    if !accepted {
-                        openURL(URL(string: "https://t.me/VPN4TV_Bot")!)
-                    }
-                }
-            } label: {
-                Label("Renew in Telegram", systemImage: "paperplane.fill")
-                    .font(.footnote)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-        #endif
     }
 }
