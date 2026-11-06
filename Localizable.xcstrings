@@ -1,6 +1,116 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "After a crash the app may send us the device model, the system and app versions and the error text, without account data or anything about your traffic. They are used only to fix bugs and deleted within 90 days.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После сбоя приложение может отправить нам модель устройства, версии системы и приложения и текст ошибки — без данных аккаунта и без сведений о вашем трафике. Отчёты нужны только для исправления ошибок и удаляются не позднее чем через 90 дней."
+          }
+        }
+      }
+    },
+    "Crash reports": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отчёты о сбоях"
+          }
+        }
+      }
+    },
+    "Data VPN4TV uses": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Какие данные использует VPN4TV"
+          }
+        }
+      }
+    },
+    "Data and privacy": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные и конфиденциальность"
+          }
+        }
+      }
+    },
+    "No ads, no analytics, no trackers. We do not record your traffic, DNS queries or the sites you visit, and we do not sell or pass your data to anyone.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Никакой рекламы, аналитики и трекеров. Мы не записываем ваш трафик, DNS-запросы и посещённые сайты и никому не продаём и не передаём ваши данные."
+          }
+        }
+      }
+    },
+    "Privacy policy": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Политика конфиденциальности"
+          }
+        }
+      }
+    },
+    "Subscription updates": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновление подписки"
+          }
+        }
+      }
+    },
+    "The log": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал"
+          }
+        }
+      }
+    },
+    "The log stays on this device. It reaches support only when you press Send to support.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Журнал работы хранится только на этом устройстве. В поддержку он попадает, только если вы нажмёте «Отправить в поддержку»."
+          }
+        }
+      }
+    },
+    "To update a subscription the app sends its address a random number made when the app was installed, the system name (iOS, tvOS or macOS) and the app version. The number says nothing about the device. The VPN4TV subscription server does not keep them; another provider's subscription gets the same, and that provider answers for it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "При обновлении подписки приложение отправляет по её адресу случайный номер, созданный при установке приложения, название системы (iOS, tvOS или macOS) и версию приложения. Номер ничего не говорит об устройстве. Сервер подписки VPN4TV эти данные не сохраняет; подписка другого поставщика получает то же самое, и за эти данные отвечает он."
+          }
+        }
+      }
+    },
+    "What we do not do": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чего мы не делаем"
+          }
+        }
+      }
+    },
     "[age](https://github.com/filosottile/age) is a modern and secure asymmetric encryption tool. When enabled, the zip file is encrypted with this project's public key so it can be posted publicly, e.g. in GitHub issues.": {
       "localizations": {
         "fa": {

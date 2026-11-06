@@ -374,6 +374,12 @@ public struct SettingView: View {
                     Label("Rate on the App Store", systemImage: "star.fill")
                 }
             #endif
+            // VPN4TV: what the app sends and the privacy policy (App Review 5.1.1).
+            FormNavigationLink {
+                VPN4TVDataNoticeView()
+            } label: {
+                Label("Data and privacy", systemImage: "hand.raised.fill")
+            }
             FormNavigationLink {
                 VPN4TVLicensesView()
             } label: {

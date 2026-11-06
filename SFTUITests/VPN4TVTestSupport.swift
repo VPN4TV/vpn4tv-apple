@@ -22,8 +22,17 @@ class VPN4TVDeviceTestCase: XCTestCase {
         (status.value as? String) ?? ""
     }
 
-    /// Waits for the home screen and leaves the tunnel down.
+    /// Waits for the home screen and leaves the tunnel down. A first launch
+    /// shows the data notice first: Continue.
     func startDisconnected() throws {
+        let notice = app.buttons["vpn4tv.dataNotice.continue"]
+        if notice.waitForExistence(timeout: 5) {
+            for _ in 0 ..< 8 where !notice.hasFocus {
+                XCUIRemote.shared.press(.down)
+            }
+            XCUIRemote.shared.press(.select)
+            report("data notice: Continue")
+        }
         XCTAssertTrue(status.waitForExistence(timeout: 30), "no status on the home screen")
         if state() != "disconnected" {
             try toggle(to: "disconnected", timeout: 30)

@@ -22,6 +22,9 @@ public struct VPN4TVHomeView: View {
     @State private var selectedProfileID: Int64 = -1
     @State private var showOnboarding = false
     @State private var didAutoOnboard = false
+    // VPN4TV: the data notice comes before anything else on first use, the
+    // automatic onboarding after it.
+    @State private var showDataNotice = false
     @State private var isUpdating = false
     @State private var showServers = false
     @State private var showProfiles = false
@@ -87,6 +90,9 @@ public struct VPN4TVHomeView: View {
             environments.connect()
             groupModel.connect()
             Task {
+                if !(await SharedPreferences.dataNoticeShown.get()) {
+                    showDataNotice = true
+                }
                 // Saved configs to the current generator's shape, once per build,
                 // before anything reads them; a running tunnel takes the change,
                 // a stopped one gets fresh saved start options.
@@ -145,6 +151,17 @@ public struct VPN4TVHomeView: View {
         }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
+        // VPN4TV: what the app sends, before first use (App Review 5.4); it is
+        // shown once, and closing it however it is closed counts.
+        .platformSheet(isPresented: $showDataNotice, size: .init(minWidth: 520, minHeight: 560), onDismiss: {
+            Task {
+                await SharedPreferences.dataNoticeShown.set(true)
+                await reload()
+            }
+        }) {
+            VPN4TVDataNoticeView(onContinue: { showDataNotice = false })
+                .interactiveDismissDisabled()
+        }
         // VPN4TV: platformSheet, a full screen on tvOS: since tvOS 26 a sheet is
         // a narrow card, and the onboarding's QR, code and text did not fit it.
         .platformSheet(isPresented: $showOnboarding, size: .init(minWidth: 520, minHeight: 500), onDismiss: { Task { await reload() } }) {
@@ -567,7 +584,7 @@ public struct VPN4TVHomeView: View {
             // the Mac it stayed true after onboarding).
             environments.emptyProfiles = list.isEmpty
             selectedProfileID = list.contains(where: { $0.id == selected }) ? selected : (list.first?.id ?? -1)
-            if list.isEmpty, !didAutoOnboard {
+            if list.isEmpty, !didAutoOnboard, !showDataNotice {
                 didAutoOnboard = true
                 showOnboarding = true
             }
