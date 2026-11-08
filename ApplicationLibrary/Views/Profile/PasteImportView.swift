@@ -30,7 +30,7 @@ public struct PasteImportView: View {
                     .textInputAutocapitalization(.never)
                     #endif
             } header: {
-                Text("Paste a subscription link (https://…) or key (vless:// / vmess:// / trojan:// / ss://). Multiple lines allowed.")
+                Text("Paste a key link (https://…) or a server key (vless:// / vmess:// / trojan:// / ss://). Multiple lines allowed.")
             }
             if let errorText {
                 Text(verbatim: errorText).foregroundStyle(.red).font(.footnote)

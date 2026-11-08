@@ -9,6 +9,14 @@ import Libbox
 // and rename the call-sites back.
 
 @inlinable public func VTVersion() -> String { LibboxVersion()?.value ?? "" }
+
+/// VPN4TV: the core version as the UI shows it, without the pre-release tag:
+/// "1.14.0-beta.2-528fb4163" reads "1.14.0-528fb4163". App Review 2.2 keeps betas
+/// off the App Store, and the core's tag is upstream's, not our app's. Requests
+/// and crash reports keep the full VTVersion().
+public func VTDisplayVersion() -> String {
+    VTVersion().replacingOccurrences(of: #"-(alpha|beta|rc)(\.\d+)?"#, with: "", options: .regularExpression)
+}
 @inlinable public func VTGoVersion() -> String { LibboxGoVersion()?.value ?? "" }
 @inlinable public func VTFormatBitrate(_ bps: Int64) -> String { LibboxFormatBitrate(bps)?.value ?? "" }
 @inlinable public func VTFormatBytes(_ length: Int64) -> String { LibboxFormatBytes(length)?.value ?? "" }

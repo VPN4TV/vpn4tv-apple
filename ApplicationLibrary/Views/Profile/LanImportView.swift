@@ -89,7 +89,7 @@ public struct LanImportView: View {
         VStack(spacing: 20) {
             Text("Import over local network")
                 .font(.title2).bold()
-            Text("On a phone connected to the same Wi-Fi, open this address and paste your key or subscription.")
+            Text("On a phone connected to the same Wi-Fi, open this address and paste your key or a link to it.")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 

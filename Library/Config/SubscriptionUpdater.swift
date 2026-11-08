@@ -52,14 +52,14 @@ public enum SubscriptionUpdater {
     private static func perform(_ profile: Profile, attempts: Int, onAttempt: ((Int) async -> Void)?) async throws -> Result {
         guard let remoteURL = profile.remoteURL, !remoteURL.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -1,
-                          userInfo: [NSLocalizedDescriptionKey: String(localized: "This subscription has no link to update from.")])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "This key has no link to update from.")])
         }
 
         let fetched = try await SubscriptionInfo.fetch(remoteURL, headers: await HwidService.deviceHeaders(), attempts: attempts, onAttempt: onAttempt)
         let proxies = ProxyParser.parseSubscription(fetched.content)
         guard !proxies.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -2,
-                          userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the subscription.")])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the key.")])
         }
         let generated = try ConfigGenerator.generateFull(proxies)
 

@@ -58,7 +58,7 @@ public struct VPN4TVOnboardingView: View {
             .onChangeCompat(of: viewModel.isDone) { done in
                 guard done else { return }
                 // VPN4TV: the view model applied the new profile and scheduled its
-                // updates; "Subscription added!" stays a moment, as on Android.
+                // updates; "Key added!" stays a moment, as on Android.
                 Task {
                     try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
                     dismiss()
@@ -83,7 +83,7 @@ public struct VPN4TVOnboardingView: View {
 
     private var form: some View {
         VStack(spacing: 20) {
-            Text("Add Subscription")
+            Text("Add Key")
                 .font(.title2).fontWeight(.bold)
 
             #if os(tvOS)
@@ -125,6 +125,12 @@ public struct VPN4TVOnboardingView: View {
             if viewModel.showLanFallback, viewModel.phase != .adding, !viewModel.isDone {
                 fallback
             }
+            // VPN4TV: tvOS looks for the way out in the content, not on the top
+            // bar (HIG, modality); Back on the remote closes it too.
+            #if os(tvOS)
+                Button("Close") { dismiss() }
+                    .padding(.top, 16)
+            #endif
         }
         .padding()
     }
@@ -141,7 +147,7 @@ public struct VPN4TVOnboardingView: View {
         case .adding:
             VStack(spacing: 8) {
                 ProgressView()
-                Text("Adding the subscription…")
+                Text("Adding the key…")
                     .font(.headline)
                 if !viewModel.statusText.isEmpty {
                     Text(verbatim: viewModel.statusText)
@@ -150,13 +156,13 @@ public struct VPN4TVOnboardingView: View {
             }
             .padding(.top, 8)
         case .done:
-            Label("Subscription added!", systemImage: "checkmark.circle.fill")
+            Label("Key added!", systemImage: "checkmark.circle.fill")
                 .font(.headline)
                 .foregroundStyle(.green)
                 .padding(.top, 8)
         case let .failed(message):
             VStack(spacing: 6) {
-                Label("Couldn't add the subscription", systemImage: "exclamationmark.triangle.fill")
+                Label("Couldn't add the key", systemImage: "exclamationmark.triangle.fill")
                     .font(.headline)
                     .foregroundStyle(.red)
                 Text(verbatim: message)

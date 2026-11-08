@@ -34,15 +34,22 @@ public struct VPN4TVDataNoticeView: View {
             // nothing above Continue takes it, so a longer page could be neither
             // read to the end nor left. Everything fits one screen instead, and
             // Continue has the focus.
-            tvContent
+            if onContinue == nil {
+                // In Settings: under the tab bar and titled as its row, like the
+                // other pages there; the policy button takes the focus.
+                ScrollView { tvContent }
+                    .navigationTitle("Data and privacy")
+            } else {
+                tvContent
+            }
         #else
             ScrollView { content }
         #endif
     }
 
     private static let items: [(String, LocalizedStringKey, LocalizedStringKey)] = [
-        ("arrow.triangle.2.circlepath", "Subscription updates",
-         "The subscription address gets a random number made at install, the system name and the app version. The VPN4TV server does not keep them."),
+        ("arrow.triangle.2.circlepath", "Key updates",
+         "A key update sends a random number made at install, the system name and the app version. The VPN4TV server does not keep them."),
         ("exclamationmark.triangle", "Crash reports",
          "After a crash: the device model, the system and app versions and the error text, without account data or traffic. Kept up to 90 days."),
         ("doc.text", "The log",
@@ -54,8 +61,10 @@ public struct VPN4TVDataNoticeView: View {
     #if os(tvOS)
         private var tvContent: some View {
             VStack(alignment: .leading, spacing: 48) {
-                Text("Data VPN4TV uses")
-                    .font(.title2).fontWeight(.bold)
+                if onContinue != nil {
+                    Text("Data VPN4TV uses")
+                        .font(.title2).fontWeight(.bold)
+                }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 64, alignment: .top), GridItem(.flexible(), alignment: .top)],
                           alignment: .leading, spacing: 44)
                 {
@@ -76,7 +85,7 @@ public struct VPN4TVDataNoticeView: View {
                 }
             }
             .frame(maxWidth: 1500)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: onContinue == nil ? nil : .infinity)
             .onAppear {
                 if onContinue != nil {
                     continueFocused = true

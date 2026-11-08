@@ -99,10 +99,17 @@ private struct PlatformSheetItemModifier<Item: Identifiable, SheetContent: View>
     private extension View {
         // VPN4TV: since tvOS 26 a full-screen cover is see-through glass, and the
         // screen under it (the home's title, status and buttons) showed through
-        // the onboarding's text. A solid background hides it (tvOS has no
-        // systemBackground): black in the dark style, white in the light one.
+        // the onboarding's text. The thick material blurs it away and a 35% dim
+        // keeps text readable on any content (HIG, materials › Liquid Glass);
+        // the covers then look like the tabs' blurred backdrop, not a black hole.
         func tvCoverBackground() -> some View {
-            background(Color(uiColor: UIColor { $0.userInterfaceStyle == .light ? .white : .black }).ignoresSafeArea())
+            background {
+                ZStack {
+                    Rectangle().fill(.thickMaterial)
+                    Color(uiColor: UIColor { $0.userInterfaceStyle == .light ? .white : .black }).opacity(0.35)
+                }
+                .ignoresSafeArea()
+            }
         }
     }
 #endif

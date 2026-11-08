@@ -18,6 +18,23 @@ struct VPN4TVServerListView: View {
 
     var body: some View {
         List {
+            // VPN4TV: on tvOS the test is the list's first row: at the top right
+            // it sat under the system's "Connected" badge for the first seconds,
+            // and tvOS wants the screen's controls in its content (HIG, modality).
+            #if os(tvOS)
+                Button {
+                    test()
+                } label: {
+                    HStack(spacing: 12) {
+                        Label("Test latency", systemImage: "bolt.horizontal")
+                        if isTesting {
+                            Spacer()
+                            ProgressView()
+                        }
+                    }
+                }
+                .disabled(isTesting || group == nil)
+            #endif
             if let group {
                 ForEach(group.items, id: \.tag) { item in
                     Button {
@@ -46,6 +63,7 @@ struct VPN4TVServerListView: View {
         }
         .navigationTitle("Servers")
         .alert($groupModel.alert)
+        #if !os(tvOS)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -60,6 +78,7 @@ struct VPN4TVServerListView: View {
                 .disabled(isTesting || group == nil)
             }
         }
+        #endif
     }
 
     // The core starts the test and returns at once; the delays then come with the

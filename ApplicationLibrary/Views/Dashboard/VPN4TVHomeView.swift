@@ -6,7 +6,7 @@ import SwiftUI
 
 // VPN4TV: Android-style single-screen Home (clone of vpn4tv-native HomeScreen).
 // Title + subscription card + server selector + big connect button + a pinned
-// "Add VPN4TV subscription" button, with a manual subscription-update action and
+// "Add a VPN4TV key" button, with a manual subscription-update action and
 // auto-onboarding on first launch (no profiles). Shown as the Dashboard tab
 // content; the other tabs stay reachable.
 @MainActor
@@ -162,31 +162,40 @@ public struct VPN4TVHomeView: View {
         }
         // VPN4TV: platformSheet, a full screen on tvOS: since tvOS 26 a sheet is
         // a narrow card, and the onboarding's QR, code and text did not fit it.
+        // VPN4TV: on tvOS the remote's Back closes these screens, and the HIG
+        // wants a close button in the content, not on the top bar (modality):
+        // the onboarding has its own, the lists need none.
         .platformSheet(isPresented: $showOnboarding, size: .init(minWidth: 520, minHeight: 500), onDismiss: { Task { await reload() } }) {
             VPN4TVOnboardingView()
                 .environmentObject(environments)
+            #if !os(tvOS)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { showOnboarding = false }
                     }
                 }
+            #endif
         }
         .platformSheet(isPresented: $showServers, size: .init(minWidth: 420, minHeight: 480)) {
             VPN4TVServerListView(groupModel: groupModel, groupTag: serverGroup?.tag ?? "")
+            #if !os(tvOS)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { showServers = false }
                     }
                 }
+            #endif
         }
         .platformSheet(isPresented: $showProfiles, size: .init(minWidth: 420, minHeight: 480)) {
             VPN4TVProfilesView()
                 .environmentObject(environments)
+            #if !os(tvOS)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { showProfiles = false }
                     }
                 }
+            #endif
         }
     }
 
@@ -194,13 +203,15 @@ public struct VPN4TVHomeView: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            HStack {
-                Text("VPN4TV")
-                    .font(.largeTitle.bold())
-                // VPN4TV: on tvOS the update is a labelled button in the centre
-                // column (below): the focus engine could not reach an icon at the
-                // right edge from the centred controls, and it showed no text.
-                #if !os(tvOS)
+            // VPN4TV: no app name over the TV's Home (HIG: no window titled with
+            // the app's name, no logo throughout the app); the update is a
+            // labelled button in the centre column (below): the focus engine
+            // could not reach an icon at the right edge from the centred
+            // controls, and it showed no text.
+            #if !os(tvOS)
+                HStack {
+                    Text("VPN4TV")
+                        .font(.largeTitle.bold())
                     Spacer()
                     if canUpdateSelected {
                         Button {
@@ -216,8 +227,8 @@ public struct VPN4TVHomeView: View {
                         .help("Update key")
                         .accessibilityLabel("Update key")
                     }
-                #endif
-            }
+                }
+            #endif
 
             // VPN4TV: the subscription's name opens the subscriptions screen,
             // where it is switched, updated, renamed or deleted (Android's
@@ -237,11 +248,11 @@ public struct VPN4TVHomeView: View {
                     .font(.headline)
                 }
                 .buttonStyle(.bordered)
-                .accessibilityHint(Text("Subscriptions"))
+                .accessibilityHint(Text("Keys"))
             } else if profilesLoaded {
                 // VPN4TV: as Android's "Подписка не настроена"; Connect opens
                 // onboarding then.
-                Text("No subscription is set up")
+                Text("No key added")
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
@@ -351,8 +362,12 @@ public struct VPN4TVHomeView: View {
                     .frame(maxWidth: 280)
                     .padding(.vertical, 14)
             }
+            // VPN4TV: Connect is the screen's main action, in the brand colour;
+            // Disconnect is a plain button, not red: HIG keeps red for actions
+            // that destroy data. One style with a tint, not two styles, so the
+            // button keeps its identity and the TV's focus when it flips.
             .buttonStyle(.borderedProminent)
-            .tint(showsDisconnect ? .red : nil)
+            .tint(showsDisconnect ? Color.gray : Color.vpn4tvBrand)
             .controlSize(.large)
             .disabled(!connectEnabled)
             .accessibilityIdentifier("vpn4tv.connect")

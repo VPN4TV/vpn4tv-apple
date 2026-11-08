@@ -32,7 +32,7 @@ public enum ProxyURIImporter {
         let proxies = ProxyParser.parseSubscription(url.absoluteString)
         guard !proxies.isEmpty else {
             throw NSError(domain: "ProxyURIImporter", code: -2,
-                          userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the subscription.")])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the key.")])
         }
         let generated = try ConfigGenerator.generateFull(proxies)
         var checkErr: NSError?

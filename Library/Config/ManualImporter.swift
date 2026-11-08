@@ -46,7 +46,7 @@ public enum ManualImporter {
         let entries = raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
         guard !entries.isEmpty else {
             throw NSError(domain: "ManualImporter", code: -1,
-                          userInfo: [NSLocalizedDescriptionKey: String(localized: "Paste a key or subscription link")])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "Paste a key or a link to it")])
         }
 
         // VPN4TV: the same subscription again (onboarding once more, the link
@@ -129,7 +129,7 @@ public enum ManualImporter {
     private static func requireProxies(_ proxies: [ProxyConfig]) throws {
         guard !proxies.isEmpty else {
             throw NSError(domain: "ManualImporter", code: -2,
-                          userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the subscription.")])
+                          userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the key.")])
         }
     }
 

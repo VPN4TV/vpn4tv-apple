@@ -61,12 +61,12 @@
         }
       }
     },
-    "Subscription updates": {
+    "Key updates": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обновление подписки"
+            "value": "Обновление ключа"
           }
         }
       }
@@ -91,12 +91,12 @@
         }
       }
     },
-    "The subscription address gets a random number made at install, the system name and the app version. The VPN4TV server does not keep them.": {
+    "A key update sends a random number made at install, the system name and the app version. The VPN4TV server does not keep them.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "По адресу подписки уходят случайный номер, созданный при установке, название системы и версия приложения. Сервер VPN4TV их не сохраняет."
+            "value": "При обновлении ключа уходят случайный номер, созданный при установке, название системы и версия приложения. Сервер VPN4TV их не сохраняет."
           }
         }
       }
@@ -448,13 +448,13 @@
         }
       }
     },
-    "Adding the subscription…": {
+    "Adding the key…": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавление подписки…"
+            "value": "Добавление ключа…"
           }
         },
         "zh-Hans": {
@@ -2678,35 +2678,6 @@
         }
       }
     },
-    "Couldn't add the subscription": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ошибка добавления подписки"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法添加订阅"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法新增訂閱"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افزودن اشتراک ممکن نشد"
-          }
-        }
-      }
-    },
     "Couldn't allow the VPN": {
       "extractionState": "manual",
       "localizations": {
@@ -2794,13 +2765,13 @@
         }
       }
     },
-    "Couldn't delete the subscription": {
+    "Couldn't delete the key": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось удалить подписку"
+            "value": "Не удалось удалить ключ"
           }
         },
         "zh-Hans": {
@@ -2852,13 +2823,13 @@
         }
       }
     },
-    "Couldn't rename the subscription": {
+    "Couldn't rename the key": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось переименовать подписку"
+            "value": "Не удалось переименовать ключ"
           }
         },
         "zh-Hans": {
@@ -8941,13 +8912,13 @@
         }
       }
     },
-    "No subscription is set up": {
+    "No key added": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписка не настроена"
+            "value": "Ключ не добавлен"
           }
         },
         "zh-Hans": {
@@ -8970,13 +8941,13 @@
         }
       }
     },
-    "No subscription is set up.": {
+    "No key added.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписка не настроена."
+            "value": "Ключ не добавлен."
           }
         },
         "zh-Hans": {
@@ -8999,13 +8970,13 @@
         }
       }
     },
-    "No subscriptions yet. Add a key via Telegram on the home screen.": {
+    "No keys yet. Add a key via Telegram on the home screen.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписок пока нет. Добавьте ключ через Telegram на главном экране."
+            "value": "Ключей пока нет. Добавьте ключ через Telegram на главном экране."
           }
         },
         "zh-Hans": {
@@ -12607,13 +12578,13 @@
         }
       }
     },
-    "Subscription added!": {
+    "Key added!": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписка добавлена!"
+            "value": "Ключ добавлен!"
           }
         },
         "zh-Hans": {
@@ -12636,13 +12607,13 @@
         }
       }
     },
-    "Subscriptions": {
+    "Keys": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписки"
+            "value": "Ключи"
           }
         },
         "zh-Hans": {
@@ -13116,13 +13087,13 @@
         }
       }
     },
-    "The subscription link is not valid.": {
+    "The key link is not valid.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ссылка подписки недействительна."
+            "value": "Ссылка на ключ недействительна."
           }
         },
         "zh-Hans": {
@@ -13372,13 +13343,13 @@
         }
       }
     },
-    "This subscription has no link to update from.": {
+    "This key has no link to update from.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У этой подписки нет ссылки для обновления."
+            "value": "У этого ключа нет ссылки для обновления."
           }
         },
         "zh-Hans": {
@@ -14987,13 +14958,13 @@
         }
       }
     },
-    "Add VPN4TV subscription": {
+    "Add a VPN4TV key": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавить подписку VPN4TV"
+            "value": "Добавить ключ VPN4TV"
           }
         },
         "zh-Hans": {
@@ -15171,13 +15142,13 @@
         }
       }
     },
-    "No servers found in the subscription.": {
+    "No servers found in the key.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В подписке не найдено серверов."
+            "value": "В ключе не найдено серверов."
           }
         },
         "zh-Hans": {
@@ -15345,13 +15316,13 @@
         }
       }
     },
-    "Downloading the subscription…": {
+    "Downloading the key…": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружаем подписку…"
+            "value": "Загружаем ключ…"
           }
         },
         "zh-Hans": {
@@ -15374,13 +15345,13 @@
         }
       }
     },
-    "Downloading the subscription… attempt %lld of %lld": {
+    "Downloading the key… attempt %lld of %lld": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Загружаем подписку… попытка %lld из %lld"
+            "value": "Загружаем ключ… попытка %lld из %lld"
           }
         },
         "zh-Hans": {
@@ -15403,13 +15374,13 @@
         }
       }
     },
-    "The subscription server answered HTTP %lld.": {
+    "The key server answered HTTP %lld.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сервер подписки ответил кодом HTTP %lld."
+            "value": "Сервер ключей ответил кодом HTTP %lld."
           }
         },
         "zh-Hans": {
@@ -15461,13 +15432,13 @@
         }
       }
     },
-    "Profile has no subscription URL": {
+    "The key has no link": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У профиля нет URL подписки"
+            "value": "У ключа нет ссылки"
           }
         },
         "zh-Hans": {
@@ -15751,13 +15722,13 @@
         }
       }
     },
-    "Paste a subscription link (https://…) or key (vless:// / vmess:// / trojan:// / ss://). Multiple lines allowed.": {
+    "Paste a key link (https://…) or a server key (vless:// / vmess:// / trojan:// / ss://). Multiple lines allowed.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вставьте ссылку подписки (https://…) или ключ (vless:// / vmess:// / trojan:// / ss://). Можно несколько строк."
+            "value": "Вставьте ссылку на ключ (https://…) или ключ сервера (vless:// / vmess:// / trojan:// / ss://). Можно несколько строк."
           }
         },
         "zh-Hans": {
@@ -15780,13 +15751,13 @@
         }
       }
     },
-    "Paste a key or subscription link": {
+    "Paste a key or a link to it": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вставьте ключ или ссылку подписки"
+            "value": "Вставьте ключ или ссылку на него"
           }
         },
         "zh-Hans": {
@@ -15809,13 +15780,13 @@
         }
       }
     },
-    "On a phone connected to the same Wi-Fi, open this address and paste your key or subscription.": {
+    "On a phone connected to the same Wi-Fi, open this address and paste your key or a link to it.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На телефоне в той же сети Wi-Fi откройте этот адрес и вставьте ключ или подписку."
+            "value": "На телефоне в той же сети Wi-Fi откройте этот адрес и вставьте ключ или ссылку на него."
           }
         },
         "zh-Hans": {
@@ -16331,13 +16302,13 @@
         }
       }
     },
-    "Add Subscription": {
+    "Add Key": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавить подписку"
+            "value": "Добавить ключ"
           }
         },
         "zh-Hans": {
@@ -16501,6 +16472,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "您的代碼：%@。請在 Telegram 中告知 @vpn4tv_support。"
+          }
+        }
+      }
+    },
+    "Clear the log?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить журнал?"
+          }
+        }
+      }
+    },
+    "Level: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уровень: %@"
+          }
+        }
+      }
+    },
+    "Test latency": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить задержку"
+          }
+        }
+      }
+    },
+    "Hold the select button on a key to update, rename or delete it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удерживайте кнопку выбора на ключе, чтобы обновить, переименовать или удалить его."
           }
         }
       }

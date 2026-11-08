@@ -155,32 +155,51 @@ private struct LogViewContent: View {
     private struct TVLogControls: View {
         @ObservedObject var viewModel: LogViewModel
 
-        // Two rows: the four levels at the width of the longest, translated
-        // («Предупреждения»), and the two buttons did not fit one row of a TV.
+        @State private var confirmClear = false
+
+        private var level: Int {
+            viewModel.selectedLogLevel ?? LogLevel.warn.rawValue
+        }
+
+        // The level is a menu button, not segments: on tvOS a segment is chosen
+        // as soon as the focus lands on it, so the way down to the buttons
+        // switched the level (HIG, segmented controls › tvOS). One row now.
         var body: some View {
-            VStack(alignment: .leading, spacing: 16) {
-                Picker("Log Level", selection: Binding(
-                    get: { viewModel.selectedLogLevel ?? LogLevel.warn.rawValue },
-                    set: { viewModel.selectedLogLevel = $0 }
-                )) {
-                    ForEach([LogLevel.error, .warn, .info, .debug]) { level in
-                        Text(verbatim: level.title).tag(level.rawValue)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                HStack(spacing: 24) {
-                    Button(role: .destructive) {
-                        viewModel.dataModel.clearLogs()
+            HStack(spacing: 24) {
+                // A menu with the level in its title: a menu-style picker shows
+                // only the value («Предупреждения»), which does not say what it is.
+                Menu {
+                    Picker(selection: Binding(
+                        get: { level },
+                        set: { viewModel.selectedLogLevel = $0 }
+                    )) {
+                        ForEach([LogLevel.error, .warn, .info, .debug]) { level in
+                            Text(verbatim: level.title).tag(level.rawValue)
+                        }
                     } label: {
-                        Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                        EmptyView()
                     }
-                    SendToSupportButton()
+                    .pickerStyle(.inline)
+                } label: {
+                    Label(String(format: String(localized: "Level: %@"), LogLevel(rawValue: level)?.title ?? ""), systemImage: "line.3.horizontal.decrease")
                 }
+                Button(role: .destructive) {
+                    confirmClear = true
+                } label: {
+                    Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                }
+                SendToSupportButton()
             }
             .padding(.horizontal)
             .padding(.top, 8)
+            .padding(.bottom, 24)
             .focusSection()
+            .confirmationDialog("Clear the log?", isPresented: $confirmClear, titleVisibility: .visible) {
+                Button("Clear Logs", role: .destructive) {
+                    viewModel.dataModel.clearLogs()
+                }
+                Button("Cancel", role: .cancel) {}
+            }
         }
     }
 #endif

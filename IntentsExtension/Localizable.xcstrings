@@ -1,7 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Get Current VPN4TV Subscription" : {
+    "Get Current VPN4TV Key" : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -12,7 +12,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текущая подписка VPN4TV"
+            "value" : "Текущий ключ VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -53,6 +53,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN4TV 是否正在執行"
+          }
+        }
+      }
+    },
+    "Key" : {
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اشتراک"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂閱"
           }
         }
       }
@@ -169,7 +197,7 @@
         }
       }
     },
-    "Start VPN4TV with subscription ${profile}." : {
+    "Start VPN4TV with key ${profile}." : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -180,7 +208,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запустить VPN4TV с подпиской ${profile}."
+            "value" : "Запустить VPN4TV с ключом ${profile}."
           }
         },
         "zh-Hans" : {
@@ -197,7 +225,7 @@
         }
       }
     },
-    "Start or reload VPN4TV with the specified subscription" : {
+    "Start or reload VPN4TV with the specified key" : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -208,7 +236,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Запустить или перезагрузить VPN4TV с выбранной подпиской"
+            "value" : "Запустить или перезагрузить VPN4TV с выбранным ключом"
           }
         },
         "zh-Hans" : {
@@ -281,34 +309,6 @@
         }
       }
     },
-    "Subscription" : {
-      "localizations" : {
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اشتراک"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Подписка"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "订阅"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "訂閱"
-          }
-        }
-      }
-    },
     "Toggle" : {
       "localizations" : {
         "fa" : {
@@ -365,7 +365,7 @@
         }
       }
     },
-    "Update Subscription" : {
+    "Update Key" : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -376,7 +376,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновить подписку"
+            "value" : "Обновить ключ"
           }
         },
         "zh-Hans" : {
@@ -393,7 +393,7 @@
         }
       }
     },
-    "Update VPN4TV Subscription" : {
+    "Update VPN4TV Key" : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -404,7 +404,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновить подписку VPN4TV"
+            "value" : "Обновить ключ VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -421,7 +421,7 @@
         }
       }
     },
-    "Update VPN4TV subscription ${profile}." : {
+    "Update VPN4TV key ${profile}." : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -432,7 +432,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновить подписку VPN4TV ${profile}."
+            "value" : "Обновить ключ VPN4TV ${profile}."
           }
         },
         "zh-Hans" : {
@@ -449,7 +449,7 @@
         }
       }
     },
-    "Update the specified VPN4TV subscription" : {
+    "Update the specified VPN4TV key" : {
       "localizations" : {
         "fa" : {
           "stringUnit" : {
@@ -460,7 +460,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновить выбранную подписку VPN4TV"
+            "value" : "Обновить выбранный ключ VPN4TV"
           }
         },
         "zh-Hans" : {

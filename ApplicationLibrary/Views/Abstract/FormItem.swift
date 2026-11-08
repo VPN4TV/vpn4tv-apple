@@ -18,7 +18,9 @@ public func FormTextItem(_ name: LocalizedStringKey, _ value: String) -> some Vi
                 Spacer()
                 Text(value)
                     .multilineTextAlignment(.trailing)
-                    .font(Font.system(.caption, design: .monospaced))
+                    // VPN4TV: as the TV's other values (Вкл., Как в системе):
+                    // secondary, not a monospaced caption.
+                    .foregroundStyle(.secondary)
             }
         }
     #else
@@ -42,7 +44,9 @@ public func FormTextItem(_ name: LocalizedStringKey, _ systemImage: String, @Vie
                 Spacer()
                 value()
                     .multilineTextAlignment(.trailing)
-                    .font(Font.system(.caption, design: .monospaced))
+                    // VPN4TV: as the TV's other values (Вкл., Как в системе):
+                    // secondary, not a monospaced caption.
+                    .foregroundStyle(.secondary)
             }
         }
     #else

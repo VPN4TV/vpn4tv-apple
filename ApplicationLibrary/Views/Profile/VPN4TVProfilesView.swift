@@ -5,7 +5,7 @@ import SwiftUI
 // subscription name on Home: every profile with its server's host, the selected
 // one ticked. A tap selects it (a connected tunnel switches at once); each one
 // can be updated, renamed and deleted: on iOS and the Mac by swipe or the
-// context menu, on tvOS with the buttons of its row. Deleting takes its config,
+// context menu, on tvOS from the menu of a long press. Deleting takes its config,
 // sidecars and kept state along (ProfileRemover).
 @MainActor
 public struct VPN4TVProfilesView: View {
@@ -20,7 +20,7 @@ public struct VPN4TVProfilesView: View {
 
     public var body: some View {
         content
-            .navigationTitle("Subscriptions")
+            .navigationTitle("Keys")
             .alert($alert)
             .sheet(item: $renaming) { profile in
                 NavigationStackCompat {
@@ -38,7 +38,7 @@ public struct VPN4TVProfilesView: View {
 
     @ViewBuilder private var content: some View {
         if profiles.isEmpty {
-            Text("No subscriptions yet. Add a key via Telegram on the home screen.")
+            Text("No keys yet. Add a key via Telegram on the home screen.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding()
@@ -52,6 +52,13 @@ public struct VPN4TVProfilesView: View {
                         ForEach(profiles, id: \.mustID) { profile in
                             tvRow(profile)
                         }
+                        // What the long press does (HIG, remotes: show what a
+                        // gesture does).
+                        Text("Hold the select button on a key to update, rename or delete it.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 8)
                     }
                     .padding(.horizontal, 80)
                     .padding(.vertical, 24)
@@ -111,39 +118,17 @@ public struct VPN4TVProfilesView: View {
     }
 
     #if os(tvOS)
+        // The row is one button: a tap selects, a long press opens the menu
+        // (update, rename, delete). Icon buttons beside the row read badly
+        // across a room, and tvOS lights a whole row in focus (HIG, lists).
         private func tvRow(_ profile: Profile) -> some View {
-            HStack(spacing: 16) {
-                Button {
-                    select(profile)
-                } label: {
-                    rowLabel(profile)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .contextMenu { menuItems(profile) }
-                if canUpdate(profile) {
-                    Button {
-                        update(profile)
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(updatingID != nil)
-                    .accessibilityLabel("Update key")
-                }
-                Button {
-                    renaming = profile
-                } label: {
-                    Image(systemName: "pencil")
-                }
-                .accessibilityLabel("Rename")
-                Button {
-                    confirmDelete(profile)
-                } label: {
-                    Image(systemName: "trash")
-                        .foregroundStyle(.red)
-                }
-                .accessibilityLabel("Delete")
+            Button {
+                select(profile)
+            } label: {
+                rowLabel(profile)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .focusSection()
+            .contextMenu { menuItems(profile) }
         }
     #endif
 

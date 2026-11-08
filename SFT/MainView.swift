@@ -27,6 +27,8 @@ struct MainView: View {
                     page.contentView
                         .focusSection()
                 }
+                // VPN4TV: on the stack, so the pushed screens get it too.
+                .labelStyle(VPN4TVRowLabelStyle())
                 .tag(page)
                 .tabItem {
                     page.label

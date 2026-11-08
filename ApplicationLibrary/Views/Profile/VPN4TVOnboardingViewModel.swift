@@ -204,8 +204,8 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             try await ManualImporter.importEntries(configs, fallbackName: userName, attempts: total) { attempt in
                 await MainActor.run {
                     self.statusText = attempt == 1
-                        ? String(localized: "Downloading the subscription…")
-                        : String(format: String(localized: "Downloading the subscription… attempt %lld of %lld"), attempt, total)
+                        ? String(localized: "Downloading the key…")
+                        : String(format: String(localized: "Downloading the key… attempt %lld of %lld"), attempt, total)
                 }
             }
             statusText = ""

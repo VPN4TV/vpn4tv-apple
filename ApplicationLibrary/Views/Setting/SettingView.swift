@@ -314,14 +314,14 @@ public struct SettingView: View {
                     .foregroundStyle(.secondary)
             }
             // Tapping the core row opens the Core service screen (data size,
-            // working directory, beta flags) — no separate top-level menu entry.
+            // working directory) — no separate top-level menu entry.
             FormNavigationLink {
                 CoreView()
             } label: {
                 HStack {
                     Label("Core", systemImage: "shippingbox")
                     Spacer()
-                    Text(verbatim: VTVersion())
+                    Text(verbatim: VTDisplayVersion())
                         .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 }
             }

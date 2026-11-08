@@ -71,8 +71,8 @@ public struct AlertState: Equatable {
         case "update subscription", "update remote profile": return String(localized: "Couldn't update the key")
         case "install network extension": return String(localized: "Couldn't allow the VPN")
         case "import profile", "import profile from URL": return String(localized: "Couldn't add the key")
-        case "delete profile": return String(localized: "Couldn't delete the subscription")
-        case "rename profile": return String(localized: "Couldn't rename the subscription")
+        case "delete profile": return String(localized: "Couldn't delete the key")
+        case "rename profile": return String(localized: "Couldn't rename the key")
         case "select outbound": return String(localized: "Couldn't select the server")
         case "run URL test": return String(localized: "Couldn't test the servers")
         default: return nil

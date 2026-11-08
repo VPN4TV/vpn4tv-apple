@@ -320,7 +320,7 @@ public class ExtensionProfile: ObservableObject {
         guard let profile = try await ProfileManager.get(profileID) else {
             throw NSError(domain: "ExtensionProfile", code: -1, userInfo: [
                 // VPN4TV: in the user's language, as Android's "Подписка не настроена".
-                NSLocalizedDescriptionKey: String(localized: "No subscription is set up."),
+                NSLocalizedDescriptionKey: String(localized: "No key added."),
             ])
         }
 

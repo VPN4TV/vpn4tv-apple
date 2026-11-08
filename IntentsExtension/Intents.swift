@@ -8,13 +8,13 @@ struct StartServiceIntent: AppIntent {
     static var title: LocalizedStringResource = "Start VPN4TV"
 
     static var description =
-        IntentDescription("Start or reload VPN4TV with the specified subscription")
+        IntentDescription("Start or reload VPN4TV with the specified key")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Start VPN4TV with subscription \(\.$profile).")
+        Summary("Start VPN4TV with key \(\.$profile).")
     }
 
-    @Parameter(title: "Subscription", optionsProvider: ProfileProvider())
+    @Parameter(title: "Key", optionsProvider: ProfileProvider())
     var profile: String
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
@@ -135,13 +135,13 @@ struct GetServiceStatus: AppIntent {
 }
 
 struct GetCurrentProfile: AppIntent {
-    static var title: LocalizedStringResource = "Get Current VPN4TV Subscription"
+    static var title: LocalizedStringResource = "Get Current VPN4TV Key"
 
     static var description =
-        IntentDescription("Get Current VPN4TV Subscription")
+        IntentDescription("Get Current VPN4TV Key")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Get Current VPN4TV Subscription")
+        Summary("Get Current VPN4TV Key")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
@@ -153,16 +153,16 @@ struct GetCurrentProfile: AppIntent {
 }
 
 struct UpdateProfileIntent: AppIntent {
-    static var title: LocalizedStringResource = "Update VPN4TV Subscription"
+    static var title: LocalizedStringResource = "Update VPN4TV Key"
 
     static var description =
-        IntentDescription("Update the specified VPN4TV subscription")
+        IntentDescription("Update the specified VPN4TV key")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Update VPN4TV subscription \(\.$profile).")
+        Summary("Update VPN4TV key \(\.$profile).")
     }
 
-    @Parameter(title: "Subscription", optionsProvider: RemoteProfileProvider())
+    @Parameter(title: "Key", optionsProvider: RemoteProfileProvider())
     var profile: String
 
     init() {}
@@ -223,7 +223,7 @@ struct ServiceShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: UpdateProfileIntent(),
             phrases: ["Update \(.applicationName) profile"],
-            shortTitle: "Update Subscription",
+            shortTitle: "Update Key",
             systemImageName: "arrow.down.circle"
         )
     }

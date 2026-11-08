@@ -59,13 +59,11 @@ public struct CoreView: View {
                         #endif
                     }
 
-                    if Variant.isBeta {
-                        FormToggle("Disable Deprecated Warnings", "Do not show warnings about usages of deprecated features.", $disableDeprecatedWarnings, header: "Beta Settings") {
-                            newValue in
-                            await SharedPreferences.disableDeprecatedWarnings.set(newValue)
-                        }
-                    }
-
+                    // VPN4TV: no "Beta Settings": our core carries upstream's beta
+                    // tag, and App Review 2.2 keeps betas off the App Store; the
+                    // deprecation warnings stay on, as they are by default. The
+                    // working directory is a developer's tool, not on the TV.
+                    #if !os(tvOS)
                     Section("Working Directory") {
                         #if os(macOS)
                             if !Variant.useSystemExtension {
@@ -95,6 +93,7 @@ public struct CoreView: View {
                         }
                         .foregroundColor(.red)
                     }
+                    #endif
                 }
             }
         }
@@ -130,7 +129,7 @@ public struct CoreView: View {
             }
         } else {
             await MainActor.run {
-                version = VTVersion()
+                version = VTDisplayVersion()
                 isLoading = false
             }
             await loadSettingsBackground()

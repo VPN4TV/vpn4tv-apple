@@ -203,8 +203,8 @@ public final class LanImportServer {
     button{width:100%;margin-top:14px;padding:16px;font-size:17px;font-weight:600;border:none;border-radius:12px;background:#4f7cff;color:#fff}
     #status{margin-top:16px;font-size:15px;min-height:22px}.ok{color:#43d17a}.err{color:#ff6b6b}
     </style></head><body><div class="card">
-    <h1>Добавить ключ или подписку</h1>
-    <p>Вставьте ссылку подписки (https://…) либо ключ vless:// / vmess:// / trojan:// / ss://. Можно несколько строк.</p>
+    <h1>Добавить ключ</h1>
+    <p>Вставьте ссылку на ключ (https://…) либо ключ сервера vless:// / vmess:// / trojan:// / ss://. Можно несколько строк.</p>
     <textarea id="cfg" placeholder="https://…  или  vless://…" autofocus></textarea>
     <button id="go" onclick="send()">Подключить</button><div id="status"></div></div>
     <script>
