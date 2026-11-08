@@ -64,7 +64,18 @@ public struct VPN4TVOnboardingView: View {
                     dismiss()
                 }
             }
-            .onChangeCompat(of: scenePhase) { phase in if phase == .active { viewModel.pokeOnResume() } }
+            .onChangeCompat(of: scenePhase) { phase in
+                #if os(iOS)
+                    // VPN4TV: the trip to the bot in Telegram (enterBackground).
+                    switch phase {
+                    case .background: viewModel.enterBackground()
+                    case .active: viewModel.enterForeground()
+                    default: break
+                    }
+                #else
+                    if phase == .active { viewModel.pokeOnResume() }
+                #endif
+            }
     }
 
     // VPN4TV: on the TV the form stands in the middle of the screen; a plain

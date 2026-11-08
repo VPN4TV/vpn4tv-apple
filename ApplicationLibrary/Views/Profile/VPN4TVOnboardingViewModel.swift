@@ -2,6 +2,9 @@ import Foundation
 import Libbox
 import Library
 import SwiftUI
+#if os(iOS)
+    import UIKit
+#endif
 
 // VPN4TV: Swift port of the Android AddProfileScreen onboarding logic.
 // Generates a uuid + a 10-digit code, shows a QR to the Telegram bot, and polls
@@ -39,7 +42,36 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     private var importTask: Task<Void, Never>?
     private weak var environments: ExtensionEnvironments?
     private var stoppedTunnelForPolls = false
-    /// VPN4TV: the server holds a poll 30 s (LONG_POLLING_TIMEOUT); the client
+    #if os(iOS)
+        /// VPN4TV: the app is in the background (the user went to the bot in
+        /// Telegram); see enterBackground.
+        private var inBackground = false
+        private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+        /// The loop waits here, between rounds, for the app to come back.
+        private var foregroundWaiter: CheckedContinuation<Void, Never>?
+        /// A round of polls is out: it finishes under the background task.
+        private var roundInFlight = false
+        /// The background time ran out with a round out: the loop was stopped
+        /// and starts again when the app is back.
+        private var restartOnForeground = false
+        /// The extra poll of a return to the app (pokeOnResume): out like a
+        /// round, it keeps the background time and is cancelled with the rest.
+        private var pokeTask: Task<Void, Never>?
+        /// The import's own background time: it runs to its end (the new key
+        /// selected, its start options saved) even when the app leaves the
+        /// screen meanwhile.
+        private var importBackgroundTask: UIBackgroundTaskIdentifier = .invalid
+    #endif
+    /// VPN4TV: which loop is the current one: the tail of a cancelled loop must
+    /// not touch the state of the loop started after it.
+    private var loopGeneration = 0
+    /// VPN4TV: a key whose import failed and how often it came again: the server
+    /// gives a key again for 3 minutes; a failed one is tried twice more, then
+    /// only a different key from the bot is taken (no flicker of error and
+    /// adding for 3 minutes).
+    private var failedConfigs: [String]?
+    private var failedRepeats = 0
+    /// VPN4TV: the server holds a poll 25 s (LONG_POLLING_TIMEOUT); the client
     /// waits longer, so an empty poll ends with the server's own answer
     /// instead of a client timeout a moment before it.
     private static let pollTimeout: TimeInterval = 45
@@ -76,23 +108,52 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         // and closing it stopped the VPN and turned on-demand off before. It
         // stops when it holds up the polls, and before a key the bot sent is
         // downloaded (stopTunnel).
-        pollTask = Task { await pollLoop() }
+        startLoop()
+    }
+
+    private func startLoop() {
+        loopGeneration &+= 1
+        let generation = loopGeneration
+        pollTask = Task { await pollLoop(generation) }
     }
 
     public func stop() {
         pollTask?.cancel()
         pollTask = nil
+        #if os(iOS)
+            // A loop waiting for the foreground ends with the cancel.
+            foregroundWaiter?.resume()
+            foregroundWaiter = nil
+            restartOnForeground = false
+            pokeTask?.cancel()
+            endBackgroundTask()
+        #endif
     }
 
     /// Fire an immediate extra poll (call on scenePhase == .active, i.e. after
     /// the user returns from the Telegram app).
     public func pokeOnResume() {
         guard !isDone, importTask == nil, pollTask != nil else { return }
-        Task { _ = await handle(await pollServer(uuid)) }
+        #if os(iOS)
+            guard pokeTask == nil else { return }
+            pokeTask = Task {
+                _ = await handle(await pollServer(uuid))
+                pokeTask = nil
+                if inBackground { endBackgroundTaskIfIdle() }
+            }
+        #else
+            Task { _ = await handle(await pollServer(uuid)) }
+        #endif
     }
 
-    private func pollLoop() async {
+    private func pollLoop(_ generation: Int) async {
         while !Task.isCancelled && !isDone {
+            #if os(iOS)
+                // VPN4TV: no new poll in the background (enterBackground).
+                await waitForForeground()
+                if Task.isCancelled || isDone { break }
+                roundInFlight = true
+            #endif
             // VPN4TV: both keys at once, each answer handled as it comes: the
             // bot answers on either, and one long poll no longer holds up the other.
             var failures = 0
@@ -108,12 +169,24 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                     }
                 }
             }
+            #if os(iOS)
+                if generation == loopGeneration { roundInFlight = false }
+            #endif
             // VPN4TV: an import started: the next poll waits for it (a cancel
             // of this loop does not reach it).
             if let importTask {
                 await importTask.value
             }
             if isDone || Task.isCancelled { break }
+            #if os(iOS)
+                // In the background the round is over and nothing came: the app
+                // may sleep now, with no poll left open on the server; the next
+                // round starts when it is back.
+                if inBackground {
+                    endBackgroundTaskIfIdle()
+                    continue
+                }
+            #endif
             // Count a network failure only when BOTH keys were unreachable.
             if failures == 2 {
                 // VPN4TV: a running tunnel whose servers no longer answer holds
@@ -130,7 +203,121 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             }
             try? await Task.sleep(nanoseconds: 5 * NSEC_PER_SEC)
         }
+        #if os(iOS)
+            if generation == loopGeneration {
+                roundInFlight = false
+                endBackgroundTaskIfIdle()
+            }
+        #endif
     }
+
+    #if os(iOS)
+        // MARK: - background (iOS)
+
+        /// VPN4TV: the screen went to the background: the user is in Telegram,
+        /// at the bot. iOS freezes an app a few seconds after it leaves the
+        /// screen, and an answer that reaches a frozen app is lost — the bot's
+        /// key went into a poll open from before, 8 tries out of 9 on
+        /// 2026-11-08. A round out finishes here under a background task, so a
+        /// key sent meanwhile is taken and added in the background; no new
+        /// round starts until the app is back, so when the app does freeze, no
+        /// poll of it is left open on the server to swallow the key.
+        public func enterBackground() {
+            guard !inBackground else { return }
+            inBackground = true
+            if roundInFlight || pokeTask != nil {
+                beginBackgroundTask()
+            }
+        }
+
+        /// The app is back: the waiting loop goes on at once; a loop the
+        /// background time stopped starts again; otherwise one extra poll now —
+        /// a round that was out when the app froze anyway may be dead, and a
+        /// loop asleep between rounds would ask only seconds later.
+        public func enterForeground() {
+            guard inBackground else { return }
+            inBackground = false
+            endBackgroundTask()
+            if let waiter = foregroundWaiter {
+                foregroundWaiter = nil
+                waiter.resume()
+            } else if restartOnForeground {
+                restartOnForeground = false
+                if pollTask == nil, !isDone {
+                    startLoop()
+                }
+            } else {
+                pokeOnResume()
+            }
+        }
+
+        private func waitForForeground() async {
+            guard inBackground else { return }
+            endBackgroundTaskIfIdle()
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                foregroundWaiter = continuation
+            }
+        }
+
+        private func beginBackgroundTask() {
+            guard backgroundTask == .invalid else { return }
+            // Held strongly: UIKit drops the handler at endBackgroundTask, and a
+            // task left running would get the app killed.
+            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "VPN4TV key") {
+                self.backgroundTimeExpired()
+            }
+            // No time given: the polls out would freeze open on the server;
+            // closed now, they leave the key to the next poll.
+            if backgroundTask == .invalid {
+                backgroundTimeExpired()
+            }
+        }
+
+        private func endBackgroundTask() {
+            guard backgroundTask != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(backgroundTask)
+            backgroundTask = .invalid
+        }
+
+        /// Ends the polls' background time once neither a round nor the extra
+        /// poll is out.
+        private func endBackgroundTaskIfIdle() {
+            if !roundInFlight, pokeTask == nil {
+                endBackgroundTask()
+            }
+        }
+
+        private func beginImportBackgroundTask() {
+            guard importBackgroundTask == .invalid else { return }
+            importBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "VPN4TV key import") {
+                // Out of time: the import goes on when the app is back.
+                self.endImportBackgroundTask()
+            }
+        }
+
+        private func endImportBackgroundTask() {
+            guard importBackgroundTask != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(importBackgroundTask)
+            importBackgroundTask = .invalid
+        }
+
+        /// The time is up with polls still out: they would die with the frozen
+        /// app and could take the key with them. Cancelled, they close their
+        /// connections (the server sees that only over HTTP/2 to api.vpn4tv.com;
+        /// otherwise its 3-minute copy of the key covers it); the loop starts
+        /// again when the app is back. The import has a background time of its
+        /// own.
+        private func backgroundTimeExpired() {
+            pokeTask?.cancel()
+            if !isDone, pollTask != nil, roundInFlight {
+                pollTask?.cancel()
+                pollTask = nil
+                roundInFlight = false
+                restartOnForeground = true
+            }
+            endBackgroundTask()
+        }
+    #endif
 
     // MARK: - polling
 
@@ -146,7 +333,11 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         let headers = await HwidService.deviceHeaders()
         let response: InfraAnchor.Response
         do {
-            response = try await InfraAnchor.fetch("https://api.vpn4tv.com/poll?uuid=\(id)", headers: headers, timeout: Self.pollTimeout)
+            // VPN4TV: redeliver=1: the server keeps a key it handed out for 3
+            // minutes and gives it again to this id's next poll: an answer that
+            // reached a frozen app was lost, and the key with it (2026-11-08).
+            // Old Android clients do not send it: they add every key they get.
+            response = try await InfraAnchor.fetch("https://api.vpn4tv.com/poll?uuid=\(id)&redeliver=1", headers: headers, timeout: Self.pollTimeout)
         } catch let error as URLError where error.code == .timedOut {
             // VPN4TV: no answer within the hold counts as an empty poll, not
             // as an unreachable server.
@@ -179,9 +370,19 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         case "vpn_config_processed":
             let configs = (json["config"] as? [Any])?.compactMap { $0 as? String } ?? []
             guard !configs.isEmpty, importTask == nil, !isDone else { return false }
+            if configs == failedConfigs {
+                guard failedRepeats < 2 else { return false }
+                failedRepeats += 1
+            }
+            #if os(iOS)
+                beginImportBackgroundTask()
+            #endif
             importTask = Task {
                 await self.processConfigs(configs)
                 self.importTask = nil
+                #if os(iOS)
+                    self.endImportBackgroundTask()
+                #endif
             }
             return true
         default:
@@ -221,6 +422,10 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             }
             await ProfileUpdateTask.scheduleAfterImport()
         } catch {
+            if failedConfigs != configs {
+                failedConfigs = configs
+                failedRepeats = 0
+            }
             statusText = ""
             phase = .failed(error.localizedDescription)
         }
