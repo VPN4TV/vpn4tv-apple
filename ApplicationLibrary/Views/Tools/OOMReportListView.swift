@@ -10,11 +10,15 @@ public struct OOMReportListView: View {
     #if os(tvOS)
         @State private var selectedReport: OOMReport?
     #endif
+    #if !os(tvOS)
+        /// Fetch Memory Report's refusal (the page's actions, OOMReportActions),
+        /// and on the Mac the restart's error.
+        @State private var alert: AlertState?
+    #endif
     #if os(macOS)
         @State private var oomKillerEnabled = false
         @State private var oomMemoryLimitMB = 50
         @State private var oomKillerKillConnections = false
-        @State private var alert: AlertState?
     #endif
 
     public init() {}
@@ -93,6 +97,20 @@ public struct OOMReportListView: View {
                 #endif
             }
         }
+        #if !os(tvOS)
+        // On the list itself: when the actions change (the first report, or
+        // none left) only the list is laid out anew, not the alert, the
+        // question or onAppear.
+        .modifier(OOMReportActions(
+            canFetch: environments.extensionProfile != nil,
+            canDeleteAll: !manager.reports.isEmpty,
+            fetch: {
+                guard let profile = environments.extensionProfile else { return }
+                triggerOOMReport(profile: profile, manager: manager, alert: &alert)
+            },
+            deleteAll: { confirmDeleteAll = true }
+        ))
+        #endif
         .overlay {
             if isLoading {
                 ProgressView()
@@ -116,7 +134,7 @@ public struct OOMReportListView: View {
             }
         }
         .navigationTitle("OOM Report")
-        #if os(macOS)
+        #if !os(tvOS)
             .alert($alert)
         #endif
         // VPN4TV: every report goes at once and for good: it asks first (HIG,
@@ -140,44 +158,26 @@ public struct OOMReportListView: View {
                 }
         }
         #endif
+        #if os(tvOS)
         .toolbar {
-            #if os(tvOS)
-                if !manager.reports.isEmpty {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button {
-                            confirmDeleteAll = true
-                        } label: {
-                            Image(systemName: "trash.fill")
-                        }
-                        .tint(.red)
-                        .accessibilityLabel(Text("Delete All"))
-                    }
-                }
-                if let profile = environments.extensionProfile {
-                    ToolbarItem(placement: .confirmationAction) {
-                        OOMReportTriggerButton(manager: manager, profile: profile)
-                    }
-                }
-            #else
-                if let profile = environments.extensionProfile {
-                    OOMReportToolbarMenu(manager: manager, profile: profile, onDeleteAll: {
+            if !manager.reports.isEmpty {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
                         confirmDeleteAll = true
-                    })
-                } else if !manager.reports.isEmpty {
-                    Menu {
-                        Button(role: .destructive) {
-                            confirmDeleteAll = true
-                        } label: {
-                            Label("Delete All", systemImage: "trash.fill")
-                        }
                     } label: {
-                        // VPN4TV: the system's «More», titled, not a symbol
-                        // in a circle (HIG, toolbars: no borders).
-                        Label("Others", systemImage: "ellipsis")
+                        Image(systemName: "trash.fill")
                     }
+                    .tint(.red)
+                    .accessibilityLabel(Text("Delete All"))
                 }
-            #endif
+            }
+            if let profile = environments.extensionProfile {
+                ToolbarItem(placement: .confirmationAction) {
+                    OOMReportTriggerButton(manager: manager, profile: profile)
+                }
+            }
         }
+        #endif
     }
 
     private func reportLabel(_ report: OOMReport) -> some View {
@@ -217,33 +217,63 @@ public struct OOMReportListView: View {
         }
     }
 #else
-    private struct OOMReportToolbarMenu: View {
-        let manager: OOMReportManager
-        @ObservedObject var profile: ExtensionProfile
-        /// Asks first, on the page (OOMReportListView).
-        let onDeleteAll: () -> Void
-        @State private var alert: AlertState?
+    /// VPN4TV: the list's two actions, Fetch Memory Report (with a VPN
+    /// configuration) and Delete All (with reports; it asks first, on the
+    /// page). One of them is a button of its own (HIG, pull-down buttons: one
+    /// or two items are buttons, not a menu). Both go into the system's
+    /// overflow menu on iOS 27 and later (HIG, designing for iPhone Duo: our
+    /// overflow actions in the system's, whose ellipsis is its own); before
+    /// that and on the Mac, which have no such menu, into «Другое».
+    private struct OOMReportActions: ViewModifier {
+        let canFetch: Bool
+        let canDeleteAll: Bool
+        let fetch: @MainActor () -> Void
+        let deleteAll: @MainActor () -> Void
 
-        var body: some View {
-            Menu {
-                Button {
-                    triggerOOMReport(profile: profile, manager: manager, alert: &alert)
-                } label: {
-                    Label("Fetch Memory Report", systemImage: "memorychip")
-                }
-                if !manager.reports.isEmpty {
-                    Button(role: .destructive) {
-                        onDeleteAll()
-                    } label: {
-                        Label("Delete All", systemImage: "trash.fill")
+        func body(content: Content) -> some View {
+            if canFetch, canDeleteAll {
+                #if os(iOS)
+                    if #available(iOS 27.0, *) {
+                        content.toolbarOverflowMenu {
+                            fetchButton
+                            deleteAllButton(systemImage: "trash.fill")
+                        }
+                    } else {
+                        content.toolbar { othersMenu }
                     }
-                }
+                #else
+                    content.toolbar { othersMenu }
+                #endif
+            } else if canFetch {
+                content.toolbar { fetchButton }
+            } else if canDeleteAll {
+                content.toolbar { deleteAllButton(systemImage: "trash") }
+            } else {
+                content
+            }
+        }
+
+        private var fetchButton: some View {
+            Button(action: fetch) {
+                Label("Fetch Memory Report", systemImage: "memorychip")
+            }
+        }
+
+        private func deleteAllButton(systemImage: String) -> some View {
+            Button(role: .destructive, action: deleteAll) {
+                Label("Delete All", systemImage: systemImage)
+            }
+        }
+
+        private var othersMenu: some View {
+            Menu {
+                fetchButton
+                deleteAllButton(systemImage: "trash.fill")
             } label: {
                 // VPN4TV: the system's «More», titled, not a symbol in a
                 // circle (HIG, toolbars: no borders).
                 Label("Others", systemImage: "ellipsis")
             }
-            .alert($alert)
         }
     }
 #endif
@@ -251,7 +281,8 @@ public struct OOMReportListView: View {
 @MainActor
 private func triggerOOMReport(profile: ExtensionProfile, manager: OOMReportManager, alert: inout AlertState?) {
     guard profile.status.isConnectedStrict else {
-        alert = AlertState(errorMessage: String(localized: "Service not started"))
+        // VPN4TV: what happened, and what to do (the extension writes it).
+        alert = AlertState(errorTitle: String(localized: "Couldn't get the report"), message: String(localized: "Connect the VPN first."))
         return
     }
     try? LibboxNewStandaloneCommandClient()?.triggerOOMReport()

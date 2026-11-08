@@ -12,8 +12,9 @@ final class SnapshotTests: XCTestCase {
 
     func test01Dashboard() {
         #if os(macOS)
-            if app.outlines.staticTexts["Dashboard"].exists {
-                app.outlines.staticTexts["Dashboard"].click()
+            // VPN4TV: the sidebar's first row is Home now, not upstream's Dashboard.
+            if app.outlines.staticTexts["Home"].exists {
+                app.outlines.staticTexts["Home"].click()
             }
         #endif
         sleep(1)

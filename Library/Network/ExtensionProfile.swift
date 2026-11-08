@@ -214,17 +214,7 @@ public class ExtensionProfile: ObservableObject {
         }
         #if !os(tvOS)
             if let protocolConfiguration = manager.protocolConfiguration {
-                let includeAllNetworks = await SharedPreferences.includeAllNetworks.get()
-                protocolConfiguration.includeAllNetworks = includeAllNetworks
-                protocolConfiguration.excludeLocalNetworks = await SharedPreferences.excludeLocalNetworks.get()
-                protocolConfiguration.enforceRoutes = await SharedPreferences.enforceRoutes.get()
-                if #available(iOS 16.4, macOS 13.3, *) {
-                    protocolConfiguration.excludeAPNs = await SharedPreferences.excludeAPNs.get()
-                    protocolConfiguration.excludeCellularServices = await SharedPreferences.excludeCellularServices.get()
-                }
-                if #available(iOS 17.4, macOS 14.4, *) {
-                    protocolConfiguration.excludeDeviceCommunication = await SharedPreferences.excludeDeviceCommunication.get()
-                }
+                await Self.applyTunnelSettings(to: protocolConfiguration)
             }
         #endif
         try await manager.saveToPreferences()
@@ -241,6 +231,42 @@ public class ExtensionProfile: ObservableObject {
             throw error
         }
     }
+
+    #if !os(tvOS)
+        /// VPN4TV: the switches of Settings › Tunnel, NEVPNProtocol's own flags,
+        /// onto the configuration's protocol (start, saveTunnelSettings).
+        private static func applyTunnelSettings(to protocolConfiguration: NEVPNProtocol) async {
+            protocolConfiguration.includeAllNetworks = await SharedPreferences.includeAllNetworks.get()
+            protocolConfiguration.excludeLocalNetworks = await SharedPreferences.excludeLocalNetworks.get()
+            protocolConfiguration.enforceRoutes = await SharedPreferences.enforceRoutes.get()
+            if #available(iOS 16.4, macOS 13.3, *) {
+                protocolConfiguration.excludeAPNs = await SharedPreferences.excludeAPNs.get()
+                protocolConfiguration.excludeCellularServices = await SharedPreferences.excludeCellularServices.get()
+            }
+            if #available(iOS 17.4, macOS 14.4, *) {
+                protocolConfiguration.excludeDeviceCommunication = await SharedPreferences.excludeDeviceCommunication.get()
+            }
+        }
+
+        /// VPN4TV: a Tunnel switch changed while the tunnel is down. A start by
+        /// the system (Control Center, on-demand, Shortcuts) runs the saved
+        /// configuration and the saved start options (includeAllNetworks is in
+        /// them), and only a start from the app wrote the switches there: both
+        /// get them now. Only for a configuration in place and stopped: one
+        /// the user removed in Settings › VPN (invalid) is not saved back, which
+        /// would install it again behind the system's question; whether it is
+        /// the enabled one and its on-demand stay as they are.
+        public func saveTunnelSettings() async throws {
+            guard !isMock, let manager else { return }
+            await loadManager()
+            guard manager.connection.status == .disconnected, let protocolConfiguration = manager.protocolConfiguration else {
+                return
+            }
+            await Self.applyTunnelSettings(to: protocolConfiguration)
+            try await manager.saveToPreferences()
+            await refreshStartOptionsSnapshot()
+        }
+    #endif
 
     public func reloadService() async throws {
         if isMock {
@@ -590,7 +616,13 @@ public class ExtensionProfile: ObservableObject {
     public func restart() async throws {
         try await stop()
         var waitSeconds = 0
-        while status != .disconnected {
+        // VPN4TV: the live status of the connection stop() has just stopped
+        // (the manager's, reloaded by loadManager), not the published one:
+        // only register()'s observer updates that, and Shortcuts
+        // (IntentsExtension) never registers, so there it kept the status from
+        // before the stop, and a start or restart from a shortcut stopped the
+        // VPN and then gave up. A mock has no manager: its own status.
+        while (manager?.connection.status ?? status) != .disconnected {
             try await Task.sleep(nanoseconds: NSEC_PER_SEC)
             waitSeconds += 1
             if waitSeconds >= 5 {

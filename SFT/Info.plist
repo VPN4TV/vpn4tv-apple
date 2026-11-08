@@ -67,7 +67,7 @@
 		</array>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VPN4TV uses the local network so you can import a key from another device on the same Wi-Fi.</string>
+	<string>VPN4TV uses the local network to receive a key from another device on the same network and to send crash reports to it.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

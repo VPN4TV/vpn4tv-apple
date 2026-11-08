@@ -29,37 +29,41 @@ struct PacketTunnelView: View {
                     // links to Apple's developer documentation (HIG, writing: no
                     // technical terms without a definition; App Review 2.1: no
                     // placeholder text). The hints follow the SDK's own notes
-                    // (NetworkExtension, NEVPNProtocol.h).
+                    // (NetworkExtension, NEVPNProtocol.h). The first one is
+                    // not «Всё через VPN» of the main Settings (Russia direct),
+                    // which it leaves as it is: named apart, and its hint says
+                    // so; the local network one points to «Обход локальной
+                    // сети» there in the same way.
                     #if !os(tvOS)
-                        FormToggle("All traffic through VPN, system traffic too", "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The switches below make exceptions to it.", $includeAllNetworks) { newValue in
+                        FormToggle("System traffic through VPN too", "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The “… bypass the VPN” switches below make exceptions to it. Which sites bypass the VPN is still decided by “Everything through VPN” in Settings.", $includeAllNetworks) { newValue in
                             await SharedPreferences.includeAllNetworks.set(newValue)
                             await restartService()
                         }
 
                         if #available(iOS 16.4, macOS 13.3, *) {
-                            FormToggle("Notifications bypass the VPN", "Notifications from apps come directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.", $excludeAPNs) { newValue in
+                            FormToggle("Notifications bypass the VPN", "Notifications from apps come directly, not through the VPN. Only while “System traffic through VPN too” is on.", $excludeAPNs) { newValue in
                                 await SharedPreferences.excludeAPNs.set(newValue)
                                 await restartService()
                             }
 
-                            FormToggle("Carrier services bypass the VPN", "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.", $excludeCellularServices) { newValue in
+                            FormToggle("Carrier services bypass the VPN", "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “System traffic through VPN too” is on.", $excludeCellularServices) { newValue in
                                 await SharedPreferences.excludeCellularServices.set(newValue)
                                 await restartService()
                             }
                         }
 
-                        FormToggle("Local network bypasses the VPN", "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “All traffic through VPN, system traffic too” or “VPN routes take priority” is on.", $excludeLocalNetworks) { newValue in
+                        FormToggle("Local network bypasses the VPN", "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “System traffic through VPN too” or “VPN routes take priority” is on. This is the system's exception for the modes above; the usual local network bypass is “Bypass LAN” in Settings.", $excludeLocalNetworks) { newValue in
                             await SharedPreferences.excludeLocalNetworks.set(newValue)
                             await restartService()
                         }
 
-                        FormToggle("VPN routes take priority", "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “All traffic through VPN, system traffic too” is off.", $enforceRoutes) { newValue in
+                        FormToggle("VPN routes take priority", "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “System traffic through VPN too” is off.", $enforceRoutes) { newValue in
                             await SharedPreferences.enforceRoutes.set(newValue)
                             await restartService()
                         }
 
                         if #available(iOS 17.4, macOS 14.4, *) {
-                            FormToggle("Connected devices bypass the VPN", "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.", $excludeDeviceCommunication) { newValue in
+                            FormToggle("Connected devices bypass the VPN", "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “System traffic through VPN too” is on.", $excludeDeviceCommunication) { newValue in
                                 await SharedPreferences.excludeDeviceCommunication.set(newValue)
                                 await restartService()
                             }
@@ -88,15 +92,29 @@ struct PacketTunnelView: View {
         #endif
     }
 
+    /// A running tunnel restarts with the switches (start writes them into the
+    /// configuration). VPN4TV: a stopped one gets them in its saved
+    /// configuration and start options now, for a start by the system
+    /// (Control Center, on-demand, Shortcuts), which replays both.
     private func restartService() async {
-        guard let profile = environments.extensionProfile, profile.status.isConnected else {
+        guard let profile = environments.extensionProfile else {
             return
         }
-        do {
-            try await profile.restart()
-        } catch {
-            alert = AlertState(action: "restart service", error: error)
+        if profile.status.isConnected {
+            do {
+                try await profile.restart()
+            } catch {
+                alert = AlertState(action: "restart service", error: error)
+            }
+            return
         }
+        #if !os(tvOS)
+            do {
+                try await profile.saveTunnelSettings()
+            } catch {
+                alert = AlertState(action: "save tunnel settings", error: error)
+            }
+        #endif
     }
 
     @MainActor

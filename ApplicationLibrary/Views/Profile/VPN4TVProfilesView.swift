@@ -235,6 +235,9 @@ public struct VPN4TVProfilesView: View {
                         alert = AlertState(action: "reload service", error: error)
                     }
                 }
+                // VPN4TV: the row's spinner just stops; VoiceOver says so, as
+                // Home does after its Update key.
+                VPN4TVAccessibility.announce(String(localized: "Key updated"))
             } catch {
                 alert = AlertState(action: "update subscription", error: error)
             }

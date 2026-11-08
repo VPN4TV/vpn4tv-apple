@@ -113,7 +113,13 @@ public struct CrashReportListView: View {
         }
         #else
         .toolbar {
-                    if !manager.reports.isEmpty || Variant.inDebug {
+                    // VPN4TV: outside debug builds Delete All was the menu's
+                    // only item: a button of its own, with the trash (HIG,
+                    // pull-down buttons: one or two items are buttons, not a
+                    // menu; designing for iPhone Duo: the ellipsis is the
+                    // system's overflow). It asks first, on the page. The menu
+                    // stays for the debug builds' crash triggers.
+                    if Variant.inDebug {
                         Menu {
                             if Variant.inDebug {
                                 Menu {
@@ -148,6 +154,12 @@ public struct CrashReportListView: View {
                             // VPN4TV: the system's «More», titled, not a
                             // symbol in a circle (HIG, toolbars: no borders).
                             Label("Others", systemImage: "ellipsis")
+                        }
+                    } else if !manager.reports.isEmpty {
+                        Button(role: .destructive) {
+                            confirmDeleteAll = true
+                        } label: {
+                            Label("Delete All", systemImage: "trash")
                         }
                     }
                 }

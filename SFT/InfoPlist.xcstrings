@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses the local network to receive a key from another device on the same network and to send crash reports to it."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از شبکهٔ محلی استفاده می‌کند تا کلید را از دستگاه دیگری در همان شبکه دریافت کند و گزارش‌های خرابی را به آن بفرستد."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует локальную сеть, чтобы получать ключ с другого устройства в той же сети и отправлять на него отчёты о сбоях."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用本地网络从同一网络中的其他设备接收密钥，并向其发送崩溃报告。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用區域網路從同一網路中的其他裝置接收金鑰，並向其傳送當機報告。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

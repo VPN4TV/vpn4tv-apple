@@ -106,8 +106,8 @@ public struct CoreView: View {
         // VPN4TV: the working directory holds the core's cache and the crash
         // and memory reports not sent yet: it asks before deleting them, and
         // not only while the VPN runs (HIG, feedback: warn before data loss
-        // that cannot be undone).
-        .confirmationDialog("Clear the working directory?", isPresented: $confirmDestroy, titleVisibility: .visible) {
+        // that cannot be undone). In the words of the button that asks.
+        .confirmationDialog("Clear core data?", isPresented: $confirmDestroy, titleVisibility: .visible) {
             Button("Destroy", role: .destructive) {
                 Task {
                     await destroyWorkingDirectory()

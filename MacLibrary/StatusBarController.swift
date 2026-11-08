@@ -461,7 +461,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 do {
                     try await environments.extensionProfile?.reloadService()
                 } catch {
-                    showAlert(error: error)
+                    showAlert(String(localized: "Couldn't apply the change to the VPN"), error: error)
                 }
             }
             await loadProfiles()
@@ -478,7 +478,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
             do {
                 try await LibboxNewStandaloneCommandClient()!.selectOutbound(groupTag, outboundTag: outboundTag)
             } catch {
-                showAlert(error: error)
+                showAlert(String(localized: "Couldn't select the server"), error: error)
             }
         }
     }
@@ -730,9 +730,11 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         return NSSize(width: menuIcon.size.width * scale, height: menuIcon.size.height * scale)
     }
 
-    private func showAlert(error: Error) {
+    /// VPN4TV: titled with what failed where the app's alerts have a title
+    /// for it (AlertState.localizedFailure), else «Ошибка».
+    private func showAlert(_ title: String = NSLocalizedString("Error", comment: ""), error: Error) {
         let alert = NSAlert()
-        alert.messageText = NSLocalizedString("Error", comment: "")
+        alert.messageText = title
         alert.informativeText = error.localizedDescription
         alert.alertStyle = .warning
         alert.addButton(withTitle: NSLocalizedString("Ok", comment: ""))
@@ -769,7 +771,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                     try await client.urlTest(group.tag)
                 }
             } catch {
-                await showAlert(error: error)
+                await showAlert(String(localized: "Couldn't test the servers"), error: error)
             }
             await MainActor.run {
                 self.setURLTestAllRunning(false)
@@ -788,7 +790,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 let client = LibboxNewStandaloneCommandClient()!
                 try await client.urlTest(tag)
             } catch {
-                await showAlert(error: error)
+                await showAlert(String(localized: "Couldn't test the servers"), error: error)
             }
             await MainActor.run {
                 self.setURLTestGroupRunning(tag, false)
@@ -1060,7 +1062,8 @@ private class StatusBarHeaderView: NSView {
             } catch {
                 statusSwitch.state = isOn ? .off : .on
                 let alert = NSAlert()
-                alert.messageText = NSLocalizedString("Error", comment: "")
+                // VPN4TV: as Home's Connect and Disconnect title their errors.
+                alert.messageText = isOn ? String(localized: "Couldn't connect") : String(localized: "Couldn't disconnect")
                 alert.informativeText = error.localizedDescription
                 alert.alertStyle = .warning
                 alert.addButton(withTitle: NSLocalizedString("Ok", comment: ""))

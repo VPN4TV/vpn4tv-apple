@@ -3,10 +3,28 @@
   "strings" : {
     "Open VPN4TV and allow the VPN first." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابتدا VPN4TV را باز کنید و به VPN اجازه دهید."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сначала откройте VPN4TV и разрешите VPN."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先打开 VPN4TV 并允许 VPN。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先打開 VPN4TV 並允許 VPN。"
           }
         }
       }

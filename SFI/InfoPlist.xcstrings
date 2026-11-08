@@ -11,10 +11,28 @@
             "value" : "VPN4TV uses the camera to scan the QR code of a key."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از دوربین برای اسکن کد QR یک کلید استفاده می‌کند."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN4TV использует камеру, чтобы сканировать QR-код ключа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用相机扫描密钥的二维码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用相機掃描金鑰的 QR 碼。"
           }
         }
       }
@@ -29,10 +47,28 @@
             "value" : "VPN4TV uses the local network to pass a key from this device to an Apple TV on the same network and to receive its crash reports."
           }
         },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از شبکهٔ محلی استفاده می‌کند تا کلید را از این دستگاه به Apple TV در همان شبکه بفرستد و گزارش‌های خرابی آن را دریافت کند."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN4TV использует локальную сеть, чтобы передавать ключ с этого устройства на Apple TV в той же сети и принимать отчёты о сбоях от Apple TV."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用本地网络将密钥从此设备传送到同一网络中的 Apple TV，并接收其崩溃报告。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用區域網路將金鑰從此裝置傳送到同一網路中的 Apple TV，並接收其當機報告。"
           }
         }
       }

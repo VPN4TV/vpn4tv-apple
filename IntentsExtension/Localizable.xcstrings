@@ -3,10 +3,28 @@
   "strings" : {
     "Add a key in VPN4TV first." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابتدا یک کلید در VPN4TV اضافه کنید."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сначала добавьте ключ в VPN4TV."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在 VPN4TV 中添加密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先在 VPN4TV 中新增金鑰。"
           }
         }
       }
@@ -41,10 +59,28 @@
     },
     "If none is chosen, the current key is used." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اگر کلیدی انتخاب نشود، کلید فعلی به کار می‌رود."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если ключ не выбран, используется текущий."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如未选择，则使用当前密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如未選擇，則使用目前的金鑰。"
           }
         }
       }
@@ -107,10 +143,28 @@
     },
     "Key “%@” not found." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کلید «%@» پیدا نشد."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ «%@» не найден."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到密钥“%@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到金鑰「%@」。"
           }
         }
       }
@@ -146,10 +200,28 @@
     },
     "No key is selected." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هیچ کلیدی انتخاب نشده است."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ не выбран."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選擇金鑰。"
           }
         }
       }
@@ -185,10 +257,28 @@
     },
     "Open VPN4TV and allow the VPN first." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ابتدا VPN4TV را باز کنید و به VPN اجازه دهید."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сначала откройте VPN4TV и разрешите VPN."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先打开 VPN4TV 并允许 VPN。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先打開 VPN4TV 並允許 VPN。"
           }
         }
       }
@@ -252,10 +342,28 @@
     "Restart service timeout" : {
       "extractionState" : "manual",
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN به‌موقع متوقف نشد؛ راه‌اندازی دوباره لغو شد."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN не успел остановиться, перезапуск отменён."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN 未能及时停止，已取消重启。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN 未能及時停止，已取消重新啟動。"
           }
         }
       }
@@ -318,10 +426,28 @@
     },
     "Start VPN4TV with the current key or with the one you choose." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شروع VPN4TV با کلید فعلی یا کلیدی که انتخاب می‌کنید."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запустить VPN4TV с текущим ключом или с выбранным."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用当前密钥或您选择的密钥启动 VPN4TV。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用目前的金鑰或您選擇的金鑰啟動 VPN4TV。"
           }
         }
       }
@@ -640,40 +766,56 @@
     },
     "Update the current VPN4TV key or the one you choose." : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "به‌روزرسانی کلید فعلی VPN4TV یا کلیدی که انتخاب می‌کنید."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновить текущий ключ VPN4TV или выбранный."
           }
-        }
-      }
-    },
-    "VPN is off" : {
-      "localizations" : {
-        "ru" : {
+        },
+        "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN выключен"
+            "value" : "更新当前的 VPN4TV 密钥或您选择的密钥。"
           }
-        }
-      }
-    },
-    "VPN is on" : {
-      "localizations" : {
-        "ru" : {
+        },
+        "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN включён"
+            "value" : "更新目前的 VPN4TV 金鑰或您選擇的金鑰。"
           }
         }
       }
     },
     "Which key?" : {
       "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کدام کلید؟"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Какой ключ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪个密钥？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪個金鑰？"
           }
         }
       }

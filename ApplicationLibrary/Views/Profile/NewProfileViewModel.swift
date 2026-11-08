@@ -54,17 +54,18 @@ public final class NewProfileViewModel: BaseViewModel {
         defer { isSaving = false }
 
         guard !profileName.isEmpty else {
-            alert = AlertState(errorMessage: String(localized: "Missing profile name"))
+            // VPN4TV: what failed, and what to do.
+            alert = AlertState(errorTitle: String(localized: "Couldn't add the key"), message: String(localized: "Enter a name."))
             return
         }
 
         if profileType == .icloud, remotePath.isEmpty {
-            alert = AlertState(errorMessage: String(localized: "Missing path"))
+            alert = AlertState(errorTitle: String(localized: "Couldn't add the key"), message: String(localized: "Enter the path."))
             return
         }
 
         if profileType == .remote, remotePath.isEmpty {
-            alert = AlertState(errorMessage: String(localized: "Missing URL"))
+            alert = AlertState(errorTitle: String(localized: "Couldn't add the key"), message: String(localized: "Enter the link."))
             return
         }
 

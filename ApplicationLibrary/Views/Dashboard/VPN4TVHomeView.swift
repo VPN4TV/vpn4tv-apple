@@ -74,9 +74,13 @@ public struct VPN4TVHomeView: View {
         // VPN4TV: scrolls when it does not fit (large text, a small phone), and
         // still fills the screen with the spacers when it does.
         GeometryReader { proxy in
-            ScrollView {
-                layout(proxy)
-            }
+            #if os(iOS)
+                foldAwareContent(proxy)
+            #else
+                ScrollView {
+                    layout(proxy)
+                }
+            #endif
         }
         #if os(tvOS)
         .defaultFocus($focus, .connect)
@@ -204,12 +208,13 @@ public struct VPN4TVHomeView: View {
 
     // MARK: - layouts
 
+    /// The scrolling layouts. A fold from top to bottom keeps the two columns
+    /// on its sides: scrolling up and down never carries them over it.
     @ViewBuilder
     private func layout(_ proxy: GeometryProxy) -> some View {
         #if os(iOS)
-            let _ = hingeChanges
-            if let fold = Fold.across(proxy) {
-                foldLayout(fold, size: proxy.size)
+            if let fold = Fold.crossing(proxy), fold.splitsColumns {
+                columnsBesideFold(fold, size: proxy.size)
             } else if usesColumns {
                 columns(minHeight: proxy.size.height)
             } else {
@@ -274,40 +279,101 @@ public struct VPN4TVHomeView: View {
             }
         }
 
-        /// VPN4TV: the iPhone Duo partly open: the key and the connection each on
-        /// their own side of the fold, nothing on it (HIG, designing for iPhone
-        /// Duo › reserved regions): side by side when the fold runs from top to
-        /// bottom (the same two columns as when it is flat), one above the
-        /// other when it runs across, Connect then on the lower half.
+        /// VPN4TV: the iPhone Duo partly open (HIG, designing for iPhone Duo ›
+        /// reserved regions: nothing on the fold; avoid extreme layout changes
+        /// as it folds, move only what must move): Home's content is read
+        /// against the fold where the fold is, in the GeometryReader's own
+        /// coordinates (Fold). A fold from top to bottom: the scrolling
+        /// layouts, whose columns stand on its two sides (layout). A fold
+        /// across the screen: the two columns, opened at the fold, without
+        /// scrolling, which would carry the content over the fold; if a part
+        /// does not fit its side (large text), the usual columns instead.
         @ViewBuilder
-        private func foldLayout(_ fold: Fold, size: CGSize) -> some View {
-            if fold.splitsColumns {
-                HStack(spacing: 0) {
-                    keyColumn
-                        .frame(maxWidth: 420)
-                        .padding(.horizontal, 16)
-                        .frame(width: max(fold.frame.minX, 0))
-                    Color.clear
-                        .frame(width: fold.frame.width)
-                    connectSection
-                        .frame(maxWidth: 420)
-                        .padding(.horizontal, 16)
-                        .frame(width: max(size.width - fold.frame.maxX, 0))
+        private func foldAwareContent(_ proxy: GeometryProxy) -> some View {
+            let _ = hingeChanges
+            if #available(iOS 16.0, *) {
+                if let fold = Fold.crossing(proxy), !fold.splitsColumns {
+                    ViewThatFits(in: .vertical) {
+                        columnsAroundFold(fold, size: proxy.size)
+                            .frame(maxHeight: .infinity, alignment: .top)
+                        ScrollView {
+                            layout(proxy)
+                        }
+                    }
+                } else {
+                    ScrollView {
+                        layout(proxy)
+                    }
                 }
-                .frame(minHeight: size.height)
             } else {
-                VStack(spacing: 0) {
-                    keyColumn
-                        .frame(maxWidth: 420)
-                        .padding(.horizontal, 24)
-                        .frame(maxWidth: .infinity, minHeight: max(fold.frame.minY, 0))
-                    Color.clear
-                        .frame(height: fold.frame.height)
-                    connectSection
-                        .frame(maxWidth: 420)
-                        .padding(.horizontal, 24)
-                        .frame(maxWidth: .infinity, minHeight: max(size.height - fold.frame.maxY, 0))
+                ScrollView {
+                    layout(proxy)
                 }
+            }
+        }
+
+        /// The fold from top to bottom: the key on one side, the connection on
+        /// the other, as the two columns are when it is flat.
+        private func columnsBesideFold(_ fold: Fold, size: CGSize) -> some View {
+            HStack(spacing: 0) {
+                keyColumn
+                    .frame(maxWidth: 420)
+                    .padding(.horizontal, 16)
+                    .frame(width: max(fold.frame.minX, 0))
+                Color.clear
+                    .frame(width: fold.frame.width)
+                connectSection
+                    .frame(maxWidth: 420)
+                    .padding(.horizontal, 16)
+                    .frame(width: max(size.width - fold.frame.maxX, 0))
+            }
+            .frame(minHeight: size.height)
+        }
+
+        /// The fold across the screen: the same two columns as when it is flat,
+        /// each opened at the fold, what stood above its middle above it and
+        /// what stood below under it, each part against the fold (the key's
+        /// name over the add button; the status and Connect over the server
+        /// and the traffic). As high as the screen, less a point of slack,
+        /// while every part fits its side; a part that does not makes it
+        /// higher, and ViewThatFits takes the usual layout.
+        private func columnsAroundFold(_ fold: Fold, size: CGSize) -> some View {
+            let above = max(fold.frame.minY, 0)
+            let gap = fold.frame.height
+            let below = max(size.height - fold.frame.maxY - 1, 0)
+            return HStack(alignment: .top, spacing: compactHeight ? 32 : 48) {
+                foldColumn(above: above, gap: gap, below: below) {
+                    header
+                } lower: {
+                    addButton
+                }
+                foldColumn(above: above, gap: gap, below: below) {
+                    connectControls
+                } lower: {
+                    connectDetails
+                }
+            }
+            .padding(.horizontal, 24)
+        }
+
+        private func foldColumn<Upper: View, Lower: View>(
+            above: CGFloat,
+            gap: CGFloat,
+            below: CGFloat,
+            @ViewBuilder upper: () -> Upper,
+            @ViewBuilder lower: () -> Lower
+        ) -> some View {
+            VStack(spacing: 0) {
+                upper()
+                    .frame(maxWidth: 420)
+                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity, minHeight: above, alignment: .bottom)
+                Color.clear
+                    .frame(height: gap)
+                lower()
+                    .frame(maxWidth: 420)
+                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, minHeight: below, alignment: .top)
             }
         }
     #endif
@@ -485,6 +551,15 @@ public struct VPN4TVHomeView: View {
 
     private var connectSection: some View {
         VStack(spacing: connectSpacing) {
+            connectControls
+            connectDetails
+        }
+    }
+
+    /// The status and Connect: over the iPhone Duo's fold when it runs across
+    /// the screen (columnsAroundFold).
+    private var connectControls: some View {
+        VStack(spacing: connectSpacing) {
             Text(statusText)
                 .font(.title2.bold())
                 .foregroundStyle(statusColor)
@@ -526,17 +601,31 @@ public struct VPN4TVHomeView: View {
             // button keeps its identity and the TV's focus when it flips. On the
             // iPhone and the iPad Disconnect is the system's fifth gray under
             // the text colour (16.7:1 light, 13.9:1 dark): white on the middle
-            // gray read 3.3:1, under the 4.5:1 its 17 pt text needs.
+            // gray read 3.3:1, under the 4.5:1 its 17 pt text needs. The Mac's
+            // prominent style draws its label white whatever the label asks
+            // (white on a light gray there): Disconnect is the bordered style,
+            // the system's light gray under the text colour (13.0:1 light,
+            // 9.9:1 dark, measured on a rendering on macOS 26).
+            #if os(macOS)
+            .modifier(MacConnectButtonStyle(disconnect: showsDisconnect))
+            #else
             .buttonStyle(.borderedProminent)
             .tint(showsDisconnect ? Self.disconnectTint : Color.vpn4tvBrand)
+            #endif
             .controlSize(.large)
             .disabled(!connectEnabled)
             .accessibilityIdentifier("vpn4tv.connect")
             #if os(tvOS)
             .focused($focus, equals: .connect)
             #endif
+        }
+    }
 
-            if profile.status.isConnectedStrict {
+    /// The server and the traffic while connected: under the iPhone Duo's
+    /// fold when it runs across the screen (columnsAroundFold).
+    @ViewBuilder private var connectDetails: some View {
+        if profile.status.isConnectedStrict {
+            VStack(spacing: connectSpacing) {
                 // VPN4TV: wider on the TV, where 360 cut a server's name to
                 // "US39MO… · 960663".
                 #if os(tvOS)
@@ -642,13 +731,15 @@ public struct VPN4TVHomeView: View {
         }
     }
 
-    private static var disconnectTint: Color {
-        #if os(iOS)
-            Color.vpn4tvDisconnectFill
-        #else
-            Color.gray
-        #endif
-    }
+    #if !os(macOS)
+        private static var disconnectTint: Color {
+            #if os(iOS)
+                Color.vpn4tvDisconnectFill
+            #else
+                Color.gray
+            #endif
+        }
+    #endif
 
     private func toggle() async {
         let stopping = profile.status.isConnectedStrict
@@ -812,6 +903,25 @@ private struct StatusKeyForTests: ViewModifier {
     }
 }
 
+#if os(macOS)
+    /// VPN4TV: the Mac's Connect and Disconnect (VPN4TVHomeView.connectSection):
+    /// Connect prominent in the brand purple; Disconnect the plain bordered
+    /// style without a tint, the bordered style's tint colours its label.
+    private struct MacConnectButtonStyle: ViewModifier {
+        let disconnect: Bool
+
+        func body(content: Content) -> some View {
+            if disconnect {
+                content.buttonStyle(.bordered)
+            } else {
+                content
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.vpn4tvBrand)
+            }
+        }
+    }
+#endif
+
 #if !os(tvOS)
     /// VPN4TV: Update key in the navigation bar (the iPhone, the iPad) or the
     /// window's toolbar (the Mac), only while there is a key to update: a
@@ -880,9 +990,12 @@ private struct StatusKeyForTests: ViewModifier {
     }
 
     /// VPN4TV: the fold of a partly open iPhone Duo where it crosses Home: the
-    /// active division reserved region (iOS 27.1), widened by the margins the
-    /// system gives it, in Home's own coordinates (mirrored for right-to-left,
-    /// as the stacks that use it). Nil on every other device, pose and system.
+    /// active division reserved region (iOS 27.1). Its frame is in the
+    /// coordinates of the GeometryReader that asks (ReservedRegion.frame: "in
+    /// the view's coordinate space, including the margins"), the reader's top
+    /// leading corner at zero, mirrored for right-to-left as the stacks that
+    /// use it; the margins for interactive content are already in it. Nil on
+    /// every other device, pose and system.
     private struct Fold {
         /// What content keeps clear of; at least `minimumGap` across.
         let frame: CGRect
@@ -894,18 +1007,12 @@ private struct StatusKeyForTests: ViewModifier {
             frame.height >= frame.width
         }
 
-        static func across(_ proxy: GeometryProxy) -> Fold? {
+        static func crossing(_ proxy: GeometryProxy) -> Fold? {
             guard #available(iOS 27.1, *) else { return nil }
             let bounds = CGRect(origin: .zero, size: proxy.size)
             for region in proxy.reservedRegions(kind: .division) where region.isActive {
                 let line = region.frame
-                let margins = region.margins
-                var area = CGRect(
-                    x: line.minX - margins.leading,
-                    y: line.minY - margins.top,
-                    width: line.width + margins.leading + margins.trailing,
-                    height: line.height + margins.top + margins.bottom
-                )
+                var area = line
                 if line.height >= line.width {
                     area = area.insetBy(dx: min(0, (area.width - minimumGap) / 2), dy: 0)
                 } else {

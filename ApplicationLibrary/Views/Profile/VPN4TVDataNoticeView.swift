@@ -58,10 +58,12 @@ public struct VPN4TVDataNoticeView: View {
             }
         #else
             if onContinue == nil {
-                // In Settings: titled as its row (VoiceOver reads the title
-                // first), in one line so the long Russian title is not cut.
+                // In Settings: a short bar title in one line (HIG, toolbars ›
+                // titles: under 15 characters; «Данные и конфиденциальность»
+                // is 27), which VoiceOver reads first; the row that opens it
+                // keeps the long name.
                 ScrollView { content }
-                    .navigationTitle("Data and privacy")
+                    .navigationTitle("Data")
                 #if os(iOS)
                     .navigationBarTitleDisplayMode(.inline)
                 #endif

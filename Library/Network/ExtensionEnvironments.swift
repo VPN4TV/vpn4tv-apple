@@ -42,39 +42,53 @@ public struct AlertState: Equatable {
         }
     }
 
-    private static func formatErrorMessage(action: String, error: Error) -> String {
-        let normalizedAction = action.trimmingCharacters(in: .whitespacesAndNewlines)
-        let normalizedDescription = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-        // VPN4TV: the actions of our screens read in the user's language; the
-        // other upstream ones keep their English action after a translated
-        // "Failed to".
+    /// The message of an action without a title of its own (localizedFailure):
+    /// «Не удалось: <the action>» over the error, under «Ошибка».
+    private static func formatErrorMessage(action: String, description: String) -> String {
         let actionLine: String
-        if let title = localizedFailure(normalizedAction) {
-            actionLine = title
-        } else if normalizedAction.isEmpty {
+        if action.isEmpty {
             actionLine = String(localized: "The operation failed")
         } else {
-            actionLine = String(format: String(localized: "Failed to %@"), normalizedAction)
+            actionLine = String(format: String(localized: "Failed to %@"), action)
         }
-        if normalizedDescription.isEmpty {
+        if description.isEmpty {
             return actionLine
         }
-        return "\(actionLine)\n\(normalizedDescription)"
+        return "\(actionLine)\n\(description)"
     }
 
+    /// VPN4TV: what failed, as the alert's title, for every action a person
+    /// can reach on the iPhone, the iPad and the Apple TV (HIG, alerts: a
+    /// title that says what happened, short; here «Не удалось …»), so the
+    /// message is only the reason. Upstream's actions that only the Mac, a
+    /// jailbreak or a debug build reach, or no screen of VPN4TV any more, have
+    /// none: «Ошибка» over the action and the error, as before.
     private static func localizedFailure(_ action: String) -> String? {
         switch action {
         case "start service": return String(localized: "Couldn't connect")
         case "stop service": return String(localized: "Couldn't disconnect")
         case "reload service": return String(localized: "Couldn't apply the change to the VPN")
         case "restart service": return String(localized: "Couldn't restart the VPN")
+        case "save tunnel settings": return String(localized: "Couldn't save the settings")
         case "update subscription", "update remote profile": return String(localized: "Couldn't update the key")
         case "install network extension": return String(localized: "Couldn't allow the VPN")
-        case "import profile", "import profile from URL": return String(localized: "Couldn't add the key")
+        case "import profile", "import profile from URL", "create profile": return String(localized: "Couldn't add the key")
+        case "parse remote profile import link": return String(localized: "Couldn't open the link")
+        case "read imported profile file": return String(localized: "Couldn't read the file")
         case "delete profile": return String(localized: "Couldn't delete the key")
         case "rename profile": return String(localized: "Couldn't rename the key")
         case "select outbound": return String(localized: "Couldn't select the server")
         case "run URL test": return String(localized: "Couldn't test the servers")
+        case "reset on-demand rules": return String(localized: "Couldn't reset the rules")
+        case "update on-demand rules": return String(localized: "Couldn't change auto-connect")
+        case "prepare log file": return String(localized: "Couldn't prepare the log")
+        case "save crash report", "save OOM report": return String(localized: "Couldn't save the report")
+        case "export crash reports", "export OOM report": return String(localized: "Couldn't share the report")
+        case "connect to device": return String(localized: "Couldn't connect to the device")
+        case "export report": return String(localized: "Couldn't send the report")
+        case "stop service before destroying working directory", "destroy working directory": return String(localized: "Couldn't clear core data")
+        case "open working directory in Files": return String(localized: "Couldn't open in Files")
+        case "notify Files app about working directory changes": return String(localized: "Couldn't update the folder in Files")
         default: return nil
         }
     }
@@ -98,23 +112,33 @@ public struct AlertState: Equatable {
         #endif
     }
 
+    /// An action's failure: its title when it has one (localizedFailure),
+    /// with the error as the message, else «Ошибка» over the action and the
+    /// error.
     public init(action: String, error: Error, dismiss: (() -> Void)? = nil) {
-        let errorMessage = Self.formatErrorMessage(action: action, error: error)
-        self.init(errorMessage: errorMessage, dismiss: dismiss)
-        if Self.supportsErrorCopy {
-            primaryButton = .default(String(localized: "Copy")) {
-                Self.copyErrorMessage(errorMessage)
-            }
-            secondaryButton = .default(String(localized: "Ok"), action: dismiss)
+        let normalizedAction = action.trimmingCharacters(in: .whitespacesAndNewlines)
+        let description = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let failure = Self.localizedFailure(normalizedAction) {
+            self.init(errorTitle: failure, message: description, dismiss: dismiss)
+        } else {
+            self.init(errorMessage: Self.formatErrorMessage(action: normalizedAction, description: description), dismiss: dismiss)
         }
     }
 
     public init(errorMessage: String, dismiss: (() -> Void)? = nil) {
-        title = String(localized: "Error")
-        message = errorMessage
+        self.init(errorTitle: String(localized: "Error"), message: errorMessage, dismiss: dismiss)
+    }
+
+    /// VPN4TV: an error alert titled with what happened, its message why or
+    /// what to do (HIG, alerts), either may be all there is. Copy takes both,
+    /// the title first, so support gets the whole text.
+    public init(errorTitle: String, message: String, dismiss: (() -> Void)? = nil) {
+        title = errorTitle
+        self.message = message
         if Self.supportsErrorCopy {
+            let copied = message.isEmpty ? errorTitle : "\(errorTitle)\n\(message)"
             primaryButton = .default(String(localized: "Copy")) {
-                Self.copyErrorMessage(errorMessage)
+                Self.copyErrorMessage(copied)
             }
             secondaryButton = .default(String(localized: "Ok"), action: dismiss)
         } else {
@@ -557,10 +581,12 @@ public class ExtensionEnvironments: ObservableObject {
         // A non-retryable connect failure, or a dropped session whose retry
         // budget is spent: fall back to the local device, then surface the
         // failure once.
-        let description = remoteSessionHadConnected
-            ? "Disconnected from remote server \(server.displayName)"
-            : "Failed to connect to remote server \(server.displayName)"
+        // VPN4TV: what happened as the title, in the user's language; the
+        // connection's own error as the message.
+        let title = remoteSessionHadConnected
+            ? String(localized: "Disconnected from remote server \(server.displayName)")
+            : String(localized: "Couldn't connect to remote server \(server.displayName)")
         exitRemoteControl()
-        remoteControlAlert = AlertState(errorMessage: "\(description)\n\(error.message)")
+        remoteControlAlert = AlertState(errorTitle: title, message: error.message)
     }
 }

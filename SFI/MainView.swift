@@ -266,14 +266,32 @@ struct MainView: View {
                 Task { @MainActor in updateButtonVisibility() }
             }
             // VPN4TV: the quick action follows the tunnel, and a tap on it runs
-            // once the VPN's configuration has loaded.
+            // once the VPN's configuration has loaded. None while a remote
+            // device is in control (runQuickAction would drop the tap): it
+            // goes with the remote device's arrival and comes back after it.
             .onReceive(environments.$extensionProfile) { profile in
                 let status = profile?.status ?? .disconnected
-                Task { @MainActor in QuickActionCenter.shared.offer(for: status) }
+                Task { @MainActor in
+                    guard environments.remoteServer == nil else { return }
+                    QuickActionCenter.shared.offer(for: status)
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { notification in
                 guard let status = (notification.object as? NEVPNConnection)?.status else { return }
-                Task { @MainActor in QuickActionCenter.shared.offer(for: status) }
+                Task { @MainActor in
+                    guard environments.remoteServer == nil else { return }
+                    QuickActionCenter.shared.offer(for: status)
+                }
+            }
+            // The new value: the publisher sends it before the property holds it.
+            .onReceive(environments.$remoteServer) { server in
+                Task { @MainActor in
+                    if server != nil {
+                        QuickActionCenter.shared.withdraw()
+                    } else {
+                        QuickActionCenter.shared.offer(for: environments.extensionProfile?.status ?? .disconnected)
+                    }
+                }
             }
             .onReceive(quickActions.$pending) { _ in
                 Task { @MainActor in runQuickAction() }
@@ -480,7 +498,8 @@ struct MainView: View {
                 }
             }
         } else {
-            alert = AlertState(errorMessage: String(localized: "Handled unknown URL \(url.absoluteString)"))
+            // VPN4TV: what happened, and the link itself for support.
+            alert = AlertState(errorTitle: String(localized: "Couldn't open the link"), message: String(localized: "VPN4TV doesn't open links like this: \(url.absoluteString)"))
         }
     }
 }

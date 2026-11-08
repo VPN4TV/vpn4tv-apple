@@ -25,7 +25,7 @@ public struct DiagnosticsView: View {
                 FormNavigationLink {
                     CrashReportListView()
                 } label: {
-                    Label("Crash Report", systemImage: "ladybug.fill")
+                    Label("Crash Report", systemImage: "ladybug")
                 }
                 FormNavigationLink {
                     OOMReportListView()
@@ -69,7 +69,7 @@ public struct SendToSupportButton: View {
             Task { await send() }
         } label: {
             HStack {
-                Label("Send to support", systemImage: "paperplane.fill")
+                Label("Send to support", systemImage: "paperplane")
                 if sending {
                     Spacer()
                     ProgressView()
@@ -106,7 +106,8 @@ public struct SendToSupportButton: View {
                 message: String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), code)
             )
         } else {
-            alert = AlertState(errorMessage: String(localized: "Couldn't send. Check the internet connection and try again."))
+            // VPN4TV: what happened as the title, what to do as the message.
+            alert = AlertState(errorTitle: String(localized: "Couldn't send"), message: String(localized: "Check the internet connection and try again."))
         }
     }
 

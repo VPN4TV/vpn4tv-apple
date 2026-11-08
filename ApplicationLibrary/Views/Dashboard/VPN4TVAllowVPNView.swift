@@ -23,8 +23,11 @@ public struct VPN4TVAllowVPNView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     Spacer(minLength: 0)
-                    Text("VPN4TV")
+                    // VPN4TV: the task, not the app's name (HIG, toolbars ›
+                    // titles: no title that repeats the app's name).
+                    Text("VPN permission")
                         .font(.largeTitle.bold())
+                        .multilineTextAlignment(.center)
                         // The screen's title for VoiceOver's headings.
                         .accessibilityAddTraits(.isHeader)
                     Text("To connect, VPN4TV needs your permission to add a VPN configuration. The system will ask you once.")

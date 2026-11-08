@@ -533,35 +533,6 @@
         }
       }
     },
-    "Allow VPN": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешить VPN"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许 VPN"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允許 VPN"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اجازه VPN"
-          }
-        }
-      }
-    },
     "Always On": {
       "localizations": {
         "fa": {
@@ -2798,35 +2769,6 @@
         }
       }
     },
-    "Couldn't send. Check the internet connection and try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ارسال ممکن نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось отправить. Проверьте подключение к интернету и попробуйте ещё раз."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法发送。请检查网络连接后重试。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法傳送。請檢查網路連線後再試一次。"
-          }
-        }
-      }
-    },
     "Couldn't test the servers": {
       "extractionState": "manual",
       "localizations": {
@@ -3165,34 +3107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "深色主題"
-          }
-        }
-      }
-    },
-    "Dashboard": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "داشبورد"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Панель"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仪表"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儀表"
           }
         }
       }
@@ -5114,34 +5028,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "讀取拖放檔案失敗"
-          }
-        }
-      }
-    },
-    "Failed to save rules": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ذخیره قانون ناموفق بود"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось сохранить правило"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存规则失败"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存規則失敗"
           }
         }
       }
@@ -7805,62 +7691,6 @@
         }
       }
     },
-    "Missing path": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مسیر موجود نیست"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отсутствует путь"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少路径"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少路徑"
-          }
-        }
-      }
-    },
-    "Missing profile name": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "نام فایل پیکربندی موجود نیست"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отсутствует имя файла конфигурации"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少配置文件名称"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少配置文件名稱"
-          }
-        }
-      }
-    },
     "Missing server name": {
       "extractionState": "stale",
       "localizations": {
@@ -7886,34 +7716,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "缺少伺服器名稱"
-          }
-        }
-      }
-    },
-    "Missing URL": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL موجود نیست"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отсутствует URL"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少 URL"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "缺少 URL"
           }
         }
       }
@@ -8455,34 +8257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "無資料"
-          }
-        }
-      }
-    },
-    "No Default Route": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "از مسیر پیش‌فرض استفاده نشود"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не использовать маршрут по умолчанию"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不使用默认路由"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不使用默認路由"
           }
         }
       }
@@ -11065,34 +10839,6 @@
         }
       }
     },
-    "Service not started": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سرویس شروع نشده است"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Служба не запущена"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务未启动"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服務未啟動"
-          }
-        }
-      }
-    },
     "Services": {
       "localizations": {
         "fa": {
@@ -12830,35 +12576,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "نشست VPN در دسترس نیست."
-          }
-        }
-      }
-    },
-    "The VPN was not allowed. Press Allow VPN to try again.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "VPN не разрешён. Нажмите «Разрешить VPN», чтобы попробовать снова."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未允许 VPN。点按“允许 VPN”重试。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未允許 VPN。點按「允許 VPN」再試一次。"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اجازه VPN داده نشد. برای تلاش دوباره «اجازه VPN» را بزنید."
           }
         }
       }
@@ -16166,6 +15883,24 @@
             "state": "translated",
             "value": "Проверить задержку"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试延迟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "測試延遲"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آزمایش تأخیر"
+          }
         }
       }
     },
@@ -16232,6 +15967,24 @@
             "state": "translated",
             "value": "Главная"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首页"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "首頁"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خانه"
+          }
         }
       }
     },
@@ -16242,6 +15995,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "VPN не разрешён. Нажмите «Продолжить», чтобы попробовать снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未允许 VPN。点按“继续”重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未允許 VPN。點按「繼續」再試一次。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجازه VPN داده نشد. برای تلاش دوباره «ادامه» را بزنید."
           }
         }
       }
@@ -16254,6 +16025,24 @@
             "state": "translated",
             "value": "нет ответа"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无响应"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無回應"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون پاسخ"
+          }
         }
       }
     },
@@ -16264,6 +16053,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Действия с ключом «%@»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥“%@”的操作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金鑰「%@」的操作"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "گزینه‌های کلید «%@»"
           }
         }
       }
@@ -16276,6 +16083,24 @@
             "state": "translated",
             "value": "Открывает список ключей"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开密钥列表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開金鑰列表"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فهرست کلیدها را باز می‌کند"
+          }
         }
       }
     },
@@ -16286,6 +16111,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открывает список серверов"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开服务器列表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開伺服器列表"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فهرست سرورها را باز می‌کند"
           }
         }
       }
@@ -16298,6 +16141,24 @@
             "state": "translated",
             "value": "Добавить ключ через Telegram"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 Telegram 添加密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過 Telegram 新增金鑰"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افزودن کلید از طریق تلگرام"
+          }
         }
       }
     },
@@ -16308,6 +16169,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отправлено %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已傳送 %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارسال‌شده: %@"
           }
         }
       }
@@ -16320,6 +16199,24 @@
             "state": "translated",
             "value": "Получено %@"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接收 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已接收 %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دریافت‌شده: %@"
+          }
         }
       }
     },
@@ -16330,6 +16227,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ключ обновлён"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥已更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金鑰已更新"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید به‌روز شد"
           }
         }
       }
@@ -16342,6 +16257,24 @@
             "state": "translated",
             "value": "Ключ действует до %@"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥有效期至 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金鑰有效期至 %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید تا %@ معتبر است"
+          }
         }
       }
     },
@@ -16352,6 +16285,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Проверка задержки завершена"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延迟测试已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲測試已完成"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آزمایش تأخیر تمام شد"
           }
         }
       }
@@ -16364,6 +16315,24 @@
             "state": "translated",
             "value": "Ключ или ссылка"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥或链接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金鑰或連結"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید یا پیوند"
+          }
         }
       }
     },
@@ -16374,6 +16343,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сбросить автоподключение?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置自动连接？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設自動連線？"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال خودکار بازنشانی شود؟"
           }
         }
       }
@@ -16386,6 +16373,24 @@
             "state": "translated",
             "value": "Сбросить правила"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設規則"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازنشانی قوانین"
+          }
         }
       }
     },
@@ -16397,16 +16402,23 @@
             "state": "translated",
             "value": "Режим вернётся к «Только вручную», а все правила будут удалены."
           }
-        }
-      }
-    },
-    "Clear the working directory?": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Очистить рабочий каталог?"
+            "value": "模式将恢复为“仅手动”，所有规则都将被删除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模式將恢復為「僅手動」，所有規則都將被刪除。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالت به «فقط دستی» برمی‌گردد و همهٔ قوانین حذف می‌شوند."
           }
         }
       }
@@ -16419,6 +16431,24 @@
             "state": "translated",
             "value": "Будут удалены кэш ядра и ещё не отправленные отчёты о сбоях и нехватке памяти."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将删除核心的缓存以及尚未发送的崩溃报告和内存报告。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將刪除核心的快取以及尚未傳送的當機報告和記憶體報告。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظهٔ موقت هسته و گزارش‌های خرابی و حافظه که هنوز ارسال نشده‌اند حذف می‌شوند."
+          }
         }
       }
     },
@@ -16429,6 +16459,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить все отчёты?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除所有报告？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除所有報告？"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همهٔ گزارش‌ها حذف شوند؟"
           }
         }
       }
@@ -16441,6 +16489,24 @@
             "state": "translated",
             "value": "Маршруты"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路由"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路由"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیرها"
+          }
         }
       }
     },
@@ -16451,6 +16517,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сеть Apple мимо VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 网络不经过 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 網路不經過 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شبکهٔ Apple بدون VPN"
           }
         }
       }
@@ -16463,6 +16547,24 @@
             "state": "translated",
             "value": "Адреса Apple (17.0.0.0/8) и служба уведомлений Apple доступны напрямую, не через VPN."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的地址（17.0.0.0/8）及其通知服务直接访问，不经过 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple 的位址（17.0.0.0/8）及其通知服務直接存取，不經過 VPN。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانی‌های Apple (17.0.0.0/8) و سرویس اعلان آن مستقیم در دسترس‌اند، نه از طریق VPN."
+          }
         }
       }
     },
@@ -16473,6 +16575,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Трафик интернета попадает в VPN по нескольким маршрутам вместо одного маршрута по умолчанию. Помогает, если при включённом VPN не отвечают устройства HomeKit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "互联网流量通过多条路由而非一条默认路由进入 VPN。开启 VPN 后 HomeKit 配件无响应时可尝试此项。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網際網路流量透過多條路由而非一條預設路由進入 VPN。開啟 VPN 後 HomeKit 配件沒有回應時可嘗試此項。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترافیک اینترنت به‌جای یک مسیر پیش‌فرض از چند مسیر وارد VPN می‌شود. وقتی با روشن بودن VPN لوازم HomeKit پاسخ نمی‌دهند کمک می‌کند."
           }
         }
       }
@@ -16485,6 +16605,24 @@
             "state": "translated",
             "value": "Трафик интернета попадает в VPN по нескольким маршрутам вместо одного маршрута по умолчанию. Помогает, если при включённом VPN не отвечают устройства HomeKit. На Mac при этом перестаёт работать «Общий интернет»."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "互联网流量通过多条路由而非一条默认路由进入 VPN。开启 VPN 后 HomeKit 配件无响应时可尝试此项。在 Mac 上，这会使互联网共享无法工作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網際網路流量透過多條路由而非一條預設路由進入 VPN。開啟 VPN 後 HomeKit 配件沒有回應時可嘗試此項。在 Mac 上，這會使網際網路共享無法運作。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترافیک اینترنت به‌جای یک مسیر پیش‌فرض از چند مسیر وارد VPN می‌شود. وقتی با روشن بودن VPN لوازم HomeKit پاسخ نمی‌دهند کمک می‌کند. در Mac با این کار «اشتراک‌گذاری اینترنت» کار نمی‌کند."
+          }
         }
       }
     },
@@ -16496,27 +16634,23 @@
             "state": "translated",
             "value": "Сбросить настройки"
           }
-        }
-      }
-    },
-    "All traffic through VPN, system traffic too": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Весь трафик через VPN, даже системный"
+            "value": "重置设置"
           }
-        }
-      }
-    },
-    "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The switches below make exceptions to it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Через VPN идёт весь трафик устройства, кроме того немногого, без чего не работает сама сеть: получения адреса, страниц входа в сеть Wi-Fi, связи с Apple Watch. Переключатели ниже добавляют исключения."
+            "value": "重設設定"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازنشانی تنظیمات"
           }
         }
       }
@@ -16529,16 +16663,23 @@
             "state": "translated",
             "value": "Уведомления мимо VPN"
           }
-        }
-      }
-    },
-    "Notifications from apps come directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Уведомления приложений приходят напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный»."
+            "value": "通知不经过 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知不經過 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلان‌ها بدون VPN"
           }
         }
       }
@@ -16551,16 +16692,23 @@
             "state": "translated",
             "value": "Услуги оператора мимо VPN"
           }
-        }
-      }
-    },
-    "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вызовы по Wi-Fi, MMS и визуальный автоответчик идут напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный»."
+            "value": "运营商服务不经过 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電信業者服務不經過 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خدمات اپراتور بدون VPN"
           }
         }
       }
@@ -16573,16 +16721,23 @@
             "state": "translated",
             "value": "Локальная сеть мимо VPN"
           }
-        }
-      }
-    },
-    "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “All traffic through VPN, system traffic too” or “VPN routes take priority” is on.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AirPlay, AirDrop, CarPlay, принтеры и другие устройства вашей сети работают напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный» или «Приоритет маршрутов VPN»."
+            "value": "局域网不经过 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "區域網路不經過 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شبکهٔ محلی بدون VPN"
           }
         }
       }
@@ -16595,16 +16750,23 @@
             "state": "translated",
             "value": "Приоритет маршрутов VPN"
           }
-        }
-      }
-    },
-    "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “All traffic through VPN, system traffic too” is off.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Трафик, который входит в маршруты VPN, идёт через VPN, даже если приложение само выбрало Wi-Fi или сотовую сеть; остальной — через основную сеть. Действует, когда «Весь трафик через VPN, даже системный» выключен."
+            "value": "VPN 路由优先"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 路由優先"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اولویت با مسیرهای VPN"
           }
         }
       }
@@ -16617,16 +16779,23 @@
             "state": "translated",
             "value": "Подключённые устройства мимо VPN"
           }
-        }
-      }
-    },
-    "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Связь с устройствами, подключёнными кабелем или по Wi-Fi (например, Xcode с iPhone или Apple TV), идёт напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный»."
+            "value": "已连接的设备不经过 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已連接的裝置不經過 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دستگاه‌های متصل بدون VPN"
           }
         }
       }
@@ -16639,6 +16808,24 @@
             "state": "translated",
             "value": "Адреса сайтов определяются на сервере VPN, провайдер не может их подменить. Если подключение зависает, выключите."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网站地址在 VPN 服务器上解析，网络运营商无法伪造。如果连接卡住，请关闭此项。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "網站位址在 VPN 伺服器上解析，網路業者無法偽造。如果連線卡住，請關閉此項。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشانی سایت‌ها روی سرور VPN پیدا می‌شود تا ارائه‌دهندهٔ اینترنت نتواند آن‌ها را جعل کند. اگر اتصال گیر می‌کند، خاموشش کنید."
+          }
         }
       }
     },
@@ -16649,6 +16836,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Локальная сеть идёт мимо VPN: Chromecast, медиасерверы, роутер и принтеры продолжают работать."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "局域网不经过 VPN：Chromecast、媒体服务器、路由器和打印机照常工作。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "區域網路不經過 VPN：Chromecast、媒體伺服器、路由器和印表機照常運作。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شبکهٔ محلی بدون VPN: Chromecast، سرورهای رسانه، روتر و چاپگرها کار می‌کنند."
           }
         }
       }
@@ -16661,6 +16866,24 @@
             "state": "translated",
             "value": "Скопировано"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کپی شد"
+          }
         }
       }
     },
@@ -16671,6 +16894,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Копирует ID установки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制安装 ID"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製安裝 ID"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شناسه نصب را کپی می‌کند"
           }
         }
       }
@@ -16683,6 +16924,24 @@
             "state": "translated",
             "value": "Открыть в «Файлах»"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“文件”中打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「檔案」中打開"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن در «فایل‌ها»"
+          }
         }
       }
     },
@@ -16693,6 +16952,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Очистить данные ядра"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除核心数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除核心資料"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن داده‌های هسته"
           }
         }
       }
@@ -16705,6 +16982,24 @@
             "state": "translated",
             "value": "Правил подключения: %lld"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接规则：%lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連線規則：%lld"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قوانین اتصال: %lld"
+          }
         }
       }
     },
@@ -16715,6 +17010,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Все сети"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有网络"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有網路"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همهٔ شبکه‌ها"
           }
         }
       }
@@ -16727,6 +17040,24 @@
             "state": "translated",
             "value": "Импорт ключа"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匯入金鑰"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وارد کردن کلید"
+          }
         }
       }
     },
@@ -16737,6 +17068,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Лицензии"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "授權"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجوزها"
           }
         }
       }
@@ -16749,6 +17098,24 @@
             "state": "translated",
             "value": "Открывает VPN4TV в системных Настройках"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统设置中打开 VPN4TV"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系統設定中打開 VPN4TV"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN4TV را در تنظیمات سیستم باز می‌کند"
+          }
         }
       }
     },
@@ -16760,6 +17127,24 @@
             "state": "translated",
             "value": "Язык приложения выбирается в системных Настройках, на странице VPN4TV. Если выбора языка там нет, добавьте второй язык в разделе «Основные» › «Язык и регион»."
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 的语言在系统“设置”的 VPN4TV 页面中选择。如果那里没有语言选项，请在“通用”›“语言与地区”中添加第二种语言。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 的語言在系統「設定」的 VPN4TV 頁面中選擇。如果那裡沒有語言選項，請在「一般」›「語言與地區」中加入第二種語言。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زبان برنامه در تنظیمات سیستم، در صفحهٔ VPN4TV انتخاب می‌شود. اگر آنجا گزینهٔ زبان نیست، در «عمومی» › «زبان و منطقه» یک زبان دوم اضافه کنید."
+          }
         }
       }
     },
@@ -16770,6 +17155,1126 @@
           "stringUnit": {
             "state": "translated",
             "value": "VPN не успел остановиться, перезапуск отменён."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 未能及时停止，已取消重启。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 未能及時停止，已取消重新啟動。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN به‌موقع متوقف نشد؛ راه‌اندازی دوباره لغو شد."
+          }
+        }
+      }
+    },
+    "Clear core data?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить данные ядра?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除核心数据？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除核心資料？"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "داده‌های هسته پاک شود؟"
+          }
+        }
+      }
+    },
+    "Data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Данные"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "資料"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "داده‌ها"
+          }
+        }
+      }
+    },
+    "VPN permission": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешение на VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 权限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 權限"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجازه VPN"
+          }
+        }
+      }
+    },
+    "System traffic through VPN too": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системный трафик тоже через VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统流量也经过 VPN"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統流量也經過 VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترافیک سیستم هم از طریق VPN"
+          }
+        }
+      }
+    },
+    "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The “… bypass the VPN” switches below make exceptions to it. Which sites bypass the VPN is still decided by “Everything through VPN” in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через VPN идёт весь трафик устройства, кроме того немногого, без чего не работает сама сеть: получения адреса, страниц входа в сеть Wi-Fi, связи с Apple Watch. Переключатели «… мимо VPN» ниже добавляют исключения. Какие сайты идут мимо VPN, по-прежнему решает «Всё через VPN» в Настройках."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备的所有流量都经过 VPN，只有网络本身所需的少量流量除外：获取地址、Wi-Fi 登录页面、已配对的 Apple Watch。下方的“…不经过 VPN”开关为其添加例外。哪些网站不经过 VPN，仍由“设置”中的“全部走 VPN”决定。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裝置的所有流量都經過 VPN，只有網路本身所需的少量流量除外：取得位址、Wi-Fi 登入頁面、已配對的 Apple Watch。下方的「…不經過 VPN」開關為其加入例外。哪些網站不經過 VPN，仍由「設定」中的「全部走 VPN」決定。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همهٔ ترافیک دستگاه از طریق VPN می‌رود، جز اندکی که خود شبکه به آن نیاز دارد: گرفتن نشانی، صفحه‌های ورود Wi-Fi و Apple Watch جفت‌شده. کلیدهای «… بدون VPN» در پایین برای آن استثنا می‌گذارند. اینکه کدام سایت‌ها بدون VPN باز شوند همچنان با «همه‌چیز از طریق VPN» در تنظیمات تعیین می‌شود."
+          }
+        }
+      }
+    },
+    "Notifications from apps come directly, not through the VPN. Only while “System traffic through VPN too” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления приложений приходят напрямую, не через VPN. Действует, только когда включён «Системный трафик тоже через VPN»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 的通知直接送达，不经过 VPN。仅在“系统流量也经过 VPN”开启时生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 的通知直接送達，不經過 VPN。僅在「系統流量也經過 VPN」開啟時生效。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعلان‌های برنامه‌ها مستقیم می‌رسند، نه از طریق VPN. فقط وقتی «ترافیک سیستم هم از طریق VPN» روشن است."
+          }
+        }
+      }
+    },
+    "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “System traffic through VPN too” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вызовы по Wi-Fi, MMS и визуальный автоответчик идут напрямую, не через VPN. Действует, только когда включён «Системный трафик тоже через VPN»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无线局域网通话、彩信和可视语音信箱直接连接，不经过 VPN。仅在“系统流量也经过 VPN”开启时生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi 通話、MMS 和視覺化語音信箱直接連線，不經過 VPN。僅在「系統流量也經過 VPN」開啟時生效。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تماس Wi-Fi، MMS و پست صوتی تصویری مستقیم می‌روند، نه از طریق VPN. فقط وقتی «ترافیک سیستم هم از طریق VPN» روشن است."
+          }
+        }
+      }
+    },
+    "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “System traffic through VPN too” or “VPN routes take priority” is on. This is the system's exception for the modes above; the usual local network bypass is “Bypass LAN” in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay, AirDrop, CarPlay, принтеры и другие устройства вашей сети работают напрямую, не через VPN. Действует, только когда включён «Системный трафик тоже через VPN» или «Приоритет маршрутов VPN». Это системное исключение для режимов выше; обычный обход локальной сети — «Обход локальной сети» в Настройках."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay、隔空投送、CarPlay、打印机和您网络中的其他设备直接连接，不经过 VPN。仅在“系统流量也经过 VPN”或“VPN 路由优先”开启时生效。这是系统为上述模式提供的例外；通常绕过局域网用的是“设置”中的“绕过局域网”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay、AirDrop、CarPlay、印表機和您網路中的其他裝置直接連線，不經過 VPN。僅在「系統流量也經過 VPN」或「VPN 路由優先」開啟時生效。這是系統為上述模式提供的例外；一般繞過區域網路用的是「設定」中的「繞過區域網路」。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay، AirDrop، CarPlay، چاپگرها و دیگر دستگاه‌های شبکهٔ شما مستقیم کار می‌کنند، نه از طریق VPN. فقط وقتی «ترافیک سیستم هم از طریق VPN» یا «اولویت با مسیرهای VPN» روشن است. این استثنای سیستم برای حالت‌های بالاست؛ دور زدن معمول شبکهٔ محلی «دور زدن شبکه محلی» در تنظیمات است."
+          }
+        }
+      }
+    },
+    "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “System traffic through VPN too” is off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик, который входит в маршруты VPN, идёт через VPN, даже если приложение само выбрало Wi-Fi или сотовую сеть; остальной — через основную сеть. Действует, когда «Системный трафик тоже через VPN» выключен."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 路由覆盖的流量即使 App 自行选择了无线局域网或蜂窝网络，也会经过 VPN；其余流量使用主网络。在“系统流量也经过 VPN”关闭时生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 路由涵蓋的流量即使 App 自行選擇了 Wi-Fi 或行動網路，也會經過 VPN；其餘流量使用主要網路。在「系統流量也經過 VPN」關閉時生效。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترافیکی که در مسیرهای VPN است از طریق VPN می‌رود، حتی اگر برنامه خودش Wi-Fi یا شبکهٔ همراه را انتخاب کند؛ بقیه از شبکهٔ اصلی می‌رود. وقتی «ترافیک سیستم هم از طریق VPN» خاموش است اعمال می‌شود."
+          }
+        }
+      }
+    },
+    "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “System traffic through VPN too” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь с устройствами, подключёнными кабелем или по Wi-Fi (например, Xcode с iPhone или Apple TV), идёт напрямую, не через VPN. Действует, только когда включён «Системный трафик тоже через VPN»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与通过线缆或无线局域网连接的设备（例如 Xcode 与 iPhone 或 Apple TV）的通信直接进行，不经过 VPN。仅在“系统流量也经过 VPN”开启时生效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與透過纜線或 Wi-Fi 連接的裝置（例如 Xcode 與 iPhone 或 Apple TV）的通訊直接進行，不經過 VPN。僅在「系統流量也經過 VPN」開啟時生效。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارتباط با دستگاه‌هایی که با کابل یا Wi-Fi وصل‌اند، مثل Xcode با iPhone یا Apple TV، مستقیم انجام می‌شود، نه از طریق VPN. فقط وقتی «ترافیک سیستم هم از طریق VPN» روشن است."
+          }
+        }
+      }
+    },
+    "HomeKit compatibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Совместимость с HomeKit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HomeKit 兼容性"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HomeKit 相容性"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سازگاری با HomeKit"
+          }
+        }
+      }
+    },
+    "Couldn't save the settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить настройки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存設定"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیرهٔ تنظیمات ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't open the link": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть ссылку"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开链接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法打開連結"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن پیوند ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't read the file": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать файл"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法读取文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法讀取檔案"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خواندن فایل ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't reset the rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сбросить правила"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法重置规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法重設規則"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بازنشانی قوانین ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't change auto-connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось изменить автоподключение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更改自动连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更改自動連線"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییر اتصال خودکار ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't prepare the log": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось подготовить журнал"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法准备日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法準備日誌"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آماده کردن گزارش ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't save the report": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить отчёт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存报告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存報告"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیرهٔ گزارش ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't share the report": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось поделиться отчётом"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法分享报告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法分享報告"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک‌گذاری گزارش ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't connect to the device": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось подключиться к устройству"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接到设备"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線到裝置"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال به دستگاه ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't send the report": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отправить отчёт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送报告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法傳送報告"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارسال گزارش ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't clear core data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось очистить данные ядра"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法清除核心数据"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法清除核心資料"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پاک کردن داده‌های هسته ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't open in Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось открыть в «Файлах»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法在“文件”中打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在「檔案」中打開"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن در «فایل‌ها» ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't update the folder in Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось обновить папку в «Файлах»"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新“文件”中的文件夹"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更新「檔案」中的檔案夾"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی پوشه در «فایل‌ها» ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't send": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось отправить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法发送"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法傳送"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارسال ممکن نشد"
+          }
+        }
+      }
+    },
+    "Check the internet connection and try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте подключение к интернету и попробуйте снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查网络连接后重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請檢查網路連線後再試一次。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال اینترنت را بررسی کنید و دوباره تلاش کنید."
+          }
+        }
+      }
+    },
+    "Couldn't save the rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить правила"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存规则"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存規則"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیرهٔ قوانین ممکن نشد"
+          }
+        }
+      }
+    },
+    "Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попробуйте снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請再試一次。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوباره تلاش کنید."
+          }
+        }
+      }
+    },
+    "Couldn't get the report": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось получить отчёт"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法获取报告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法取得報告"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دریافت گزارش ممکن نشد"
+          }
+        }
+      }
+    },
+    "Connect the VPN first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала подключите VPN."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先连接 VPN。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先連線 VPN。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابتدا VPN را وصل کنید."
+          }
+        }
+      }
+    },
+    "Couldn't test the network": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить сеть"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法测试网络"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法測試網路"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آزمایش شبکه ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't run the STUN test": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось провести STUN-тест"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法运行 STUN 测试"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法執行 STUN 測試"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجرای آزمایش STUN ممکن نشد"
+          }
+        }
+      }
+    },
+    "Enter a name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите имя."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入名称。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入名稱。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک نام وارد کنید."
+          }
+        }
+      }
+    },
+    "Enter the path.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите путь."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入路径。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入路徑。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیر را وارد کنید."
+          }
+        }
+      }
+    },
+    "Enter the link.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите ссылку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入链接。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入連結。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیوند را وارد کنید."
+          }
+        }
+      }
+    },
+    "VPN4TV doesn't open links like this: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN4TV не открывает такие ссылки: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN4TV 无法打开此类链接：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN4TV 無法打開此類連結：%@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN4TV چنین پیوندهایی را باز نمی‌کند: %@"
+          }
+        }
+      }
+    },
+    "Disconnected from remote server %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь с удалённым сервером %@ прервана"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与远程服务器 %@ 的连接已断开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與遠端伺服器 %@ 的連線已中斷"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال به سرور راه دور %@ قطع شد"
+          }
+        }
+      }
+    },
+    "Couldn't connect to remote server %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось подключиться к удалённому серверу %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接到远程服务器 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法連線到遠端伺服器 %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اتصال به سرور راه دور %@ ممکن نشد"
           }
         }
       }

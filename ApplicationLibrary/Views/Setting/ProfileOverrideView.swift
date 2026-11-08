@@ -24,7 +24,10 @@ public struct ProfileOverrideView: View {
                 }
             } else {
                 FormView {
-                    FormToggle("No Default Route", Self.noDefaultRouteHint, $autoRouteUseSubRangesByDefault) { newValue in
+                    // VPN4TV: named by what it is for, as its hint says (and
+                    // upstream's note: "commonly used to resolve HomeKit
+                    // compatibility issues"), not by the route it leaves out.
+                    FormToggle("HomeKit compatibility", Self.noDefaultRouteHint, $autoRouteUseSubRangesByDefault) { newValue in
                         await SharedPreferences.autoRouteUseSubRangesByDefault.set(newValue)
                         await reloadService()
                     }
@@ -66,12 +69,16 @@ public struct ProfileOverrideView: View {
         #endif
     }
 
+    /// VPN4TV: both switches go into the start options: a connected tunnel
+    /// reloads with them; a stopped one gets fresh saved start options, which
+    /// a start by the system (Control Center, on-demand, Shortcuts) replays
+    /// (ExtensionProvider.resolveStartOptions), as SettingView's switches do.
     private func reloadService() async {
-        guard let profile = environments.extensionProfile, profile.status.isConnected else {
+        guard let profile = environments.extensionProfile else {
             return
         }
         do {
-            try await profile.reloadService()
+            try await profile.applyProfileChange()
         } catch {
             alert = AlertState(action: "reload service", error: error)
         }

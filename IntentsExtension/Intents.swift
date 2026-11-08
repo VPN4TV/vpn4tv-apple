@@ -156,20 +156,20 @@ struct ToggleServiceIntent: AppIntent {
         Summary("Toggle VPN4TV")
     }
 
-    // VPN4TV: the state it left behind, said and shown (HIG, App Shortcuts:
-    // audio-only devices), without the app's name (HIG, Siri). Start, Stop and
-    // Restart stay silent: their result is in their name, and upstream dropped
-    // the dialogs to spare shortcuts a confirmation (1d9b4b6).
-    func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
+    // VPN4TV: silent, as Start, Stop and Restart: upstream dropped the intents'
+    // dialogs because a dialog makes Shortcuts ask for a confirmation
+    // (1d9b4b6), and Toggle is the one most likely to run from an automation.
+    // The new state is its value.
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
         guard let extensionProfile = try await ExtensionProfile.load() else {
             throw vpnNotAllowedError
         }
         if await extensionProfile.status.isConnected {
             try await extensionProfile.stop()
-            return .result(value: false, dialog: "VPN is off")
+            return .result(value: false)
         } else {
             try await extensionProfile.start()
-            return .result(value: true, dialog: "VPN is on")
+            return .result(value: true)
         }
     }
 }
@@ -250,9 +250,10 @@ class RemoteProfileProvider: DynamicOptionsProvider {
 }
 
 struct ServiceShortcuts: AppShortcutsProvider {
-    // VPN4TV: the phrases are translated in AppShortcuts.xcstrings, with the
-    // everyday ways to say them («Включи…», «Подключи…»); Start and Stop as a
-    // pair of symbols, Toggle as power, Update key as in the app.
+    // VPN4TV: the phrases are translated in <language>.lproj/AppShortcuts.strings
+    // (not a catalog, which Xcode takes only from iOS 17 and macOS 14), with
+    // the everyday ways to say them («Включи…», «Подключи…»); Start and Stop
+    // as a pair of symbols, Toggle as power, Update key as in the app.
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StartServiceIntent(),

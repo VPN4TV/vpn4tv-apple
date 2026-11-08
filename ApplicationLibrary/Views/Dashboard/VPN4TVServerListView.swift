@@ -38,7 +38,12 @@ struct VPN4TVServerListView: View {
                         }
                     }
                 }
-                .disabled(test != nil || group == nil)
+                // Enabled during the test, which a second press does not start
+                // again (startTest): a disabled row gives up the focus, which
+                // went to «Авто (лучший)» or the first server, where the next
+                // press of Select switched the running tunnel's server. The
+                // spinner in the row says the test runs.
+                .disabled(group == nil)
             #endif
             if let group {
                 ForEach(group.items, id: \.tag) { item in

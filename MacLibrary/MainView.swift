@@ -9,8 +9,6 @@ public struct MainView: View {
     @Environment(\.controlActiveState) private var controlActiveState
     @EnvironmentObject private var environments: ExtensionEnvironments
     @StateObject private var viewModel: MainViewModel
-    @State private var showCardManagement = false
-    @State private var cardConfigurationVersion = 0
     @State private var remoteServers: [RemoteServer] = []
     @State private var settingsNavigationPath = NavigationPath()
     @State private var pendingSettingsPage: SettingsPage?
@@ -94,7 +92,6 @@ public struct MainView: View {
                 viewModel.selection.contentView
                     .navigationTitle(viewModel.selection.title)
             }
-            .environment(\.cardConfigurationVersion, cardConfigurationVersion)
             .environment(\.settingsNavigationPath, $settingsNavigationPath)
             .navigationSplitViewColumnWidth(650)
         }
@@ -125,18 +122,11 @@ public struct MainView: View {
         }
         .alert($viewModel.alert)
         .globalChecks()
+        // VPN4TV: no "Dashboard Items" next to Update key: Home replaced
+        // upstream's dashboard cards, and the iPhone dropped its menu too.
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 StartStopButton()
-            }
-            if viewModel.selection == .dashboard {
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        showCardManagement = true
-                    } label: {
-                        Label("Dashboard Items", systemImage: "square.grid.2x2")
-                    }
-                }
             }
         }
         .onChangeCompat(of: controlActiveState) { newValue in
@@ -179,12 +169,6 @@ public struct MainView: View {
         .environment(\.importProfile, $viewModel.importProfile)
         .environment(\.importRemoteProfile, $viewModel.importRemoteProfile)
         .environment(\.profileEditor, profileEditor)
-        .sheet(isPresented: $showCardManagement, onDismiss: {
-            cardConfigurationVersion += 1
-        }, content: {
-            CardManagementSheet()
-                .frame(minWidth: 400, minHeight: 400)
-        })
         .onReceive(NotificationCenter.default.publisher(for: .remoteServersUpdated)) { _ in
             Task { @MainActor in
                 await reloadRemoteServers()
