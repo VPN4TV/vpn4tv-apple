@@ -172,6 +172,7 @@ public struct VPN4TVHomeView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { showOnboarding = false }
+                            .accessibilityIdentifier("vpn4tv.sheetDone")
                     }
                 }
             #endif
@@ -182,6 +183,7 @@ public struct VPN4TVHomeView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { showServers = false }
+                            .accessibilityIdentifier("vpn4tv.sheetDone")
                     }
                 }
             #endif
@@ -193,6 +195,7 @@ public struct VPN4TVHomeView: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Done") { showProfiles = false }
+                            .accessibilityIdentifier("vpn4tv.sheetDone")
                     }
                 }
             #endif
@@ -249,6 +252,7 @@ public struct VPN4TVHomeView: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityHint(Text("Keys"))
+                .accessibilityIdentifier("vpn4tv.keys")
             } else if profilesLoaded {
                 // VPN4TV: as Android's "Подписка не настроена"; Connect opens
                 // onboarding then.
@@ -328,6 +332,7 @@ public struct VPN4TVHomeView: View {
                 }
             }
             .buttonStyle(.bordered)
+            .accessibilityIdentifier("vpn4tv.servers")
         }
     }
 
@@ -523,6 +528,7 @@ public struct VPN4TVHomeView: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.large)
+        .accessibilityIdentifier("vpn4tv.addKey")
     }
 
     // MARK: - actions

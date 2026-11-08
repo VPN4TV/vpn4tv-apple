@@ -14,6 +14,11 @@ public class LogDataModel: ObservableObject {
     @Published public var filteredLogs: [LogEntry] = []
     @Published public private(set) var visibleLogs: [LogEntry] = []
     @Published public private(set) var initialLogsReceived = false
+    /// VPN4TV: the log has lines (Share is off without them, as on Android).
+    @Published public private(set) var hasLines = false
+    /// VPN4TV: lines at the chosen level exist, whatever the search: an empty
+    /// result then reads "Nothing found", not "no entries at this level".
+    @Published public private(set) var levelHasLines = false
     @Published public var showFileExporter = false
     @Published public var logFileURL: URL?
 
@@ -91,9 +96,17 @@ public class LogDataModel: ObservableObject {
             self.lastPaused = isPaused
 
             let sourceBuffer = self.pausedLogSnapshot ?? logBuffer
+            let has = !logBuffer.entries.isEmpty
+            if self.hasLines != has { self.hasLines = has }
+            let atLevel = searchText.isEmpty
+                ? !sourceBuffer.entries.isEmpty
+                : sourceBuffer.entries.contains { $0.level <= effectiveLevel }
+            if self.levelHasLines != atLevel { self.levelHasLines = atLevel }
+            // Search as the lines read on screen (LogEntry.text: the time, no
+            // colour codes), case-insensitively, as on Android.
             let filter: (LogEntry) -> Bool = { log in
                 log.level <= effectiveLevel &&
-                    (searchText.isEmpty || log.message.contains(searchText))
+                    (searchText.isEmpty || log.text.localizedCaseInsensitiveContains(searchText))
             }
 
             if self.hasProcessed, effectiveLevel == self.lastEffectiveLevel, searchText == self.lastSearchText {
@@ -138,49 +151,71 @@ public class LogDataModel: ObservableObject {
         lastSearchText = ""
         filteredLogs = []
         visibleLogs = []
+        hasLines = false
+        levelHasLines = false
         commandClient.clearLogs()
         Task.detached {
             try? CommandTarget.standaloneClient().clearLogs()
         }
     }
 
-    public func getLogsText() -> String {
-        filteredLogs.map(\.message).joined(separator: "\n")
-    }
-
     #if !os(tvOS)
-        private static let dateFormatter: DateFormatter = {
+        private static let fileDateFormatter: DateFormatter = {
             let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd-HH:mm:ss"
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyyMMdd-HHmmss"
             return formatter
         }()
 
-        public func copyToClipboard() {
-            let text = getLogsText()
-            #if os(iOS)
-                UIPasteboard.general.string = text
-            #elseif os(macOS)
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
-            #endif
+        /// VPN4TV: the log as Android's Share gives it: every line collected,
+        /// whatever the level and the search show (support wants the lines
+        /// around an error too), under a header with the build, the device and
+        /// the installation ID support asks for.
+        private func logFileText() async -> String {
+            let installationID = await HwidService.get()
+            var text = "VPN4TV \(Bundle.main.version) (\(Bundle.main.versionNumber))\n"
+            text += "\(CrashUpload.model), \(HwidService.deviceOS) \(CrashUpload.osVersion)\n"
+            text += "ID \(installationID)\n\n"
+            for entry in commandClient.logBuffer.entries {
+                text += entry.text
+                text += "\n"
+            }
+            return text
         }
+
+        #if os(macOS)
+            /// The same text as the file (macOS: its share picker offers no Copy).
+            public func copyToClipboard() {
+                Task {
+                    let text = await logFileText()
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(text, forType: .string)
+                }
+            }
+        #endif
 
         public func cleanupLogFile() {
             guard let url = logFileURL else { return }
             try? FileManager.default.removeItem(at: url)
         }
 
-        public func prepareLogFile() {
-            cleanupLogFile()
-            do {
-                let text = getLogsText()
-                let dateString = Self.dateFormatter.string(from: Date())
-                let tempDirectory = FilePath.cacheDirectory
-                let fileURL = tempDirectory.appendingPathComponent("logs-\(dateString).txt")
-                try text.write(to: fileURL, atomically: true, encoding: .utf8)
-                logFileURL = fileURL
-            } catch {
-                viewModel?.alert = AlertState(action: "prepare log file", error: error)
+        /// Writes vpn4tv-log-YYYYMMDD-HHMMSS.txt (logFileText) and hands it to
+        /// LogExportView: the share sheet, or with `export` the file exporter.
+        public func prepareLogFile(export: Bool = false) {
+            Task {
+                let text = await logFileText()
+                cleanupLogFile()
+                do {
+                    let dateString = Self.fileDateFormatter.string(from: Date())
+                    let fileURL = FilePath.cacheDirectory.appendingPathComponent("vpn4tv-log-\(dateString).txt")
+                    try text.write(to: fileURL, atomically: true, encoding: .utf8)
+                    if export {
+                        showFileExporter = true
+                    }
+                    logFileURL = fileURL
+                } catch {
+                    viewModel?.alert = AlertState(action: "prepare log file", error: error)
+                }
             }
         }
     #endif
@@ -201,10 +236,10 @@ public class LogViewModel: BaseViewModel {
         self.searchText = searchText
         isSearching = !searchText.isEmpty
         super.init()
-        #if os(tvOS)
-            // VPN4TV: warnings and errors first (TVLogControls).
-            selectedLogLevel = LogLevel.warn.rawValue
-        #endif
+        // VPN4TV: warnings and errors first, as on Android's log screen (the
+        // core at info writes several lines per connection, and the log is
+        // opened to chase a problem): TVLogControls, LogLevelRow.
+        selectedLogLevel = LogLevel.warn.rawValue
         dataModel = LogDataModel(commandClient: commandClient, viewModel: self)
     }
 

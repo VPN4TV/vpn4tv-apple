@@ -22,6 +22,9 @@ public struct LogView: View {
 private struct LogViewContent: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @StateObject private var viewModel: LogViewModel
+    #if !os(tvOS)
+        @State private var confirmClear = false
+    #endif
     #if os(iOS)
         @State private var remoteServers: [RemoteServer] = []
     #endif
@@ -42,6 +45,14 @@ private struct LogViewContent: View {
                     environments.logSearchText = viewModel.searchText
                 }
                 .alert($viewModel.alert)
+                // Attached to the page, not to the toolbar button, which iOS 26
+                // may move into the bar's overflow menu.
+                .confirmationDialog("Clear the log?", isPresented: $confirmClear, titleVisibility: .visible) {
+                    Button("Clear Logs", role: .destructive) {
+                        viewModel.dataModel.clearLogs()
+                    }
+                    Button("Cancel", role: .cancel) {}
+                }
                 .background(
                     LogExportView(
                         dataModel: viewModel.dataModel,
@@ -60,9 +71,13 @@ private struct LogViewContent: View {
     }
 
     #if !os(tvOS)
+        /// VPN4TV: the level above the list (LogLevelRow), as Android's chips.
         private var searchableContent: some View {
-            LogContentInnerView(dataModel: viewModel.dataModel, viewModel: viewModel)
-                .applySearchable(text: $viewModel.searchText, isSearching: $viewModel.isSearching, shouldShow: viewModel.isSearching)
+            VStack(spacing: 0) {
+                LogLevelRow(viewModel: viewModel)
+                LogContentInnerView(dataModel: viewModel.dataModel, viewModel: viewModel)
+            }
+            .applySearchable(text: $viewModel.searchText, isSearching: $viewModel.isSearching, shouldShow: viewModel.isSearching)
         }
 
         /// The iOS 15 fallback must be excluded from macOS builds entirely: with
@@ -75,15 +90,18 @@ private struct LogViewContent: View {
         @ViewBuilder
         private var contentWithToolbar: some View {
             #if os(iOS)
-                if #available(iOS 16.0, *) {
+                if #available(iOS 26.0, *) {
+                    glassToolbarContent
+                } else if #available(iOS 16.0, *) {
                     groupedToolbarContent
                 } else {
                     // iOS 15 renders only one trailing toolbar entry; group all buttons into a single item
                     searchableContent.toolbar {
                         ToolbarItem {
                             HStack {
-                                toolbarButtons
-                                logMenu
+                                pauseButton
+                                shareButton
+                                clearButton
                             }
                         }
                     }
@@ -93,53 +111,100 @@ private struct LogViewContent: View {
             #endif
         }
 
+        #if os(iOS)
+            /// VPN4TV: Liquid Glass groups: what the list shows (search, pause),
+            /// then what is done with the log (share, clear), then the menu
+            /// when there is one. Each button keeps its title for VoiceOver and
+            /// for the bar's overflow menu.
+            @available(iOS 26.0, *)
+            private var glassToolbarContent: some View {
+                searchableContent.toolbar {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        searchButton
+                        pauseButton
+                    }
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        shareButton
+                        clearButton
+                    }
+                    if !remoteServers.isEmpty {
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                        ToolbarItem(placement: .topBarTrailing) {
+                            remoteServersMenu
+                        }
+                    }
+                }
+            }
+        #endif
+
         private var groupedToolbarContent: some View {
             searchableContent.toolbar {
                 ToolbarItemGroup {
-                    toolbarButtons
-                    logMenu
+                    if #available(iOS 17.0, macOS 14.0, *) {
+                        searchButton
+                    }
+                    pauseButton
+                    shareButton
+                    clearButton
+                    #if os(iOS)
+                        if !remoteServers.isEmpty {
+                            remoteServersMenu
+                        }
+                    #else
+                        // The share picker of macOS offers no Save or Copy.
+                        LogSaveMenu(dataModel: viewModel.dataModel)
+                    #endif
                 }
             }
         }
 
-        @ViewBuilder
-        private var toolbarButtons: some View {
-            if #available(iOS 17.0, macOS 14.0, *) {
-                Button(action: viewModel.toggleSearch) {
-                    Label("Search", systemImage: "magnifyingglass")
-                }
+        @available(iOS 17.0, macOS 14.0, *)
+        private var searchButton: some View {
+            Button(action: viewModel.toggleSearch) {
+                Label("Search", systemImage: "magnifyingglass")
             }
+        }
+
+        private var pauseButton: some View {
             Button(action: viewModel.togglePause) {
                 Label(
                     viewModel.isPaused ? NSLocalizedString("Resume", comment: "Resume log auto-scroll") : NSLocalizedString("Pause", comment: "Pause log auto-scroll"),
-                    systemImage: viewModel.isPaused ? "play.circle" : "pause.circle"
+                    systemImage: viewModel.isPaused ? "play" : "pause"
                 )
             }
         }
 
-        private var logMenu: AnyView {
-            #if canImport(UIKit)
-                if #available(iOS 16.0, *) {
-                    return AnyView(LogMenuButton(
-                        viewModel: viewModel,
-                        remoteServers: remoteServers,
-                        activeRemoteServerID: environments.remoteServer?.id,
-                        onSelectLocalDevice: { environments.exitRemoteControl() },
-                        onSelectRemoteServer: { server in
-                            guard environments.remoteServer?.id != server.id else { return }
-                            environments.enterRemoteControl(server)
-                        }
-                    ))
-                } else {
-                    // UIViewRepresentable views collapse to zero size in iOS 15 toolbars
-                    return AnyView(LogMenuView(viewModel: viewModel, remoteServers: remoteServers))
-                }
-            #else
-                return AnyView(LogMenuView(viewModel: viewModel))
-            #endif
+        /// VPN4TV: the whole log as a file, as Android's Share
+        /// (LogDataModel.prepareLogFile): the share sheet has Save to Files and Copy.
+        private var shareButton: some View {
+            LogShareButton(dataModel: viewModel.dataModel)
+        }
+
+        private var clearButton: some View {
+            Button(role: .destructive) {
+                confirmClear = true
+            } label: {
+                Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+            }
         }
 
         #if os(iOS)
+            /// What is left of the old menu: the remote servers, when there are some.
+            /// UIViewRepresentable views collapse to zero size in iOS 15 toolbars,
+            /// so iOS 15 has none.
+            private var remoteServersMenu: some View {
+                LogMenuButton(
+                    remoteServers: remoteServers,
+                    activeRemoteServerID: environments.remoteServer?.id,
+                    onSelectLocalDevice: { environments.exitRemoteControl() },
+                    onSelectRemoteServer: { server in
+                        guard environments.remoteServer?.id != server.id else { return }
+                        environments.enterRemoteControl(server)
+                    }
+                )
+            }
+
             private func reloadRemoteServers() async {
                 remoteServers = await (try? RemoteServerManager.list()) ?? []
             }
@@ -205,9 +270,114 @@ private struct LogViewContent: View {
 #endif
 
 #if !os(tvOS)
+    /// VPN4TV: the level shown, above the list as Android's chips («Все /
+    /// Сведения / Предупреждения / Ошибки», warnings and errors first), but as a
+    /// pop-up button: four Russian segments do not fit a phone's width.
+    private struct LogLevelRow: View {
+        @ObservedObject var viewModel: LogViewModel
+        #if os(iOS)
+            @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        #endif
+
+        /// «Все» is every line the core sends (trace); the others take the more
+        /// severe ones with them.
+        private static let levels: [LogLevel] = [.trace, .info, .warn, .error]
+
+        private var level: Int {
+            viewModel.selectedLogLevel ?? LogLevel.warn.rawValue
+        }
+
+        private var selection: Binding<Int> {
+            Binding(
+                get: { level },
+                set: { viewModel.selectedLogLevel = $0 }
+            )
+        }
+
+        private static func title(_ level: LogLevel) -> String {
+            level == .trace ? String(localized: "All") : level.title
+        }
+
+        private var levelTitle: String {
+            LogLevel(rawValue: level).map(Self.title) ?? ""
+        }
+
+        private var options: some View {
+            ForEach(Self.levels) { level in
+                Text(verbatim: Self.title(level)).tag(level.rawValue)
+            }
+        }
+
+        var body: some View {
+            #if os(macOS)
+                Picker("Level", selection: selection) {
+                    options
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            #else
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 0) {
+                            title
+                            levelMenu
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            title
+                            levelMenu
+                        }
+                    }
+                }
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+            #endif
+        }
+
+        #if os(iOS)
+            private var title: some View {
+                Text("Level")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+            }
+
+            /// A menu with the level as its label rather than a menu-style
+            /// picker: the label wraps at the accessibility text sizes instead
+            /// of being cut. Inside, the levels as a picker (checkmark on the
+            /// one shown); outside, the value with the pop-up button's chevrons.
+            private var levelMenu: some View {
+                Menu {
+                    Picker(selection: selection) {
+                        options
+                    } label: {
+                        EmptyView()
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(verbatim: levelTitle)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .imageScale(.small)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("Level"))
+                .accessibilityValue(Text(verbatim: levelTitle))
+            }
+        #endif
+    }
+
     #if canImport(UIKit)
         private struct LogMenuButton: UIViewRepresentable {
-            let viewModel: LogViewModel
             let remoteServers: [RemoteServer]
             let activeRemoteServerID: Int64?
             let onSelectLocalDevice: () -> Void
@@ -235,156 +405,57 @@ private struct LogViewContent: View {
                 }
             }
 
+            /// VPN4TV: the level, Save and Clear left this menu for the row above
+            /// the list and the bar's own buttons; the remote servers stay.
             private func createMenu() -> UIMenu {
-                let logLevelActions = [
+                let remoteControlActions = [
                     UIAction(
-                        title: NSLocalizedString("Default", comment: "Log level filter default option"),
-                        state: viewModel.selectedLogLevel == nil ? .on : .off
+                        title: NSLocalizedString("Local Device", comment: ""),
+                        state: activeRemoteServerID == nil ? .on : .off
                     ) { _ in
-                        viewModel.selectedLogLevel = nil
+                        onSelectLocalDevice()
                     },
-                ] + LogLevel.allCases.map { level in
+                ] + remoteServers.map { server in
                     UIAction(
-                        title: level.title,
-                        state: viewModel.selectedLogLevel == level.rawValue ? .on : .off
+                        title: server.displayName,
+                        state: server.id == activeRemoteServerID ? .on : .off
                     ) { _ in
-                        viewModel.selectedLogLevel = level.rawValue
+                        onSelectRemoteServer(server)
                     }
                 }
 
-                let logLevelMenu = UIMenu(
-                    title: NSLocalizedString("Log Level", comment: ""),
-                    image: UIImage(systemName: "slider.horizontal.3"),
-                    children: logLevelActions
-                )
-
-                let saveActions = [
-                    UIAction(
-                        title: NSLocalizedString("To Clipboard", comment: ""),
-                        image: UIImage(systemName: "doc.on.clipboard")
-                    ) { _ in
-                        viewModel.dataModel.copyToClipboard()
-                    },
-                    UIAction(
-                        title: NSLocalizedString("To File", comment: ""),
-                        image: UIImage(systemName: "arrow.down.doc")
-                    ) { _ in
-                        viewModel.dataModel.prepareLogFile()
-                        viewModel.dataModel.showFileExporter = true
-                    },
-                    UIAction(
-                        title: NSLocalizedString("Share", comment: ""),
-                        image: UIImage(systemName: "square.and.arrow.up")
-                    ) { _ in
-                        viewModel.dataModel.prepareLogFile()
-                    },
-                ]
-
-                let saveMenu = UIMenu(
-                    title: NSLocalizedString("Save", comment: ""),
-                    image: UIImage(systemName: "square.and.arrow.down"),
-                    children: saveActions
-                )
-
-                let clearAction = UIAction(
-                    title: NSLocalizedString("Clear Logs", comment: "Clear all logs"),
-                    image: UIImage(systemName: "trash"),
-                    attributes: .destructive
-                ) { _ in
-                    viewModel.dataModel.clearLogs()
-                }
-
-                var children: [UIMenuElement] = [logLevelMenu, saveMenu, clearAction]
-
-                if !remoteServers.isEmpty {
-                    let remoteControlActions = [
-                        UIAction(
-                            title: NSLocalizedString("Local Device", comment: ""),
-                            state: activeRemoteServerID == nil ? .on : .off
-                        ) { _ in
-                            onSelectLocalDevice()
-                        },
-                    ] + remoteServers.map { server in
-                        UIAction(
-                            title: server.displayName,
-                            state: server.id == activeRemoteServerID ? .on : .off
-                        ) { _ in
-                            onSelectRemoteServer(server)
-                        }
-                    }
-
-                    children.append(UIMenu(
-                        title: NSLocalizedString("Remote Control", comment: ""),
-                        options: .displayInline,
-                        children: remoteControlActions
-                    ))
-                }
-
-                return UIMenu(children: children)
+                return UIMenu(children: [UIMenu(
+                    title: NSLocalizedString("Remote Control", comment: ""),
+                    options: .displayInline,
+                    children: remoteControlActions
+                )])
             }
         }
     #endif
 
-    private struct LogMenuView: View {
-        let viewModel: LogViewModel
-        var remoteServers: [RemoteServer] = []
+    #if os(macOS)
+        /// macOS: what its share picker lacks.
+        private struct LogSaveMenu: View {
+            let dataModel: LogDataModel
 
-        var body: some View {
-            Menu {
-                if #unavailable(iOS 16.0) {
-                    // iOS 15 renders a bare Picker inline; wrap it to match the iOS 16+ submenu
-                    Menu {
-                        logLevelPicker
-                    } label: {
-                        Label("Log Level", systemImage: "slider.horizontal.3")
-                    }
-                } else {
-                    logLevelPicker
-                }
+            var body: some View {
                 Menu {
                     Button {
-                        viewModel.dataModel.copyToClipboard()
+                        dataModel.copyToClipboard()
                     } label: {
                         Label("To Clipboard", systemImage: "doc.on.clipboard")
                     }
                     Button {
-                        viewModel.dataModel.prepareLogFile()
-                        viewModel.dataModel.showFileExporter = true
+                        dataModel.prepareLogFile(export: true)
                     } label: {
                         Label("To File", systemImage: "arrow.down.doc")
-                    }
-                    Button {
-                        viewModel.dataModel.prepareLogFile()
-                    } label: {
-                        Label("Share", systemImage: "square.and.arrow.up")
                     }
                 } label: {
                     Label("Save", systemImage: "square.and.arrow.down")
                 }
-                Button(role: .destructive) {
-                    viewModel.dataModel.clearLogs()
-                } label: {
-                    Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
-                }
-            } label: {
-                Label("Others", systemImage: "line.3.horizontal.circle")
             }
         }
-
-        private var logLevelPicker: some View {
-            Picker(selection: Binding(
-                get: { viewModel.selectedLogLevel },
-                set: { viewModel.selectedLogLevel = $0 }
-            )) {
-                Text(NSLocalizedString("Default", comment: "Log level filter default option")).tag(Int?.none)
-                ForEach(LogLevel.allCases) { level in
-                    Text(level.name).tag(Int?.some(level.rawValue))
-                }
-            } label: {
-                Label("Log Level", systemImage: "slider.horizontal.3")
-            }
-        }
-    }
+    #endif
 #endif
 
 private struct LogContentInnerView: View {
@@ -440,11 +511,18 @@ private struct LogContentInnerView: View {
         #endif
     }
 
+    /// VPN4TV: as Android's log screen: connected with nothing at the level
+    /// shown, or not connected.
     private var emptyContent: some View {
         Group {
             if dataModel.isConnected {
                 if dataModel.initialLogsReceived {
-                    Text("Empty logs")
+                    // The search hides lines that are there: say so, as Android does.
+                    if !viewModel.searchText.isEmpty, dataModel.levelHasLines {
+                        Text("Nothing found")
+                    } else {
+                        Text("No entries at this level yet")
+                    }
                 } else {
                     ProgressView()
                 }
@@ -453,11 +531,14 @@ private struct LogContentInnerView: View {
                     environments.connect()
                 }
             } else {
-                Text("Service not started").onAppear {
+                Text("Connect the VPN to see the log").onAppear {
                     environments.connect()
                 }
             }
         }
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -572,7 +653,7 @@ private struct LogContentInnerView: View {
                     isPresented: $dataModel.showFileExporter,
                     document: dataModel.logFileURL.map { LogTextDocument(url: $0) },
                     contentType: .plainText,
-                    defaultFilename: "logs.txt"
+                    defaultFilename: dataModel.logFileURL?.lastPathComponent ?? "vpn4tv-log.txt"
                 ) { result in
                     dataModel.cleanupLogFile()
                     dataModel.logFileURL = nil
@@ -583,7 +664,9 @@ private struct LogContentInnerView: View {
                 .sheet(isPresented: $showShareSheet) {
                     if let url = dataModel.logFileURL {
                         #if os(iOS)
-                            ShareViewController(activityItems: [url])
+                            ShareViewController(activityItems: [url]) {
+                                showShareSheet = false
+                            }
                         #elseif os(macOS)
                             ShareView(items: [url], alert: $alert)
                         #endif
@@ -631,9 +714,20 @@ private struct LogContentInnerView: View {
     #if os(iOS)
         private struct ShareViewController: UIViewControllerRepresentable {
             let activityItems: [Any]
+            /// Closes the sheet that holds it once the share is done or cancelled.
+            var onComplete: () -> Void = {}
 
             func makeUIViewController(context _: Context) -> UIActivityViewController {
-                UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+                let controller = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
+                // Called also when one way of sharing is cancelled (a mail or
+                // Files window closed) while the sheet stays for another: close
+                // only when something was done or the sheet itself was closed.
+                controller.completionWithItemsHandler = { activityType, completed, _, _ in
+                    if completed || activityType == nil {
+                        onComplete()
+                    }
+                }
+                return controller
             }
 
             func updateUIViewController(_: UIActivityViewController, context _: Context) {}
@@ -668,4 +762,21 @@ private struct LogContentInnerView: View {
             }
         }
     #endif
+#endif
+
+#if !os(tvOS)
+    /// VPN4TV: Share as its own view, so it follows the log (off while there
+    /// are no lines, as Android's).
+    private struct LogShareButton: View {
+        @ObservedObject var dataModel: LogDataModel
+
+        var body: some View {
+            Button {
+                dataModel.prepareLogFile()
+            } label: {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .disabled(!dataModel.hasLines)
+        }
+    }
 #endif

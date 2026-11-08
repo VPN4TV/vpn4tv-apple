@@ -41,7 +41,7 @@ struct LogTextView: View {
         fileprivate var appliedIDs: [UUID] = []
         fileprivate var appliedLineLengths: [Int] = []
         fileprivate var appliedSearchText = ""
-        fileprivate var appliedColorHash: Int?
+        fileprivate var appliedStyleHash: Int?
         private var buildVersion = 0
         private var currentBuildTask: Task<Void, Never>?
 
@@ -55,8 +55,8 @@ struct LogTextView: View {
             case incremental(appendFrom: Int, dropFirst: Int)
         }
 
-        fileprivate func strategy(logs: [LogEntry], searchText: String, backgroundColorHash: Int) -> UpdateStrategy {
-            if appliedColorHash != backgroundColorHash || searchText != appliedSearchText {
+        fileprivate func strategy(logs: [LogEntry], searchText: String, styleHash: Int) -> UpdateStrategy {
+            if appliedStyleHash != styleHash || searchText != appliedSearchText {
                 return .fullRebuild
             }
             if logs.isEmpty {
@@ -82,10 +82,9 @@ struct LogTextView: View {
             logs: [LogEntry],
             strategy: UpdateStrategy,
             searchText: String,
-            backgroundColorHash: Int,
+            styleHash: Int,
             monoFont: PlatformFont,
-            defaultColor: PlatformColor,
-            backgroundColor: PlatformColor,
+            palette: LogPalette,
             applyUpdate: @escaping @MainActor (TextUpdate) -> Void
         ) {
             let startIndex: Int
@@ -113,8 +112,7 @@ struct LogTextView: View {
                 guard let built = try? await buildAttributedString(
                     logs: logs,
                     monoFont: monoFont,
-                    defaultColor: defaultColor,
-                    backgroundColor: backgroundColor,
+                    palette: palette,
                     searchText: searchText,
                     startIndex: startIndex
                 ) else { return }
@@ -148,18 +146,68 @@ struct LogTextView: View {
                     self.appliedIDs = newIDs
                     self.appliedLineLengths = newLineLengths
                     self.appliedSearchText = searchText
-                    self.appliedColorHash = backgroundColorHash
+                    self.appliedStyleHash = styleHash
                     self.currentBuildTask = nil
                 }
             }
         }
     }
 
+    /// VPN4TV: each line in one colour by its level, as on Android: errors (and
+    /// fatal, panic) red, warnings orange, info as plain text, debug and trace
+    /// dimmed. Resolved for the view's appearance and kept readable on its
+    /// background, so a change of appearance rebuilds the text (styleHash).
+    fileprivate struct LogPalette {
+        let error: PlatformColor
+        let warn: PlatformColor
+        let info: PlatformColor
+        let debug: PlatformColor
+        let background: PlatformColor
+
+        init(error: PlatformColor, warn: PlatformColor, info: PlatformColor, debug: PlatformColor, background: PlatformColor) {
+            self.error = error.adjustedForContrast(against: background)
+            self.warn = warn.adjustedForContrast(against: background)
+            self.info = info
+            self.debug = debug
+            self.background = background
+        }
+
+        func color(for level: Int) -> PlatformColor {
+            switch level {
+            case ...LogLevel.error.rawValue:
+                return error
+            case LogLevel.warn.rawValue:
+                return warn
+            case LogLevel.info.rawValue:
+                return info
+            default:
+                return debug
+            }
+        }
+
+        /// By the colours' components: the objects are new on every update, and
+        /// a changed hash rebuilds the whole text.
+        var hash: Int {
+            var hasher = Hasher()
+            for color in [error, warn, info, debug, background] {
+                var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+                #if os(macOS)
+                    color.usingColorSpace(.sRGB)?.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+                #else
+                    _ = color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+                #endif
+                for component in [red, green, blue, alpha] {
+                    hasher.combine(component)
+                }
+            }
+            return hasher.finalize()
+        }
+    }
+
     private func buildAttributedString(
         logs: [LogEntry],
         monoFont: PlatformFont,
-        defaultColor: PlatformColor,
-        backgroundColor: PlatformColor,
+        palette: LogPalette,
         searchText: String,
         startIndex: Int
     ) async throws -> (string: NSAttributedString, lineLengths: [Int]) {
@@ -173,37 +221,35 @@ struct LogTextView: View {
                 try Task.checkCancellation()
             }
 
-            let attributedString = ANSIColors.parseAnsiString(log.message)
-            let nsAttributedString = NSMutableAttributedString(string: String(attributedString.characters))
-
-            for run in attributedString.runs {
-                let range = NSRange(run.range, in: attributedString)
-                var color = run.foregroundColor.map { PlatformColor($0) } ?? defaultColor
-                color = color.adjustedForContrast(against: backgroundColor)
-
-                nsAttributedString.addAttribute(.foregroundColor, value: color, range: range)
-                nsAttributedString.addAttribute(.font, value: monoFont, range: range)
-            }
+            // LogEntry.text: the time it came, then the message without colour codes.
+            let line = NSMutableAttributedString(string: log.text, attributes: [
+                .foregroundColor: palette.color(for: log.level),
+                .font: monoFont,
+            ])
 
             if !searchText.isEmpty {
-                let fullString = nsAttributedString.string
+                // Case-insensitive, as LogDataModel filters; dark text on the
+                // yellow mark whatever the line's colour.
+                let fullString = line.string
                 var searchRange = fullString.startIndex ..< fullString.endIndex
 
-                while let range = fullString.range(of: searchText, range: searchRange) {
+                while let range = fullString.range(of: searchText, options: .caseInsensitive, range: searchRange, locale: .current) {
                     let nsRange = NSRange(range, in: fullString)
-                    nsAttributedString.addAttribute(.backgroundColor, value: highlightColor, range: nsRange)
+                    line.addAttribute(.backgroundColor, value: highlightColor, range: nsRange)
+                    line.addAttribute(.foregroundColor, value: PlatformColor.black, range: nsRange)
+                    if range.isEmpty { break }
                     searchRange = range.upperBound ..< fullString.endIndex
                 }
             }
 
-            lineLengths.append(nsAttributedString.length)
+            lineLengths.append(line.length)
             if offset > 0 {
                 result.append(NSAttributedString(string: "\n", attributes: [
-                    .foregroundColor: defaultColor,
+                    .foregroundColor: palette.info,
                     .font: monoFont,
                 ]))
             }
-            result.append(nsAttributedString)
+            result.append(line)
         }
         return (result, lineLengths)
     }
@@ -241,6 +287,17 @@ struct LogTextView: View {
         private static let monoFont = UIFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         private static let defaultColor = UIColor.label
 
+        /// The page under the log is the grouped background (NavigationPage).
+        private static func palette(for traits: UITraitCollection) -> LogPalette {
+            LogPalette(
+                error: UIColor.systemRed.resolvedColor(with: traits),
+                warn: UIColor.systemOrange.resolvedColor(with: traits),
+                info: UIColor.label.resolvedColor(with: traits),
+                debug: UIColor.secondaryLabel.resolvedColor(with: traits),
+                background: UIColor.systemGroupedBackground.resolvedColor(with: traits)
+            )
+        }
+
         func makeUIView(context _: Context) -> UITextView {
             let textView = UITextView()
             textView.isEditable = false
@@ -255,19 +312,18 @@ struct LogTextView: View {
         }
 
         func updateUIView(_ textView: UITextView, context: Context) {
-            let backgroundColor = UIColor.systemBackground.resolvedColor(with: textView.traitCollection)
-            let backgroundColorHash = backgroundColor.hash
+            let palette = Self.palette(for: textView.traitCollection)
+            let styleHash = palette.hash
 
-            let strategy = context.coordinator.strategy(logs: logs, searchText: searchText, backgroundColorHash: backgroundColorHash)
+            let strategy = context.coordinator.strategy(logs: logs, searchText: searchText, styleHash: styleHash)
             let shouldAutoScroll = shouldAutoScroll
             context.coordinator.scheduleUpdate(
                 logs: logs,
                 strategy: strategy,
                 searchText: searchText,
-                backgroundColorHash: backgroundColorHash,
+                styleHash: styleHash,
                 monoFont: Self.monoFont,
-                defaultColor: Self.defaultColor,
-                backgroundColor: backgroundColor,
+                palette: palette,
                 applyUpdate: { [weak textView] update in
                     guard let textView else { return }
                     let wasPinnedToBottom = Self.isPinnedToBottom(textView)
@@ -325,6 +381,23 @@ struct LogTextView: View {
         private static let monoFont = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         private static let defaultColor = NSColor.labelColor
 
+        private static func palette(for appearance: NSAppearance) -> LogPalette {
+            var palette: LogPalette!
+            appearance.performAsCurrentDrawingAppearance {
+                func resolved(_ color: NSColor) -> NSColor {
+                    color.usingColorSpace(.sRGB) ?? color
+                }
+                palette = LogPalette(
+                    error: resolved(.systemRed),
+                    warn: resolved(.systemOrange),
+                    info: resolved(.labelColor),
+                    debug: resolved(.secondaryLabelColor),
+                    background: resolved(.textBackgroundColor)
+                )
+            }
+            return palette
+        }
+
         func makeNSView(context _: Context) -> NSScrollView {
             let scrollView = NSScrollView()
             scrollView.hasVerticalScroller = true
@@ -356,19 +429,18 @@ struct LogTextView: View {
             guard let textView = scrollView.documentView as? NSTextView else { return }
             guard let textStorage = textView.textStorage else { return }
 
-            let backgroundColor = NSColor.textBackgroundColor
-            let backgroundColorHash = backgroundColor.hash
+            let palette = Self.palette(for: textView.effectiveAppearance)
+            let styleHash = palette.hash
 
-            let strategy = context.coordinator.strategy(logs: logs, searchText: searchText, backgroundColorHash: backgroundColorHash)
+            let strategy = context.coordinator.strategy(logs: logs, searchText: searchText, styleHash: styleHash)
             let shouldAutoScroll = shouldAutoScroll
             context.coordinator.scheduleUpdate(
                 logs: logs,
                 strategy: strategy,
                 searchText: searchText,
-                backgroundColorHash: backgroundColorHash,
+                styleHash: styleHash,
                 monoFont: Self.monoFont,
-                defaultColor: Self.defaultColor,
-                backgroundColor: backgroundColor,
+                palette: palette,
                 applyUpdate: { [weak textView, weak textStorage] update in
                     guard let textView, let textStorage else { return }
                     let wasPinnedToBottom = Self.isPinnedToBottom(textView)

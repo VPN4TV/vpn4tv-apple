@@ -10792,7 +10792,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Восстановить"
+            "value": "Продолжить"
           }
         },
         "zh-Hans": {
@@ -16516,6 +16516,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удерживайте кнопку выбора на ключе, чтобы обновить, переименовать или удалить его."
+          }
+        }
+      }
+    },
+    "Level": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уровень"
+          }
+        }
+      }
+    },
+    "No entries at this level yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записей этого уровня пока нет"
+          }
+        }
+      }
+    },
+    "Connect the VPN to see the log": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите VPN, чтобы видеть журнал"
+          }
+        }
+      }
+    },
+    "Nothing found": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не найдено"
           }
         }
       }

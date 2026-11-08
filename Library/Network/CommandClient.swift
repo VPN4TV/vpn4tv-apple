@@ -9,10 +9,36 @@ public struct LogEntry: Identifiable {
     public let id = UUID()
     public let level: Int
     public let message: String
+    /// VPN4TV: when the app got the line. The core's lines carry no clock time:
+    /// the command server's stream takes them from the core's platform writer,
+    /// which formats them as "INFO[0012] …" (seconds since the core started)
+    /// whatever log.timestamp says (that option only reaches the core's own
+    /// stderr or file output), and a libbox log entry has only a level and a
+    /// message. Lines sent as the backlog on connect get the connect time.
+    public let date: Date
+    /// VPN4TV: the line as the log screen shows, searches and shares it: the
+    /// time it came (HH:mm:ss), then the message without its ANSI colour codes.
+    public let text: String
 
-    public init(level: Int, message: String) {
+    public init(level: Int, message: String, date: Date = Date()) {
         self.level = level
         self.message = message
+        self.date = date
+        text = Self.clockTime(date) + " " + Self.withoutColorCodes(message)
+    }
+
+    private static let colorCode = try! NSRegularExpression(pattern: "\u{001B}\\[[;\\d]*m")
+
+    static func withoutColorCodes(_ message: String) -> String {
+        guard message.contains("\u{001B}") else { return message }
+        return colorCode.stringByReplacingMatches(in: message, range: NSRange(message.startIndex..., in: message), withTemplate: "")
+    }
+
+    /// HH:mm:ss in the device's time zone, without a formatter shared across threads.
+    static func clockTime(_ date: Date) -> String {
+        let local = Int(date.timeIntervalSince1970.rounded(.down)) + TimeZone.current.secondsFromGMT(for: date)
+        let seconds = (local % 86400 + 86400) % 86400
+        return String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
     }
 }
 
@@ -395,11 +421,12 @@ public class CommandClient: ObservableObject {
             }
             guard isActiveConnection() else { return }
 
-            // Collect new logs
+            // Collect new logs, stamped with the time they came (LogEntry.date)
             var newLogs: [LogEntry] = []
+            let received = Date()
             while messageList.hasNext() {
                 let logEntry = messageList.next()!
-                newLogs.append(LogEntry(level: Int(logEntry.level), message: logEntry.message))
+                newLogs.append(LogEntry(level: Int(logEntry.level), message: logEntry.message, date: received))
             }
 
             DispatchQueue.main.async { [self] in
