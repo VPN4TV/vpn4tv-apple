@@ -9,20 +9,22 @@ public struct STUNTestView: View {
 
     public init() {}
 
+    // VPN4TV: the app's own green, yellow and red, readable as text in the
+    // light appearance too (VPN4TVBrand).
     private func natMappingColor(_ value: Int32) -> Color {
         switch value {
-        case LibboxNATMappingEndpointIndependent: .green
-        case LibboxNATMappingAddressDependent: .yellow
-        case LibboxNATMappingAddressAndPortDependent: .red
+        case LibboxNATMappingEndpointIndependent: .vpn4tvSuccess
+        case LibboxNATMappingAddressDependent: .vpn4tvCaution
+        case LibboxNATMappingAddressAndPortDependent: .vpn4tvFailure
         default: .primary
         }
     }
 
     private func natFilteringColor(_ value: Int32) -> Color {
         switch value {
-        case LibboxNATFilteringEndpointIndependent: .green
-        case LibboxNATFilteringAddressDependent: .yellow
-        case LibboxNATFilteringAddressAndPortDependent: .red
+        case LibboxNATFilteringEndpointIndependent: .vpn4tvSuccess
+        case LibboxNATFilteringAddressDependent: .vpn4tvCaution
+        case LibboxNATFilteringAddressAndPortDependent: .vpn4tvFailure
         default: .primary
         }
     }

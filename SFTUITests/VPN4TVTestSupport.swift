@@ -9,8 +9,14 @@ import XCTest
 class VPN4TVDeviceTestCase: XCTestCase {
     let app = XCUIApplication()
 
+    /// Launch arguments of every run: the home screen's status carries its
+    /// language-independent key (`state()`) only under the tests, where
+    /// VoiceOver does not read it after the status.
+    static let launchArguments = ["-vpn4tv.ui_tests", "YES"]
+
     override func setUpWithError() throws {
         continueAfterFailure = false
+        app.launchArguments = Self.launchArguments
         app.launch()
     }
 

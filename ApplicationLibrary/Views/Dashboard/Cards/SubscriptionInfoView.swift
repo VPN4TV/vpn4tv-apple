@@ -33,15 +33,20 @@ struct SubscriptionInfoView: View {
 
     private var isOwn: Bool { remoteURL?.contains("api.vpn4tv.com") == true }
 
-    private var expiryText: (String, Bool)? { // (text, isExpired)
+    private var expiryText: (String, Bool, String)? { // (text, isExpired, VoiceOver's text)
         guard let e = info?.expireEpochSec, e > 0 else { return nil }
         let date = Date(timeIntervalSince1970: Double(e))
         let f = DateFormatter()
         f.dateFormat = "d MMM yyyy"
         if info?.isExpired == true {
-            return (String(localized: "Expired"), true)
+            let text = String(localized: "Expired")
+            return (text, true, text)
         }
-        return (String(format: String(localized: "Until %@"), f.string(from: date)), false)
+        // VPN4TV: «До 18 марта 2027» says what lasts only by where it stands,
+        // under the key; VoiceOver hears it in words (HIG, VoiceOver ›
+        // navigation: relationships that are only visual).
+        let until = f.string(from: date)
+        return (String(format: String(localized: "Until %@"), until), false, String(format: String(localized: "Key valid until %@"), until))
     }
 
     private var trafficText: String? {
@@ -57,12 +62,15 @@ struct SubscriptionInfoView: View {
                     Label(traffic, systemImage: "arrow.up.arrow.down")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                if let (text, expired) = expiryText {
+                if let (text, expired, spoken) = expiryText {
                     // VPN4TV: as on Android, an expired key reads in red and
                     // nothing more; a start refreshes it first (ExtensionProfile).
+                    // The app's red: the system's read 3.2:1 as small text on
+                    // the light background.
                     Label(text, systemImage: "calendar")
                         .font(.footnote)
-                        .foregroundStyle(expired ? .red : .secondary)
+                        .foregroundStyle(expired ? Color.vpn4tvFailure : Color.secondary)
+                        .accessibilityLabel(Text(verbatim: spoken))
                 }
             }
         }

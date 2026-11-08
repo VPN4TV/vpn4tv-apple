@@ -14,6 +14,7 @@ public struct CoreView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var isLoading = true
     @State private var alert: AlertState?
+    @State private var confirmDestroy = false
 
     @State private var disableDeprecatedWarnings = false
 
@@ -80,18 +81,21 @@ public struct CoreView: View {
                                         await openInFilesApp()
                                     }
                                 } label: {
-                                    Label("Browse", systemImage: "folder.fill")
+                                    // VPN4TV: a verb and where it goes, not
+                                    // «Обзор» (HIG, writing: buttons are verbs).
+                                    Label("Open in Files", systemImage: "folder")
                                 }
                             }
                         #endif
+                        // VPN4TV: red by its role, not painted; says what it
+                        // clears, not a bare «Очистить».
                         FormButton(role: .destructive) {
                             Task {
                                 await confirmDestroyWorkingDirectory()
                             }
                         } label: {
-                            Label("Destroy", systemImage: "trash.fill")
+                            Label("Clear core data", systemImage: "trash")
                         }
-                        .foregroundColor(.red)
                     }
                     #endif
                 }
@@ -99,6 +103,20 @@ public struct CoreView: View {
         }
         .navigationTitle("Core")
         .alert($alert)
+        // VPN4TV: the working directory holds the core's cache and the crash
+        // and memory reports not sent yet: it asks before deleting them, and
+        // not only while the VPN runs (HIG, feedback: warn before data loss
+        // that cannot be undone).
+        .confirmationDialog("Clear the working directory?", isPresented: $confirmDestroy, titleVisibility: .visible) {
+            Button("Destroy", role: .destructive) {
+                Task {
+                    await destroyWorkingDirectory()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The core's cache and the crash and memory reports not sent yet are deleted.")
+        }
         .onAppear {
             guard !isLoading else {
                 return
@@ -197,7 +215,7 @@ public struct CoreView: View {
                 secondaryButton: .cancel()
             )
         } else {
-            await destroyWorkingDirectory()
+            confirmDestroy = true
         }
     }
 

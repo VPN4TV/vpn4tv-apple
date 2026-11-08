@@ -37,8 +37,18 @@ import SwiftUI
 #elseif os(iOS)
     struct PlainTextView: UIViewRepresentable {
         let content: String
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-        private static let monoFont = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        /// VPN4TV: 12 pt monospaced at the default text size, larger or
+        /// smaller with the system's text size as the caption 1 style it
+        /// stands for (HIG, typography › Dynamic Type): the crash and memory
+        /// reports stayed 12 pt at every size.
+        private static func monoFont(for size: DynamicTypeSize) -> UIFont {
+            UIFontMetrics(forTextStyle: .caption1).scaledFont(
+                for: UIFont.monospacedSystemFont(ofSize: 12, weight: .regular),
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+            )
+        }
 
         func makeUIView(context _: Context) -> UITextView {
             let textView = UITextView()
@@ -48,14 +58,21 @@ import SwiftUI
             textView.backgroundColor = .clear
             textView.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
             textView.textContainer.lineFragmentPadding = 0
-            textView.font = Self.monoFont
+            textView.font = Self.monoFont(for: dynamicTypeSize)
             textView.textColor = .label
             textView.text = content
             textView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             return textView
         }
 
-        func updateUIView(_: UITextView, context _: Context) {}
+        /// A new text size sets the font again, and the text lays out anew.
+        func updateUIView(_ textView: UITextView, context _: Context) {
+            let font = Self.monoFont(for: dynamicTypeSize)
+            if textView.font?.pointSize != font.pointSize {
+                textView.font = font
+                textView.invalidateIntrinsicContentSize()
+            }
+        }
     }
 
 #elseif os(macOS)

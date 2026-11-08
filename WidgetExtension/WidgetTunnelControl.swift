@@ -44,7 +44,8 @@ enum WidgetTunnelControl {
         guard let manager = try await loadManager() else {
             NSLog("[WidgetTunnelControl] No tunnel configuration found")
             throw NSError(domain: "WidgetTunnelControl", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "Tunnel configuration not found",
+                // VPN4TV: in the user's language, saying what to do.
+                NSLocalizedDescriptionKey: String(localized: "Open VPN4TV and allow the VPN first."),
             ])
         }
 

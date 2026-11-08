@@ -36,7 +36,9 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         let prefs = tunnel.overridePreferences ?? ExtensionProvider.OverridePreferences()
         let autoRouteUseSubRangesByDefault = prefs.autoRouteUseSubRangesByDefault
         let excludeAPNs = prefs.excludeAPNsRoute
-        let excludeDefaultRoute = prefs.excludeDefaultRoute
+        // VPN4TV: no "Hide VPN Icon" (0.0.0.0/31 and ::/127 excluded to hide the
+        // system's VPN icon): App Review 2.5.9 rejects apps that alter native
+        // interface elements; removed with its setting on every platform.
         let systemProxyEnabled = prefs.systemProxyEnabled
 
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
@@ -94,13 +96,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
                 let ipv4RoutePrefix = inet4RouteExcludeAddressIterator.next()!
                 ipv4ExcludeRoutes.append(NEIPv4Route(destinationAddress: ipv4RoutePrefix.address()!.value, subnetMask: ipv4RoutePrefix.mask()!.value))
             }
-            if excludeDefaultRoute, !ipv4Routes.isEmpty {
-                if !ipv4ExcludeRoutes.contains(where: { it in
-                    it.destinationAddress == "0.0.0.0" && it.destinationSubnetMask == "255.255.255.254"
-                }) {
-                    ipv4ExcludeRoutes.append(NEIPv4Route(destinationAddress: "0.0.0.0", subnetMask: "255.255.255.254"))
-                }
-            }
             if excludeAPNs, !ipv4Routes.isEmpty {
                 if !ipv4ExcludeRoutes.contains(where: { it in
                     it.destinationAddress == "17.0.0.0" && it.destinationSubnetMask == "255.0.0.0"
@@ -148,14 +143,6 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             while inet6RouteExcludeAddressIterator.hasNext() {
                 let ipv6RoutePrefix = inet6RouteExcludeAddressIterator.next()!
                 ipv6ExcludeRoutes.append(NEIPv6Route(destinationAddress: ipv6RoutePrefix.address()!.value, networkPrefixLength: NSNumber(value: ipv6RoutePrefix.prefix())))
-            }
-
-            if excludeDefaultRoute, !ipv6Routes.isEmpty {
-                if !ipv6ExcludeRoutes.contains(where: { it in
-                    it.destinationAddress == "::" && it.destinationNetworkPrefixLength == 127
-                }) {
-                    ipv6ExcludeRoutes.append(NEIPv6Route(destinationAddress: "::", networkPrefixLength: 127))
-                }
             }
 
             ipv6Settings.includedRoutes = ipv6Routes

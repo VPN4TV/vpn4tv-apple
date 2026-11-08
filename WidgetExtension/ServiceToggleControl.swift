@@ -9,16 +9,19 @@ struct ServiceToggleControl: ControlWidget {
             provider: Provider()
         ) { value in
             // VPN4TV: VPN4TV in Control Center in place of sing-box, translated
-            // in this extension's Localizable.xcstrings.
+            // in this extension's Localizable.xcstrings; its symbol the VPN4TV
+            // logo, a custom symbol in this extension's asset catalog
+            // (tools/icon/control_symbol.py), not sing-box's box. On and off as
+            // the control itself shows them, in the system's tint, not
+            // sing-box's grey blue.
             ControlWidgetToggle(
                 "VPN4TV",
                 isOn: value,
                 action: ToggleServiceControlIntent()
             ) { isOn in
-                Label(isOn ? "Running" : "Stopped", systemImage: "shippingbox.fill")
+                Label(isOn ? "Running" : "Stopped", image: "vpn4tv.logo")
                     .controlWidgetActionHint(isOn ? "Stop" : "Start")
             }
-            .tint(.init(red: CGFloat(Double(69) / 255), green: CGFloat(Double(90) / 255), blue: CGFloat(Double(100) / 255)))
         }
         .displayName("VPN4TV")
         .description("Start or stop VPN4TV.")

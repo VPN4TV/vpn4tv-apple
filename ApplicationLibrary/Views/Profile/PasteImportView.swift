@@ -19,6 +19,10 @@ public struct PasteImportView: View {
         self.onImported = onImported
     }
 
+    private var canImport: Bool {
+        !importing && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     public var body: some View {
         FormView {
             Section {
@@ -29,25 +33,40 @@ public struct PasteImportView: View {
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
                     #endif
+                    // VPN4TV: the field's name for VoiceOver; the instruction
+                    // above it is the section's header, not its label.
+                    .accessibilityLabel(Text("Key or link"))
             } header: {
                 Text("Paste a key link (https://…) or a server key (vless:// / vmess:// / trojan:// / ss://). Multiple lines allowed.")
             }
             if let errorText {
-                Text(verbatim: errorText).foregroundStyle(.red).font(.footnote)
+                // VPN4TV: the app's red: the system's read 3.6:1 as small
+                // text on the light row.
+                Text(verbatim: errorText).foregroundStyle(Color.vpn4tvFailure).font(.footnote)
             }
             Section {
                 FormButton {
                     doImport()
                 } label: {
                     HStack {
-                        Label("Import", systemImage: "square.and.arrow.down")
+                        // VPN4TV: a verb (HIG, writing: buttons are verbs),
+                        // not the noun «Импорт».
+                        Label("Add", systemImage: "square.and.arrow.down")
                         if importing { Spacer(); ProgressView() }
                     }
+                    // VPN4TV: dimmed while there is nothing to import, in the
+                    // tint when there is: the row kept the colours of a working
+                    // one, white text and a blue symbol (HIG, color: one look
+                    // per state).
+                    .foregroundStyle(canImport ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.secondary))
                 }
-                .disabled(importing || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(!canImport)
             }
         }
-        .navigationTitle("Import from link or key")
+        // VPN4TV: a title under 15 characters (HIG, toolbars › titles):
+        // «Импорт по ссылке или ключу» was cut off at the default text size;
+        // the Settings row keeps the longer name.
+        .navigationTitle("Import key")
     }
 
     private func doImport() {

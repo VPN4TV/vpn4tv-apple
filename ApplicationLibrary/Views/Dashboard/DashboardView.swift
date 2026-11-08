@@ -9,7 +9,6 @@ public struct DashboardView: View {
     @StateObject private var cardConfiguration = DashboardCardConfiguration()
 
     #if os(iOS)
-        @State private var showCardManagement = false
         @State private var remoteServers: [RemoteServer] = []
     #endif
 
@@ -29,27 +28,15 @@ public struct DashboardView: View {
                     Task { await coordinator.reload() }
                 #endif
             }
+        // VPN4TV: no menu of upstream's dashboard cards: Home replaced them, and
+        // in the bar Home now shows it would sit next to Update key.
         #if os(iOS)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    othersMenu
-                }
-            }
             .onAppear {
                 Task { await reloadRemoteServers() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .remoteServersUpdated)) { _ in
                 Task { await reloadRemoteServers() }
             }
-            .sheet(isPresented: $showCardManagement, onDismiss: {
-                Task { await cardConfiguration.reload() }
-            }, content: {
-                if #available(iOS 16.0, *) {
-                    CardManagementSheet().presentationDetents([.large]).presentationDragIndicator(.visible)
-                } else {
-                    CardManagementSheet()
-                }
-            })
         #endif
         #if os(tvOS)
             .navigationDestination(item: $environments.pendingImportRemoteProfile) { request in
@@ -81,18 +68,6 @@ public struct DashboardView: View {
     }
 
     #if os(iOS)
-        private var othersMenu: some View {
-            Menu {
-                Button {
-                    showCardManagement = true
-                } label: {
-                    Label("Dashboard Items", systemImage: "square.grid.2x2")
-                }
-            } label: {
-                Label("Others", systemImage: "line.3.horizontal.circle")
-            }
-        }
-
         private func reloadRemoteServers() async {
             remoteServers = await (try? RemoteServerManager.list()) ?? []
         }

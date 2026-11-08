@@ -59,6 +59,16 @@ class ApplicationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
         return true
     }
 
+    /// VPN4TV: the windows' scene delegate takes the Home Screen quick action
+    /// (QuickActions.swift); SwiftUI keeps the scenes and their content.
+    func application(_: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options _: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        if connectingSceneSession.role == .windowApplication {
+            configuration.delegateClass = QuickActionSceneDelegate.self
+        }
+        return configuration
+    }
+
     func userNotificationCenter(_: UNUserNotificationCenter, willPresent _: UNNotification) async -> UNNotificationPresentationOptions {
         .banner
     }

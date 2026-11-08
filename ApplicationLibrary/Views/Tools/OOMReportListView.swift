@@ -6,6 +6,7 @@ import SwiftUI
 public struct OOMReportListView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var isLoading = true
+    @State private var confirmDeleteAll = false
     #if os(tvOS)
         @State private var selectedReport: OOMReport?
     #endif
@@ -118,6 +119,17 @@ public struct OOMReportListView: View {
         #if os(macOS)
             .alert($alert)
         #endif
+        // VPN4TV: every report goes at once and for good: it asks first (HIG,
+        // pull-down buttons: confirm a destructive item). On the page, not on
+        // the menu, which the bar may move into its overflow.
+        .confirmationDialog("Delete all reports?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+            Button("Delete All", role: .destructive) {
+                Task {
+                    await manager.deleteAll()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         #if os(tvOS)
         .navigationDestination(item: $selectedReport) { report in
             OOMReportDetailView(report: report)
@@ -133,13 +145,12 @@ public struct OOMReportListView: View {
                 if !manager.reports.isEmpty {
                     ToolbarItem(placement: .confirmationAction) {
                         Button {
-                            Task {
-                                await manager.deleteAll()
-                            }
+                            confirmDeleteAll = true
                         } label: {
                             Image(systemName: "trash.fill")
                         }
                         .tint(.red)
+                        .accessibilityLabel(Text("Delete All"))
                     }
                 }
                 if let profile = environments.extensionProfile {
@@ -149,18 +160,20 @@ public struct OOMReportListView: View {
                 }
             #else
                 if let profile = environments.extensionProfile {
-                    OOMReportToolbarMenu(manager: manager, profile: profile)
+                    OOMReportToolbarMenu(manager: manager, profile: profile, onDeleteAll: {
+                        confirmDeleteAll = true
+                    })
                 } else if !manager.reports.isEmpty {
                     Menu {
                         Button(role: .destructive) {
-                            Task {
-                                await manager.deleteAll()
-                            }
+                            confirmDeleteAll = true
                         } label: {
                             Label("Delete All", systemImage: "trash.fill")
                         }
                     } label: {
-                        Label("Others", systemImage: "line.3.horizontal.circle")
+                        // VPN4TV: the system's «More», titled, not a symbol
+                        // in a circle (HIG, toolbars: no borders).
+                        Label("Others", systemImage: "ellipsis")
                     }
                 }
             #endif
@@ -199,6 +212,7 @@ public struct OOMReportListView: View {
             } label: {
                 Image(systemName: "memorychip")
             }
+            .accessibilityLabel(Text("Fetch Memory Report"))
             .alert($alert)
         }
     }
@@ -206,6 +220,8 @@ public struct OOMReportListView: View {
     private struct OOMReportToolbarMenu: View {
         let manager: OOMReportManager
         @ObservedObject var profile: ExtensionProfile
+        /// Asks first, on the page (OOMReportListView).
+        let onDeleteAll: () -> Void
         @State private var alert: AlertState?
 
         var body: some View {
@@ -217,15 +233,15 @@ public struct OOMReportListView: View {
                 }
                 if !manager.reports.isEmpty {
                     Button(role: .destructive) {
-                        Task {
-                            await manager.deleteAll()
-                        }
+                        onDeleteAll()
                     } label: {
                         Label("Delete All", systemImage: "trash.fill")
                     }
                 }
             } label: {
-                Label("Others", systemImage: "line.3.horizontal.circle")
+                // VPN4TV: the system's «More», titled, not a symbol in a
+                // circle (HIG, toolbars: no borders).
+                Label("Others", systemImage: "ellipsis")
             }
             .alert($alert)
         }

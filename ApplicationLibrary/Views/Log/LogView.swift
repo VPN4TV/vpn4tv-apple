@@ -387,7 +387,12 @@ private struct LogViewContent: View {
             func makeUIView(context _: Context) -> UIButton {
                 let button = UIButton(type: .system)
                 let config = UIImage.SymbolConfiguration(scale: .large)
-                button.setImage(UIImage(systemName: "line.3.horizontal.circle", withConfiguration: config), for: .normal)
+                // VPN4TV: a symbol of what the menu is (remote control), not a
+                // circled one, and its name for VoiceOver: a symbol alone said
+                // «Три горизонтальные линии в круге» (HIG, toolbars; iPhone Duo:
+                // every bar item titled).
+                button.setImage(UIImage(systemName: "antenna.radiowaves.left.and.right", withConfiguration: config), for: .normal)
+                button.accessibilityLabel = NSLocalizedString("Remote Control", comment: "")
                 if #available(iOS 26.0, *) {
                     button.tintColor = colorScheme == .dark ? .white : .black
                 }
@@ -403,6 +408,14 @@ private struct LogViewContent: View {
                 if #available(iOS 17.0, *) {
                     uiView.tintColor = colorScheme == .dark ? .white : .black
                 }
+            }
+
+            /// VPN4TV: 44 × 44 pt to tap, as the bar's own buttons (HIG,
+            /// buttons): the symbol alone made it 26 pt wide.
+            @available(iOS 16.0, *)
+            func sizeThatFits(_: ProposedViewSize, uiView: UIButton, context _: Context) -> CGSize? {
+                let size = uiView.intrinsicContentSize
+                return CGSize(width: max(44, size.width), height: max(44, size.height))
             }
 
             /// VPN4TV: the level, Save and Clear left this menu for the row above
@@ -604,6 +617,10 @@ private struct LogContentInnerView: View {
                 while let range = messageString.range(of: searchText, range: searchRange) {
                     if let attributedRange = Range<AttributedString.Index>(range, in: attributedString) {
                         attributedString[attributedRange].backgroundColor = .yellow
+                        // VPN4TV: dark text on the yellow mark, as on the
+                        // iPhone: the light text of the dark appearance read
+                        // 1.4:1 on it.
+                        attributedString[attributedRange].foregroundColor = .black
                     }
                     searchRange = range.upperBound ..< messageString.endIndex
                 }

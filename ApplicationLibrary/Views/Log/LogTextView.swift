@@ -283,9 +283,20 @@ struct LogTextView: View {
         let font: Font
         let shouldAutoScroll: Bool
         let searchText: String
+        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-        private static let monoFont = UIFont.monospacedSystemFont(ofSize: 11, weight: .regular)
         private static let defaultColor = UIColor.label
+
+        /// VPN4TV: 11 pt monospaced at the default text size, larger or smaller
+        /// with the system's text size as the caption 2 style it stands for
+        /// (HIG, typography › Dynamic Type): it stayed 11 pt at every size. A
+        /// new size rebuilds the text (styleHash).
+        private static func monoFont(for size: DynamicTypeSize) -> UIFont {
+            UIFontMetrics(forTextStyle: .caption2).scaledFont(
+                for: UIFont.monospacedSystemFont(ofSize: 11, weight: .regular),
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+            )
+        }
 
         /// The page under the log is the grouped background (NavigationPage).
         private static func palette(for traits: UITraitCollection) -> LogPalette {
@@ -306,14 +317,18 @@ struct LogTextView: View {
             textView.backgroundColor = .clear
             textView.textContainerInset = UIEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
             textView.textContainer.lineFragmentPadding = 0
-            textView.font = Self.monoFont
+            textView.font = Self.monoFont(for: dynamicTypeSize)
             textView.textColor = Self.defaultColor
             return textView
         }
 
         func updateUIView(_ textView: UITextView, context: Context) {
+            let monoFont = Self.monoFont(for: dynamicTypeSize)
             let palette = Self.palette(for: textView.traitCollection)
-            let styleHash = palette.hash
+            var style = Hasher()
+            style.combine(palette.hash)
+            style.combine(monoFont.pointSize)
+            let styleHash = style.finalize()
 
             let strategy = context.coordinator.strategy(logs: logs, searchText: searchText, styleHash: styleHash)
             let shouldAutoScroll = shouldAutoScroll
@@ -322,7 +337,7 @@ struct LogTextView: View {
                 strategy: strategy,
                 searchText: searchText,
                 styleHash: styleHash,
-                monoFont: Self.monoFont,
+                monoFont: monoFont,
                 palette: palette,
                 applyUpdate: { [weak textView] update in
                     guard let textView else { return }
@@ -332,7 +347,7 @@ struct LogTextView: View {
                     } else {
                         textView.textStorage.apply(update, separatorAttributes: [
                             .foregroundColor: Self.defaultColor,
-                            .font: Self.monoFont,
+                            .font: monoFont,
                         ])
                     }
                     if shouldAutoScroll, update.replaceAll || wasPinnedToBottom {

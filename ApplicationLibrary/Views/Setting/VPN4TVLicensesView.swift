@@ -52,6 +52,8 @@ public struct VPN4TVLicensesView: View {
                 #endif
             }
         }
-        .navigationTitle("Open-source licenses")
+        // VPN4TV: a title under 15 characters (HIG, toolbars › titles):
+        // «Лицензии с открытым кодом» was cut off; the Settings row keeps it.
+        .navigationTitle("Licenses")
     }
 }

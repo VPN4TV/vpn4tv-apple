@@ -3,35 +3,90 @@ import Foundation
 import Library
 
 // VPN4TV: VPN4TV in the titles the Shortcuts app and Siri show, in place of
-// sing-box, translated in this extension's Localizable.xcstrings.
+// sing-box, translated in this extension's Localizable.xcstrings, as are the
+// errors (Library's own, which this extension's bundle has to carry too: their
+// String(localized:) looks in the running bundle).
+private func shortcutError(_ message: String) -> NSError {
+    NSError(domain: "IntentsExtension", code: 0, userInfo: [NSLocalizedDescriptionKey: message])
+}
+
+/// No VPN configuration yet: the app has not been allowed to add it.
+private var vpnNotAllowedError: NSError {
+    shortcutError(String(localized: "Open VPN4TV and allow the VPN first."))
+}
+
+private var noKeysError: NSError {
+    shortcutError(String(localized: "Add a key in VPN4TV first."))
+}
+
+private func keyNotFoundError(_ name: String) -> NSError {
+    shortcutError(String(localized: "Key “\(name)” not found."))
+}
+
+/// The key a command runs with: the one named, else the current one. Asks
+/// which only when there is no current key and more than one to choose from
+/// (`choices`: the keys the command can run with).
+private func resolveKey(
+    _ name: String?,
+    choices: (([Profile]) -> [Profile])? = nil,
+    parameter: IntentParameter<String?>
+) async throws -> Profile {
+    let profiles = try await ProfileManager.list()
+    if profiles.isEmpty {
+        throw noKeysError
+    }
+    if let name {
+        if let named = profiles.first(where: { $0.name == name }) {
+            return named
+        }
+        // Shortcuts saved before the key became optional pass "default" for
+        // the current key.
+        if name != "default" {
+            throw keyNotFoundError(name)
+        }
+    }
+    let selectedID = await SharedPreferences.selectedProfileID.get()
+    if let current = profiles.first(where: { $0.id == selectedID }) {
+        return current
+    }
+    let candidates = choices?(profiles) ?? profiles
+    if candidates.count <= 1 {
+        // None left to choose from: the caller's own check says why.
+        return candidates.first ?? profiles[0]
+    }
+    let chosen = try await parameter.requestDisambiguation(among: candidates.map(\.name), dialog: "Which key?")
+    guard let profile = candidates.first(where: { $0.name == chosen }) else {
+        throw keyNotFoundError(chosen)
+    }
+    return profile
+}
+
 struct StartServiceIntent: AppIntent {
     static var title: LocalizedStringResource = "Start VPN4TV"
 
     static var description =
-        IntentDescription("Start or reload VPN4TV with the specified key")
+        IntentDescription("Start VPN4TV with the current key or with the one you choose.")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Start VPN4TV with key \(\.$profile).")
+        Summary("Start VPN4TV") {
+            \.$profile
+        }
     }
 
-    @Parameter(title: "Key", optionsProvider: ProfileProvider())
-    var profile: String
+    // VPN4TV: optional: Siri and the App Shortcut start with the current key
+    // without asking (App Review 2.5.11); "default" is no longer offered.
+    @Parameter(title: "Key", description: "If none is chosen, the current key is used.", requestValueDialog: "Which key?", optionsProvider: ProfileProvider())
+    var profile: String?
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard let extensionProfile = try await (ExtensionProfile.load()) else {
-            throw NSError(domain: "IntentsExtension", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "NetworkExtension not installed")])
+        guard let extensionProfile = try await ExtensionProfile.load() else {
+            throw vpnNotAllowedError
         }
-        let profileList = try await ProfileManager.list()
-        let specifiedProfile = profileList.first { $0.name == profile }
+        let key = try await resolveKey(profile, parameter: $profile)
         var profileChanged = false
-        if let specifiedProfile {
-            let specifiedProfileID = specifiedProfile.mustID
-            if await SharedPreferences.selectedProfileID.get() != specifiedProfileID {
-                await SharedPreferences.selectedProfileID.set(specifiedProfileID)
-                profileChanged = true
-            }
-        } else if profile != "default" {
-            throw NSError(domain: "IntentsExtension", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Specified profile not found: \(profile)")])
+        if await SharedPreferences.selectedProfileID.get() != key.mustID {
+            await SharedPreferences.selectedProfileID.set(key.mustID)
+            profileChanged = true
         }
         if await extensionProfile.status == .connected {
             if !profileChanged {
@@ -58,8 +113,8 @@ struct RestartServiceIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard let extensionProfile = try await (ExtensionProfile.load()) else {
-            return .result(value: false)
+        guard let extensionProfile = try await ExtensionProfile.load() else {
+            throw vpnNotAllowedError
         }
         if await extensionProfile.status == .connected {
             try await extensionProfile.reloadService()
@@ -83,7 +138,7 @@ struct StopServiceIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard let extensionProfile = try await (ExtensionProfile.load()) else {
+        guard let extensionProfile = try await ExtensionProfile.load() else {
             return .result(value: false)
         }
         try await extensionProfile.stop()
@@ -101,17 +156,20 @@ struct ToggleServiceIntent: AppIntent {
         Summary("Toggle VPN4TV")
     }
 
-    func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard let extensionProfile = try await (ExtensionProfile.load()) else {
-            return .result(value: false)
+    // VPN4TV: the state it left behind, said and shown (HIG, App Shortcuts:
+    // audio-only devices), without the app's name (HIG, Siri). Start, Stop and
+    // Restart stay silent: their result is in their name, and upstream dropped
+    // the dialogs to spare shortcuts a confirmation (1d9b4b6).
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> & ProvidesDialog {
+        guard let extensionProfile = try await ExtensionProfile.load() else {
+            throw vpnNotAllowedError
         }
         if await extensionProfile.status.isConnected {
             try await extensionProfile.stop()
-            return .result(value: false)
-
+            return .result(value: false, dialog: "VPN is off")
         } else {
             try await extensionProfile.start()
-            return .result(value: true)
+            return .result(value: true, dialog: "VPN is on")
         }
     }
 }
@@ -127,7 +185,7 @@ struct GetServiceStatus: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard let extensionProfile = try await (ExtensionProfile.load()) else {
+        guard let extensionProfile = try await ExtensionProfile.load() else {
             return .result(value: false)
         }
         return await .result(value: extensionProfile.status.isConnected)
@@ -146,7 +204,7 @@ struct GetCurrentProfile: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         guard let profile = try await ProfileManager.get(SharedPreferences.selectedProfileID.get()) else {
-            throw NSError(domain: "IntentsExtension", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "No profile selected")])
+            throw shortcutError(String(localized: "No key is selected."))
         }
         return .result(value: profile.name)
     }
@@ -156,35 +214,32 @@ struct UpdateProfileIntent: AppIntent {
     static var title: LocalizedStringResource = "Update VPN4TV Key"
 
     static var description =
-        IntentDescription("Update the specified VPN4TV key")
+        IntentDescription("Update the current VPN4TV key or the one you choose.")
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Update VPN4TV key \(\.$profile).")
+        Summary("Update VPN4TV Key") {
+            \.$profile
+        }
     }
 
-    @Parameter(title: "Key", optionsProvider: RemoteProfileProvider())
-    var profile: String
+    // VPN4TV: optional, as in Start: without it the current key is updated.
+    @Parameter(title: "Key", description: "If none is chosen, the current key is used.", requestValueDialog: "Which key?", optionsProvider: RemoteProfileProvider())
+    var profile: String?
 
     init() {}
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> {
-        guard let profile = try await ProfileManager.get(by: profile) else {
-            throw NSError(domain: "IntentsExtension", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Specified profile not found: \(profile)")])
+        let key = try await resolveKey(profile, choices: { $0.filter { $0.type == .remote } }, parameter: $profile)
+        if key.type != .remote {
+            throw shortcutError(String(localized: "This key has no link to update from."))
         }
-        if profile.type != .remote {
-            throw NSError(domain: "IntentsExtension", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Specified profile is not a remote profile")])
-        }
-        try await profile.updateRemoteProfile()
+        try await key.updateRemoteProfile()
         return .result(value: true)
     }
 }
 
 class ProfileProvider: DynamicOptionsProvider {
     func results() async throws -> [String] {
-        var profileNames = try await ProfileManager.list().map(\.name)
-        if !profileNames.contains("default") {
-            profileNames.insert("default", at: 0)
-        }
-        return profileNames
+        try await ProfileManager.list().map(\.name)
     }
 }
 
@@ -195,16 +250,27 @@ class RemoteProfileProvider: DynamicOptionsProvider {
 }
 
 struct ServiceShortcuts: AppShortcutsProvider {
+    // VPN4TV: the phrases are translated in AppShortcuts.xcstrings, with the
+    // everyday ways to say them («Включи…», «Подключи…»); Start and Stop as a
+    // pair of symbols, Toggle as power, Update key as in the app.
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StartServiceIntent(),
-            phrases: ["Start \(.applicationName)"],
+            phrases: [
+                "Start \(.applicationName)",
+                "Turn on \(.applicationName)",
+                "Connect \(.applicationName)",
+            ],
             shortTitle: "Start",
-            systemImageName: "power"
+            systemImageName: "play.fill"
         )
         AppShortcut(
             intent: StopServiceIntent(),
-            phrases: ["Stop \(.applicationName)"],
+            phrases: [
+                "Stop \(.applicationName)",
+                "Turn off \(.applicationName)",
+                "Disconnect \(.applicationName)",
+            ],
             shortTitle: "Stop",
             systemImageName: "stop.fill"
         )
@@ -212,19 +278,19 @@ struct ServiceShortcuts: AppShortcutsProvider {
             intent: RestartServiceIntent(),
             phrases: ["Restart \(.applicationName)"],
             shortTitle: "Restart",
-            systemImageName: "arrow.clockwise"
+            systemImageName: "arrow.triangle.2.circlepath"
         )
         AppShortcut(
             intent: ToggleServiceIntent(),
             phrases: ["Toggle \(.applicationName)"],
             shortTitle: "Toggle",
-            systemImageName: "arrow.triangle.2.circlepath"
+            systemImageName: "power"
         )
         AppShortcut(
             intent: UpdateProfileIntent(),
-            phrases: ["Update \(.applicationName) profile"],
+            phrases: ["Update \(.applicationName) key"],
             shortTitle: "Update Key",
-            systemImageName: "arrow.down.circle"
+            systemImageName: "arrow.clockwise"
         )
     }
 }

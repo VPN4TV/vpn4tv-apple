@@ -17,7 +17,7 @@ final class VPN4TVPhoneTour: XCTestCase {
         ("App", "Приложение"), ("Auto-Connect", "Автоподключение"), ("Packet Tunnel", "Туннель"),
         ("Import from link or key", "Импорт по ссылке или ключу"), ("Core", "Ядро"),
         ("Diagnostics", "Диагностика"), ("Data and privacy", "Данные и конфиденциальность"),
-        ("Open-source licenses", "Лицензии с открытым кодом"), ("Profile Override", "Переопределение конфигурации"),
+        ("Open-source licenses", "Лицензии с открытым кодом"), ("Routes", "Маршруты"),
     ]
 
     override func setUpWithError() throws {
@@ -47,9 +47,12 @@ final class VPN4TVPhoneTour: XCTestCase {
         (status.value as? String) ?? ""
     }
 
+    /// `-vpn4tv.ui_tests YES` on every launch: the home screen's status carries
+    /// its language-independent key (`state()`) only under the tests, where
+    /// VoiceOver does not read it after the status.
     private func launch(_ arguments: [String] = []) {
         XCUIDevice.shared.orientation = .portrait
-        app.launchArguments = arguments
+        app.launchArguments = ["-vpn4tv.ui_tests", "YES"] + arguments
         app.launch()
         let notice = app.buttons["vpn4tv.dataNotice.continue"]
         if arguments.isEmpty, notice.waitForExistence(timeout: 4) {
@@ -66,12 +69,23 @@ final class VPN4TVPhoneTour: XCTestCase {
         print("VPN4TV-TEST status \(state())")
     }
 
-    /// The sheet's own Done (an identifier: the first button of some
-    /// navigation bar may be the screen under the sheet), else a swipe down.
+    /// The sheet's own close button (the first button of some navigation bar
+    /// may be the screen under the sheet): by its identifier where the bar
+    /// keeps it, else the system close button by its name (Home's bar has no
+    /// close button).
+    private func sheetCloseButton() -> XCUIElement {
+        let byIdentifier = app.buttons["vpn4tv.sheetClose"]
+        if byIdentifier.exists {
+            return byIdentifier
+        }
+        return app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Закрыть", "Close"])).firstMatch
+    }
+
+    /// The sheet's close button, else a swipe down.
     private func closeSheet() {
-        let done = app.buttons["vpn4tv.sheetDone"]
-        if done.waitForExistence(timeout: 2), done.isHittable {
-            done.tap()
+        let close = sheetCloseButton()
+        if close.waitForExistence(timeout: 2), close.isHittable {
+            close.tap()
         } else {
             app.swipeDown(velocity: .fast)
         }
@@ -160,7 +174,7 @@ final class VPN4TVPhoneTour: XCTestCase {
                 }
                 guard tapIfVisible(row, server) else { return }
                 Thread.sleep(forTimeInterval: 1.5)
-                guard tapIfVisible(app.buttons["vpn4tv.sheetDone"], "Done") else { return }
+                guard tapIfVisible(sheetCloseButton(), "the sheet's close button") else { return }
                 Thread.sleep(forTimeInterval: 1)
             }
             print("VPN4TV-TEST server after: \(selector.label)")

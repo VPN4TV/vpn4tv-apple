@@ -51,7 +51,7 @@
 					<string>iPadOS</string>
 				</array>
 				<key>NSApplicationServiceUsageDescription</key>
-				<string>Import a VPN4TV subscription from other devices</string>
+				<string>Import a VPN4TV key from other devices</string>
 			</dict>
 			<dict>
 				<key>NSApplicationServiceIdentifier</key>
@@ -67,7 +67,7 @@
 		</array>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VPN4TV uses the local network so you can import a subscription from another device on the same Wi-Fi.</string>
+	<string>VPN4TV uses the local network so you can import a key from another device on the same Wi-Fi.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

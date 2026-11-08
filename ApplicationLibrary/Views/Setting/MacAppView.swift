@@ -4,6 +4,8 @@ import SwiftUI
 #if os(macOS)
     import AppKit
     import ServiceManagement
+#elseif os(iOS)
+    import UIKit
 #endif
 
 public struct AppView: View {
@@ -53,14 +55,18 @@ public struct AppView: View {
                 }
             } else {
                 FormView {
-                    Picker("Language", selection: $selectedLanguage) {
-                        ForEach(Self.supportedLanguages, id: \.code) { language in
-                            Text(language.name).tag(language.code)
+                    #if os(iOS)
+                        languageRow
+                    #else
+                        Picker("Language", selection: $selectedLanguage) {
+                            ForEach(Self.supportedLanguages, id: \.code) { language in
+                                Text(language.name).tag(language.code)
+                            }
                         }
-                    }
-                    .onChangeCompat(of: selectedLanguage) { newValue in
-                        updateLanguage(newValue)
-                    }
+                        .onChangeCompat(of: selectedLanguage) { newValue in
+                            updateLanguage(newValue)
+                        }
+                    #endif
 
                     #if os(macOS)
                         FormToggle("Start At Login", "Launch the application when you log in to the system.", $startAtLogin) { newValue in
@@ -306,6 +312,52 @@ public struct AppView: View {
             .navigationBarTitleDisplayMode(.inline)
         #endif
     }
+
+    #if os(iOS)
+        // VPN4TV: on iOS the app's language is the system's own per-app
+        // setting, which applies at once; a copy of it here asked for a
+        // restart and implied the system's did not apply (HIG, settings:
+        // respect systemwide settings, offer a button that opens the system
+        // Settings instead). The row shows the language in use and opens the
+        // app's page there; the Mac keeps its picker.
+        private var languageRow: some View {
+            Section {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    HStack {
+                        Text("Language")
+                        Spacer()
+                        Text(verbatim: Self.languageInUse)
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "arrow.up.forward.app")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .foregroundStyle(.primary)
+                .accessibilityHint(Text("Opens VPN4TV in the system Settings"))
+            } footer: {
+                Text("The app's language is chosen in the system Settings, on the VPN4TV page. If there is no language choice there, add a second language under General › Language & Region.")
+            }
+        }
+
+        /// The language the app shows now, by its own name («Русский»).
+        private static var languageInUse: String {
+            var code = Bundle.main.preferredLocalizations.first ?? "en"
+            if code == "Base" {
+                code = Bundle.main.developmentLocalization ?? "en"
+            }
+            let locale = Locale(identifier: code)
+            guard let name = locale.localizedString(forIdentifier: code), !name.isEmpty else {
+                return code
+            }
+            return name.prefix(1).uppercased(with: locale) + name.dropFirst()
+        }
+    #endif
 
     private func loadSettings() async {
         selectedLanguage = Self.currentLanguage()

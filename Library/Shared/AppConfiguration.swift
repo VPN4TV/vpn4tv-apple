@@ -15,6 +15,11 @@ public enum AppConfiguration {
         return value
     }()
 
+    /// VPN4TV: the app's id in the App Store (the number in its apps.apple.com
+    /// link), nil while the app is not in the store: Settings shows «Оценить в
+    /// App Store» only once it is set.
+    public static let appStoreID: String? = nil
+
     public static var teamID: String {
         guard let dotIndex = appGroupID.firstIndex(of: ".") else {
             fatalError("Invalid appGroupID format: \(appGroupID)")

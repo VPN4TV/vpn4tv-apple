@@ -7,6 +7,7 @@ public struct CrashReportListView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var isLoading = true
     @State private var alert: AlertState?
+    @State private var confirmDeleteAll = false
     #if os(tvOS)
         @State private var showCrashTrigger = false
         @State private var selectedReport: CrashReport?
@@ -62,6 +63,17 @@ public struct CrashReportListView: View {
         }
         .navigationTitle("Crash Report")
         .alert($alert)
+        // VPN4TV: every report goes at once and for good: it asks first (HIG,
+        // pull-down buttons: confirm a destructive item). On the page, not on
+        // the menu, which the bar may move into its overflow.
+        .confirmationDialog("Delete all reports?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
+            Button("Delete All", role: .destructive) {
+                Task {
+                    await manager.deleteAll()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         #if os(tvOS)
             .navigationDestination(item: $selectedReport) { report in
                 CrashReportDetailView(report: report)
@@ -84,18 +96,18 @@ public struct CrashReportListView: View {
                     } label: {
                         Image(systemName: "ant.fill")
                     }
+                    .accessibilityLabel(Text("Crash Trigger"))
                 }
             }
             if !manager.reports.isEmpty {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
-                        Task {
-                            await manager.deleteAll()
-                        }
+                        confirmDeleteAll = true
                     } label: {
                         Image(systemName: "trash.fill")
                     }
                     .tint(.red)
+                    .accessibilityLabel(Text("Delete All"))
                 }
             }
         }
@@ -127,15 +139,15 @@ public struct CrashReportListView: View {
                             }
                             if !manager.reports.isEmpty {
                                 Button(role: .destructive) {
-                                    Task {
-                                        await manager.deleteAll()
-                                    }
+                                    confirmDeleteAll = true
                                 } label: {
                                     Label("Delete All", systemImage: "trash.fill")
                                 }
                             }
                         } label: {
-                            Label("Others", systemImage: "line.3.horizontal.circle")
+                            // VPN4TV: the system's «More», titled, not a
+                            // symbol in a circle (HIG, toolbars: no borders).
+                            Label("Others", systemImage: "ellipsis")
                         }
                     }
                 }

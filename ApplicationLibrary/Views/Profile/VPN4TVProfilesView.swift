@@ -4,9 +4,11 @@ import SwiftUI
 // VPN4TV: the subscriptions screen, as Android's ProfilesScreen, opened from the
 // subscription name on Home: every profile with its server's host, the selected
 // one ticked. A tap selects it (a connected tunnel switches at once); each one
-// can be updated, renamed and deleted: on iOS and the Mac by swipe or the
-// context menu, on tvOS from the menu of a long press. Deleting takes its config,
-// sidecars and kept state along (ProfileRemover).
+// can be updated, renamed and deleted: on iOS from the row's own actions button
+// (and by swipe or the context menu), on the Mac by swipe or the context menu,
+// on tvOS from the menu of a long press. Renaming opens inside this sheet's
+// navigation, not as a second sheet over it (on the Mac, its own sheet).
+// Deleting takes its config, sidecars and kept state along (ProfileRemover).
 @MainActor
 public struct VPN4TVProfilesView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
@@ -22,16 +24,23 @@ public struct VPN4TVProfilesView: View {
         content
             .navigationTitle("Keys")
             .alert($alert)
+        #if os(macOS)
             .sheet(item: $renaming) { profile in
                 NavigationStackCompat {
                     RenameProfileView(name: profile.name) { name in
                         await rename(profile, to: name)
                     }
                 }
-                #if os(macOS)
                 .frame(minWidth: 360, minHeight: 200)
-                #endif
             }
+        #else
+            // HIG, sheets: one sheet at a time; Back returns to the keys.
+            .pushDestination(item: $renaming) { profile in
+                RenameProfileView(name: profile.name) { name in
+                    await rename(profile, to: name)
+                }
+            }
+        #endif
             .task { await reload() }
             .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
     }
@@ -66,12 +75,19 @@ public struct VPN4TVProfilesView: View {
             #else
                 List {
                     ForEach(profiles, id: \.mustID) { profile in
-                        Button {
-                            select(profile)
-                        } label: {
-                            rowLabel(profile)
+                        HStack(spacing: 4) {
+                            Button {
+                                select(profile)
+                            } label: {
+                                rowLabel(profile)
+                            }
+                            .buttonStyle(.plain)
+                            // The tick is for the eye; VoiceOver hears «selected».
+                            .accessibilityAddTraits(profile.id == selectedID ? .isSelected : [])
+                            #if os(iOS)
+                                actionsButton(profile)
+                            #endif
                         }
-                        .buttonStyle(.plain)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button {
                                 confirmDelete(profile)
@@ -94,14 +110,15 @@ public struct VPN4TVProfilesView: View {
 
     private func rowLabel(_ profile: Profile) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "checkmark")
-                .foregroundStyle(.green)
-                .opacity(profile.id == selectedID ? 1 : 0)
-                .accessibilityHidden(profile.id != selectedID)
+            // VPN4TV: the tick as in the server list: in front, in the tint,
+            // not green (green says «connected» and «fast» elsewhere).
+            SelectionCheckmark(isSelected: profile.id == selectedID)
             VStack(alignment: .leading, spacing: 2) {
+                // The whole name over two lines before it is cut: no other
+                // screen shows it (HIG, typography › Dynamic Type).
                 Text(verbatim: profile.name)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 if let host = host(of: profile) {
                     Text(verbatim: host)
                         .font(.footnote)
@@ -117,6 +134,23 @@ public struct VPN4TVProfilesView: View {
         .contentShape(Rectangle())
     }
 
+    #if os(iOS)
+        /// VPN4TV: the key's actions without a hidden gesture (HIG, accessibility
+        /// › mobility: alternatives to gestures; context menus: their items in
+        /// the main interface too): the same menu as the long press, 44 pt.
+        private func actionsButton(_ profile: Profile) -> some View {
+            Menu {
+                menuItems(profile)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(String(format: String(localized: "Actions for the key %@"), profile.name)))
+        }
+    #endif
+
     #if os(tvOS)
         // The row is one button: a tap selects, a long press opens the menu
         // (update, rename, delete). Icon buttons beside the row read badly
@@ -128,18 +162,19 @@ public struct VPN4TVProfilesView: View {
                 rowLabel(profile)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .accessibilityAddTraits(profile.id == selectedID ? .isSelected : [])
             .contextMenu { menuItems(profile) }
         }
     #endif
 
     @ViewBuilder private func menuItems(_ profile: Profile) -> some View {
-        if canUpdate(profile) {
+        // Hidden, not dimmed, while a key is being updated (HIG, menus).
+        if canUpdate(profile), updatingID == nil {
             Button {
                 update(profile)
             } label: {
                 Label("Update key", systemImage: "arrow.clockwise")
             }
-            .disabled(updatingID != nil)
         }
         Button {
             renaming = profile
@@ -250,7 +285,12 @@ public struct VPN4TVProfilesView: View {
     }
 }
 
-// VPN4TV: a name field in a sheet: alerts take no text field before iOS 16.
+// VPN4TV: a name field on its own screen, pushed inside the Keys sheet (an
+// alert is for what needs attention, not for typing, and takes no text field
+// before iOS 16). iPhone and iPad: Back on the left, Save on the right as the
+// bar's confirm button (HIG, sheets › iOS: the next step of a sheet); tvOS:
+// Save in the content, the remote's Back to leave; the Mac: its own sheet with
+// Cancel.
 private struct RenameProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
@@ -266,30 +306,72 @@ private struct RenameProfileView: View {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var canSave: Bool {
+        !saving && !trimmed.isEmpty
+    }
+
+    private func save() {
+        guard canSave else { return }
+        saving = true
+        Task {
+            await onSave(trimmed)
+            dismiss()
+        }
+    }
+
     var body: some View {
         FormView {
             Section {
                 TextField("Name", text: $name, prompt: Text("Required"))
                     .autocorrectionDisabled(true)
+                #if os(iOS)
+                    .submitLabel(.done)
+                    .onSubmit(save)
+                #endif
             }
-            Section {
-                FormButton {
-                    saving = true
-                    Task {
-                        await onSave(trimmed)
-                        dismiss()
+            #if !os(iOS)
+                Section {
+                    FormButton {
+                        save()
+                    } label: {
+                        Label("Save", systemImage: "checkmark")
                     }
-                } label: {
-                    Label("Save", systemImage: "checkmark")
+                    .disabled(!canSave)
                 }
-                .disabled(saving || trimmed.isEmpty)
-            }
+            #endif
         }
         .navigationTitle("Rename")
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    saveButton
+                        .disabled(!canSave)
+                }
+            }
+        #elseif os(macOS)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        #elseif os(tvOS)
+            // As every pushed page on the TV (FormNavigationLink).
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    BackButton()
+                }
+            }
+        #endif
+    }
+
+    #if os(iOS)
+        @ViewBuilder private var saveButton: some View {
+            if #available(iOS 26.0, *) {
+                Button(role: .confirm, action: save)
+            } else {
+                Button("Save", action: save)
             }
         }
-    }
+    #endif
 }

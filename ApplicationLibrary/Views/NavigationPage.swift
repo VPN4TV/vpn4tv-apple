@@ -52,7 +52,10 @@ public extension NavigationPage {
     var title: String {
         switch self {
         case .dashboard:
-            return String(localized: "Dashboard")
+            // VPN4TV: «Главная», as on Android: the tab holds the connection,
+            // the key and the server (HIG, tab bars: a label that says what
+            // the tab contains); «Панель» was upstream's dashboard.
+            return String(localized: "Home")
         #if os(macOS)
             case .groups:
                 return String(localized: "Groups")
@@ -66,10 +69,13 @@ public extension NavigationPage {
         }
     }
 
+    // VPN4TV: one kind of symbol, filled by the iPhone's tab bar itself (HIG,
+    // tab bars: filled symbols): a house for Home in place of the Mac's
+    // command-key window, a plain gear for Settings in place of the circled one.
     private var iconImage: String {
         switch self {
         case .dashboard:
-            return "text.and.command.macwindow"
+            return "house"
         #if os(macOS)
             case .groups:
                 return "rectangle.3.group.fill"
@@ -79,7 +85,7 @@ public extension NavigationPage {
         case .logs:
             return "list.bullet.rectangle"
         case .settings:
-            return "gear.circle.fill"
+            return "gearshape"
         }
     }
 

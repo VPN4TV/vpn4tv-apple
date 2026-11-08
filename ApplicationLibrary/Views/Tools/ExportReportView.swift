@@ -57,7 +57,7 @@
                     VStack(spacing: 16) {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 64))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Color.vpn4tvSuccess)
                         Text("Export Complete")
                             .font(.headline)
                     }

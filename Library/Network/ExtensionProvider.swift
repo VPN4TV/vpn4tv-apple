@@ -63,7 +63,6 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     public struct OverridePreferences {
         public var includeAllNetworks: Bool = false
         public var systemProxyEnabled: Bool = true
-        public var excludeDefaultRoute: Bool = false
         public var autoRouteUseSubRangesByDefault: Bool = false
         public var excludeAPNsRoute: Bool = false
     }
@@ -85,7 +84,6 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         overridePreferences = OverridePreferences(
             includeAllNetworks: (options["includeAllNetworks"] as? NSNumber)?.boolValue ?? false,
             systemProxyEnabled: (options["systemProxyEnabled"] as? NSNumber)?.boolValue ?? true,
-            excludeDefaultRoute: (options["excludeDefaultRoute"] as? NSNumber)?.boolValue ?? false,
             autoRouteUseSubRangesByDefault: (options["autoRouteUseSubRangesByDefault"] as? NSNumber)?.boolValue ?? false,
             excludeAPNsRoute: (options["excludeAPNsRoute"] as? NSNumber)?.boolValue ?? false
         )

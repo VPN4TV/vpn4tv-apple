@@ -16,7 +16,7 @@ private struct SidebarContentView: View {
         List(selection: $localSelection) {
             if profile.status.isConnectedStrict {
                 Section(NavigationPage.dashboard.title) {
-                    Label("Overview", systemImage: "text.and.command.macwindow")
+                    Label("Overview", systemImage: "house")
                         .tint(.textColor)
                         .tag(NavigationPage.dashboard)
                     if hasGroups {
@@ -76,7 +76,7 @@ private struct RemoteSidebarContentView: View {
     var body: some View {
         List(selection: $localSelection) {
             Section(NavigationPage.dashboard.title) {
-                Label("Overview", systemImage: "text.and.command.macwindow")
+                Label("Overview", systemImage: "house")
                     .tint(.textColor)
                     .tag(NavigationPage.dashboard)
                 if hasGroups {

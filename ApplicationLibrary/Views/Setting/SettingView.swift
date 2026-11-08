@@ -67,7 +67,9 @@ public struct SettingView: View {
             case .onDemandRules:
                 return String(localized: "Auto-Connect")
             case .profileOverride:
-                return String(localized: "Profile Override")
+                // VPN4TV: what is left of upstream's Profile Override are two
+                // route switches: named for them, under 15 characters.
+                return String(localized: "Routes")
             case .remoteControl:
                 return String(localized: "Remote Control")
             case .sponsors:
@@ -75,22 +77,32 @@ public struct SettingView: View {
             }
         }
 
+        // VPN4TV: outline symbols throughout, as SF Symbols suggest next to
+        // text in a list, each by the row's meaning (HIG, sf-symbols and
+        // icons: one style): upstream's were filled and outline mixed, some
+        // named by the system for something else (app.badge.fill reads
+        // «Уведомления», filemenu.and.selection, aspectratio.fill). All exist
+        // since iOS 14 except autostartstop (iOS 16.1).
         private var iconImage: String {
             switch self {
             case .app:
-                return "app.badge.fill"
+                return "slider.horizontal.3"
             case .core:
-                return "shippingbox.fill"
+                return "cpu"
             case .packetTunnel:
-                return "aspectratio.fill"
+                return "lock.shield"
             case .onDemandRules:
-                return "filemenu.and.selection"
+                // The automatic start and stop sign; a circular arrow before it.
+                if #available(iOS 16.1, *) {
+                    return "autostartstop"
+                }
+                return "arrow.triangle.2.circlepath"
             case .profileOverride:
-                return "square.dashed.inset.filled"
+                return "point.topleft.down.curvedto.point.bottomright.up"
             case .remoteControl:
                 return "antenna.radiowaves.left.and.right"
             case .sponsors:
-                return "heart.fill"
+                return "heart"
             }
         }
 
@@ -167,6 +179,10 @@ public struct SettingView: View {
 
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var hwid = ""
+    #if !os(tvOS)
+        @State private var installationIDCopied = false
+        @State private var copiedReset: Task<Void, Never>?
+    #endif
     @State private var fakeDnsOn = true
     @State private var bypassLanOn = true
     @State private var allThroughVpnOn = false
@@ -176,12 +192,68 @@ public struct SettingView: View {
 
     // VPN4TV: connection toggles ported from Android Settings — FakeDNS (DNS-block
     // bypass, default on) and a single "connect automatically" that drives the
-    // always-on on-demand rule (vs the buried OnDemandRules screen).
+    // always-on on-demand rule (vs the buried OnDemandRules screen). Each says
+    // what it does in Android's words (HIG, writing: if the label isn't
+    // enough, add an explanation): in its section's footer on the iPhone and
+    // the TV, right under the switch, so the TV's focus brings it into view;
+    // in the label on the Mac, as FormToggle does there.
     @ViewBuilder private var vpn4tvConnectionSection: some View {
-        Section("Connection") {
-            Toggle(isOn: $fakeDnsOn) {
-                Label("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled")
+        #if os(macOS)
+            Section("Connection") {
+                fakeDnsToggle {
+                    explainedLabel("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled", Self.fakeDnsExplanation)
+                }
+                bypassLanToggle {
+                    explainedLabel("Bypass LAN", systemImage: "point.3.connected.trianglepath.dotted", Self.bypassLanExplanation)
+                }
+                importLink
             }
+        #else
+            Section {
+                fakeDnsToggle {
+                    Label("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled")
+                }
+            } header: {
+                Text("Connection")
+            } footer: {
+                Text(Self.fakeDnsExplanation)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Section {
+                bypassLanToggle {
+                    Label("Bypass LAN", systemImage: "point.3.connected.trianglepath.dotted")
+                }
+            } footer: {
+                Text(Self.bypassLanExplanation)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Section {
+                importLink
+            }
+        #endif
+    }
+
+    private static var fakeDnsExplanation: LocalizedStringKey {
+        "Site addresses are looked up on the VPN server, so your ISP can't spoof them. Turn off if connecting hangs."
+    }
+
+    private static var bypassLanExplanation: LocalizedStringKey {
+        "Local network bypasses the VPN: Chromecast, media servers, router and printers keep working."
+    }
+
+    #if os(macOS)
+        private func explainedLabel(_ title: LocalizedStringKey, systemImage: String, _ explanation: LocalizedStringKey) -> some View {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(title, systemImage: systemImage)
+                Text(explanation)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    #endif
+
+    private func fakeDnsToggle(@ViewBuilder label: () -> some View) -> some View {
+        Toggle(isOn: $fakeDnsOn, label: label)
             .onChangeCompat(of: fakeDnsOn) { value in
                 Task {
                     // VPN4TV: .task loading the saved value lands here too: only a
@@ -194,9 +266,10 @@ public struct SettingView: View {
                     await environments.extensionProfile?.refreshStartOptionsSnapshot()
                 }
             }
-            Toggle(isOn: $bypassLanOn) {
-                Label("Bypass LAN", systemImage: "house")
-            }
+    }
+
+    private func bypassLanToggle(@ViewBuilder label: () -> some View) -> some View {
+        Toggle(isOn: $bypassLanOn, label: label)
             .onChangeCompat(of: bypassLanOn) { value in
                 Task {
                     // VPN4TV: as FakeDNS above.
@@ -205,23 +278,25 @@ public struct SettingView: View {
                     await environments.extensionProfile?.refreshStartOptionsSnapshot()
                 }
             }
-            // Auto-connect lives in the Automatic Start screen (on-demand modes);
-            // a duplicate toggle here was redundant.
-            // Bring-your-own-key import lives in Settings, matching Android.
-            #if os(tvOS)
-                FormNavigationLink {
-                    LanImportView().environmentObject(environments)
-                } label: {
-                    Label("Import over local network", systemImage: "network")
-                }
-            #else
-                FormNavigationLink {
-                    PasteImportView().environmentObject(environments)
-                } label: {
-                    Label("Import from link or key", systemImage: "link")
-                }
-            #endif
-        }
+    }
+
+    // Auto-connect lives in the Automatic Start screen (on-demand modes);
+    // a duplicate toggle here was redundant.
+    // Bring-your-own-key import lives in Settings, matching Android.
+    @ViewBuilder private var importLink: some View {
+        #if os(tvOS)
+            FormNavigationLink {
+                LanImportView().environmentObject(environments)
+            } label: {
+                Label("Import over local network", systemImage: "network")
+            }
+        #else
+            FormNavigationLink {
+                PasteImportView().environmentObject(environments)
+            } label: {
+                Label("Import from link or key", systemImage: "link")
+            }
+        #endif
     }
 
     // VPN4TV: "Everything through VPN" — off: Russian sites and services go
@@ -313,51 +388,56 @@ public struct SettingView: View {
                 Text(verbatim: "VPN4TV \(Bundle.main.version)")
                     .foregroundStyle(.secondary)
             }
+            // VPN4TV: one stop for VoiceOver, «Версия, VPN4TV …»: the symbol
+            // was a stop of its own, read «Информация» (HIG, VoiceOver:
+            // decorative images left out).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Version"))
+            .accessibilityValue(Text(verbatim: "VPN4TV \(Bundle.main.version)"))
             // Tapping the core row opens the Core service screen (data size,
             // working directory) — no separate top-level menu entry.
             FormNavigationLink {
                 CoreView()
             } label: {
                 HStack {
-                    Label("Core", systemImage: "shippingbox")
+                    Label("Core", systemImage: "cpu")
                     Spacer()
                     Text(verbatim: VTDisplayVersion())
                         .foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 }
             }
-            Button {
-                #if os(macOS)
-                    let pb = NSPasteboard.general; pb.clearContents(); pb.setString(hwid, forType: .string)
-                #elseif os(iOS)
-                    UIPasteboard.general.string = hwid
-                #endif
-            } label: {
-                HStack {
-                    Label("Installation ID", systemImage: "number")
-                    Spacer()
-                    Text(verbatim: hwid)
-                        .font(.footnote.monospaced()).foregroundStyle(.secondary)
-                        .lineLimit(1).truncationMode(.middle)
+            #if os(tvOS)
+                // Nothing to copy to on the TV; its wide row holds the whole ID.
+                Button {} label: {
+                    HStack {
+                        Label("Installation ID", systemImage: "number")
+                        Spacer()
+                        Text(verbatim: hwid)
+                            .font(.footnote.monospaced()).foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
                 }
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
+            #else
+                installationIDRow
+            #endif
 
             // VPN4TV: the Telegram app, else t.me in the browser (a tg:// link
             // with no app to take it did nothing); tvOS opens neither, so the
             // handles are text there.
             #if os(tvOS)
-                Label("Telegram channel @VPN4TV", systemImage: "paperplane.fill")
-                Label("Support @vpn4tv_support", systemImage: "questionmark.circle.fill")
+                Label("Telegram channel @VPN4TV", systemImage: "paperplane")
+                Label("Support @vpn4tv_support", systemImage: "questionmark.circle")
             #else
                 Button {
                     openTelegram("VPN4TV")
                 } label: {
-                    Label("Telegram channel @VPN4TV", systemImage: "paperplane.fill")
+                    Label("Telegram channel @VPN4TV", systemImage: "paperplane")
                 }
                 Button {
                     openTelegram("vpn4tv_support")
                 } label: {
-                    Label("Support @vpn4tv_support", systemImage: "questionmark.circle.fill")
+                    Label("Support @vpn4tv_support", systemImage: "questionmark.circle")
                 }
             #endif
 
@@ -370,23 +450,90 @@ public struct SettingView: View {
             }
 
             #if !os(tvOS)
-                RequestReviewButton {
-                    Label("Rate on the App Store", systemImage: "star.fill")
+                // VPN4TV: only once the app is in the App Store: until then
+                // the row could do nothing (App Review 2.1, HIG, feedback).
+                if let appStoreID = AppConfiguration.appStoreID {
+                    RequestReviewButton(appStoreID: appStoreID) {
+                        Label("Rate on the App Store", systemImage: "star")
+                    }
                 }
             #endif
             // VPN4TV: what the app sends and the privacy policy (App Review 5.1.1).
             FormNavigationLink {
                 VPN4TVDataNoticeView()
             } label: {
-                Label("Data and privacy", systemImage: "hand.raised.fill")
+                Label("Data and privacy", systemImage: "hand.raised")
             }
             FormNavigationLink {
                 VPN4TVLicensesView()
             } label: {
-                Label("Open-source licenses", systemImage: "doc.text.fill")
+                Label("Open-source licenses", systemImage: "doc.text")
             }
         }
     }
+
+    #if !os(tvOS)
+        // VPN4TV: the installation ID whole, under its name and wrapping (the
+        // person reads it out to support), not cut in the middle; a tap copies
+        // it, which the row says with its copy symbol and «Скопировано» for a
+        // moment, VoiceOver included (HIG, typography: no truncation in a
+        // scrolling list; feedback: confirm what was done).
+        private var installationIDRow: some View {
+            Button {
+                copyInstallationID()
+            } label: {
+                HStack(spacing: 8) {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Installation ID")
+                            Text(verbatim: hwid)
+                                .font(.footnote.monospaced())
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } icon: {
+                        Image(systemName: "number")
+                    }
+                    Spacer(minLength: 8)
+                    if installationIDCopied {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark")
+                            Text("Copied")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    } else {
+                        Image(systemName: "doc.on.doc")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // One button for VoiceOver: «ID установки, <ID>, кнопка», the
+            // symbols left out.
+            .accessibilityLabel(Text("Installation ID"))
+            .accessibilityValue(Text(verbatim: hwid))
+            .accessibilityHint(Text("Copies the installation ID"))
+        }
+
+        private func copyInstallationID() {
+            guard !hwid.isEmpty else { return }
+            #if os(macOS)
+                let pb = NSPasteboard.general; pb.clearContents(); pb.setString(hwid, forType: .string)
+            #else
+                UIPasteboard.general.string = hwid
+            #endif
+            withAnimation { installationIDCopied = true }
+            VPN4TVAccessibility.announce(String(localized: "Copied"))
+            copiedReset?.cancel()
+            copiedReset = Task {
+                try? await Task.sleep(nanoseconds: 2 * NSEC_PER_SEC)
+                guard !Task.isCancelled else { return }
+                withAnimation { installationIDCopied = false }
+            }
+        }
+    #endif
 
     #if !os(tvOS)
         @Environment(\.openURL) private var openURL
@@ -413,7 +560,7 @@ public struct SettingView: View {
                     FormNavigationLink {
                         JailbreakView()
                     } label: {
-                        Label("Jailbreak", systemImage: "lock.shield.fill")
+                        Label("Jailbreak", systemImage: "lock.open")
                     }
                 #endif
             }

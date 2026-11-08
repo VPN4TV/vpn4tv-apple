@@ -119,14 +119,15 @@ public enum SharedPreferences {
         public static let commandServerSecret = Preference<String>("command_server_secret", defaultValue: "")
     #endif
 
-    // Profile Override
+    // Profile Override (Settings › Routes). VPN4TV: without upstream's "Hide
+    // VPN Icon" (exclude_default_route), which hid the system's VPN icon
+    // through the routes (App Review 2.5.9).
 
-    public static let excludeDefaultRoute = Preference<Bool>("exclude_default_route", defaultValue: false)
     public static let autoRouteUseSubRangesByDefault = Preference<Bool>("auto_route_use_sub_ranges_by_default", defaultValue: false)
     public static let excludeAPNsRoute = Preference<Bool>("exclude_apple_push_notification_services", defaultValue: false)
 
     public static func resetProfileOverride() async {
-        try? await batchDelete([excludeDefaultRoute.name, autoRouteUseSubRangesByDefault.name, excludeAPNsRoute.name])
+        try? await batchDelete([autoRouteUseSubRangesByDefault.name, excludeAPNsRoute.name])
     }
 
     // Connections Filter

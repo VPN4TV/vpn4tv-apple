@@ -66,7 +66,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access is required to scan QR codes for importing profiles.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VPN4TV uses the local network so you can import a subscription from another device on the same Wi-Fi.</string>
+	<string>VPN4TV uses the local network so you can import a key from another device on the same Wi-Fi.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>VPN4TV uses the Location permission to provide users with routing based on WIFI SSID and BSSID rules, without reading your location.</string>
 	<key>NSLocationAlwaysUsageDescription</key>

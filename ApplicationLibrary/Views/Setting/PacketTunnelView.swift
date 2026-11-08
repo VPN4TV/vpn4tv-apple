@@ -24,64 +24,42 @@ struct PacketTunnelView: View {
                 }
             } else {
                 FormView {
+                    // VPN4TV: each switch named by what it does for the person,
+                    // with a short hint, not by its NEVPNProtocol property, and no
+                    // links to Apple's developer documentation (HIG, writing: no
+                    // technical terms without a definition; App Review 2.1: no
+                    // placeholder text). The hints follow the SDK's own notes
+                    // (NetworkExtension, NEVPNProtocol.h).
                     #if !os(tvOS)
-                        FormToggle("includeAllNetworks", """
-                        If this property is true, the system routes network traffic through the tunnel except traffic for designated system services necessary for maintaining expected device functionality. You can exclude some types of traffic using the **excludeAPNs**, **excludeLocalNetworks**, and **excludeCellularServices** properties in combination with this property.
-
-                        when enabled, the default TUN stack is changed to `gvisor`, and the `system` and `mixed` stacks are not available.
-
-                        [Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3131931-includeallnetworks)
-                        """, $includeAllNetworks) { newValue in
+                        FormToggle("All traffic through VPN, system traffic too", "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The switches below make exceptions to it.", $includeAllNetworks) { newValue in
                             await SharedPreferences.includeAllNetworks.set(newValue)
                             await restartService()
                         }
 
                         if #available(iOS 16.4, macOS 13.3, *) {
-                            FormToggle("excludeAPNs", """
-                            If this property is true, the system excludes Apple Push Notification services (APNs) traffic, but only when the **includeAllNetworks** property is also true.
-
-                            [Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140516-excludeapns)
-                            """, $excludeAPNs) { newValue in
+                            FormToggle("Notifications bypass the VPN", "Notifications from apps come directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.", $excludeAPNs) { newValue in
                                 await SharedPreferences.excludeAPNs.set(newValue)
                                 await restartService()
                             }
 
-                            FormToggle("excludeCellularServices", """
-                            If this property is true, the system excludes cellular services — such as Wi-Fi Calling, MMS, SMS, and Visual Voicemail — but only when the **includeAllNetworks** property is also true. This property doesn't impact services that use the cellular network only — such as VoLTE — which the system automatically excludes.
-
-                            [Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140517-excludecellularservices)
-                            """, $excludeCellularServices) { newValue in
+                            FormToggle("Carrier services bypass the VPN", "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.", $excludeCellularServices) { newValue in
                                 await SharedPreferences.excludeCellularServices.set(newValue)
                                 await restartService()
                             }
                         }
 
-                        FormToggle("excludeLocalNetworks", """
-                        If this property is true, the system excludes network connections to hosts on the local network — such as AirPlay, AirDrop, and CarPlay — but only when the **includeAllNetworks** or **enforceRoutes** property is also true.
-
-                        [Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3143658-excludelocalnetworks)
-                        """, $excludeLocalNetworks) { newValue in
+                        FormToggle("Local network bypasses the VPN", "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “All traffic through VPN, system traffic too” or “VPN routes take priority” is on.", $excludeLocalNetworks) { newValue in
                             await SharedPreferences.excludeLocalNetworks.set(newValue)
                             await restartService()
                         }
 
-                        FormToggle("enforceRoutes", """
-                        If this property is true when the **includeAllNetworks** property is false, the system scopes the included routes to the VPN and the excluded routes to the current primary network interface. This property supersedes the system routing table and scoping operations by apps.
-
-                        If you set both the **enforceRoutes** and **excludeLocalNetworks** properties to true, the system excludes network connections to hosts on the local network.
-
-                        [Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3689459-enforceroutes)
-                        """, $enforceRoutes) { newValue in
+                        FormToggle("VPN routes take priority", "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “All traffic through VPN, system traffic too” is off.", $enforceRoutes) { newValue in
                             await SharedPreferences.enforceRoutes.set(newValue)
                             await restartService()
                         }
 
                         if #available(iOS 17.4, macOS 14.4, *) {
-                            FormToggle("excludeDeviceCommunication", """
-                            No documentation.
-
-                            [Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/excludedevicecommunication)
-                            """, $excludeDeviceCommunication) { newValue in
+                            FormToggle("Connected devices bypass the VPN", "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.", $excludeDeviceCommunication) { newValue in
                                 await SharedPreferences.excludeDeviceCommunication.set(newValue)
                                 await restartService()
                             }
@@ -89,16 +67,17 @@ struct PacketTunnelView: View {
 
                     #endif
 
-                    FormButton {
+                    // VPN4TV: red by its role, not painted. No question: what
+                    // it resets is on this page and can be switched back.
+                    FormButton(role: .destructive) {
                         Task {
                             await SharedPreferences.resetPacketTunnel()
                             await restartService()
                             isLoading = true
                         }
                     } label: {
-                        Label("Reset", systemImage: "eraser.fill")
+                        Label("Reset settings", systemImage: "arrow.counterclockwise")
                     }
-                    .foregroundColor(.red)
                 }
             }
         }

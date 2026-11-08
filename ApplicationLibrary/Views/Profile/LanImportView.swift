@@ -89,12 +89,15 @@ public struct LanImportView: View {
         VStack(spacing: 20) {
             Text("Import over local network")
                 .font(.title2).bold()
+                .accessibilityAddTraits(.isHeader)
             Text("On a phone connected to the same Wi-Fi, open this address and paste your key or a link to it.")
                 .font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
             if let name = model.importedName {
-                Label(name, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                // VPN4TV: the app's green, readable as text in the light
+                // appearance too (VPN4TVBrand).
+                Label(name, systemImage: "checkmark.circle.fill").foregroundStyle(Color.vpn4tvSuccess)
             } else if model.stopped {
                 Text("Time is up: this address no longer works.")
                     .font(.headline).foregroundStyle(.secondary)

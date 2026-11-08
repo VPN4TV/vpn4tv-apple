@@ -16,6 +16,14 @@ struct MainView: View {
     @State private var showConnections = false
     @State private var buttonState = ButtonVisibilityState()
     @State private var initializedTabs: Set<NavigationPage> = []
+    /// VPN4TV: the data notice was accepted (App Review 5.4): until then it is
+    /// the whole window, before the VPN permission and before any tab. Read
+    /// once: a test's launch argument may keep the stored flag NO.
+    @State private var dataNoticeAccepted = VPN4TVDataNoticeView.shown
+    /// A link opened while the notice is up: imported once it is accepted.
+    @State private var pendingURL: URL?
+    /// VPN4TV: the Home Screen quick action, from the scene delegate.
+    @ObservedObject private var quickActions = QuickActionCenter.shared
 
     private let profileEditor: (Binding<String>, Bool) -> AnyView = { text, isEditable in
         AnyView(ProfileEditorWrapperView(text: text, isEditable: isEditable))
@@ -34,7 +42,31 @@ struct MainView: View {
     }
 
     var body: some View {
-        if Variant.screenshotMode {
+        gatedBody
+            .handlesExternalEvents(preferring: [], allowing: ["*"])
+            .onOpenURL { url in
+                // VPN4TV: an import sends the install's number to the key's
+                // server: not before the notice that says so.
+                if dataNoticeAccepted {
+                    openURL(url: url)
+                } else {
+                    pendingURL = url
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var gatedBody: some View {
+        if !dataNoticeAccepted {
+            VPN4TVDataNoticeView.firstUse {
+                dataNoticeAccepted = true
+                if let url = pendingURL {
+                    pendingURL = nil
+                    // Once the tabs are up: the import's questions show there.
+                    DispatchQueue.main.async { openURL(url: url) }
+                }
+            }
+        } else if Variant.screenshotMode {
             mainBody.preferredColorScheme(.dark)
         } else {
             mainBody
@@ -54,16 +86,12 @@ struct MainView: View {
                     }
                 }
             }
-        if page == .logs {
+        if page == .logs || page == .dashboard {
+            // VPN4TV: Home has the bar too, titled as its tab in one line (not
+            // the app's name: HIG, toolbars › titles), with Update key in it at
+            // the bar's size; the content scrolls under it with the system's
+            // edge effect.
             content.navigationBarTitleDisplayMode(.inline)
-        } else if page == .dashboard {
-            // VPN4TV: Home draws its own VPN4TV title. The bar only repeated the tab's
-            // name in large type above it, with a menu of the upstream dashboard cards.
-            if #available(iOS 16.0, *) {
-                content.toolbar(.hidden, for: .navigationBar)
-            } else {
-                content.navigationBarHidden(true)
-            }
         } else {
             content
         }
@@ -237,6 +265,22 @@ struct MainView: View {
             .onReceive(environments.$emptyProfiles) { _ in
                 Task { @MainActor in updateButtonVisibility() }
             }
+            // VPN4TV: the quick action follows the tunnel, and a tap on it runs
+            // once the VPN's configuration has loaded.
+            .onReceive(environments.$extensionProfile) { profile in
+                let status = profile?.status ?? .disconnected
+                Task { @MainActor in QuickActionCenter.shared.offer(for: status) }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange)) { notification in
+                guard let status = (notification.object as? NEVPNConnection)?.status else { return }
+                Task { @MainActor in QuickActionCenter.shared.offer(for: status) }
+            }
+            .onReceive(quickActions.$pending) { _ in
+                Task { @MainActor in runQuickAction() }
+            }
+            .onReceive(environments.$extensionProfileLoading) { _ in
+                Task { @MainActor in runQuickAction() }
+            }
             .sheet(isPresented: $showGroups) {
                 GroupsSheetContent()
             }
@@ -274,8 +318,6 @@ struct MainView: View {
             .environment(\.importProfile, $importProfile)
             .environment(\.importRemoteProfile, $importRemoteProfile)
             .environment(\.profileEditor, profileEditor)
-            .handlesExternalEvents(preferring: [], allowing: ["*"])
-            .onOpenURL(perform: openURL)
     }
 
     private func updateButtonVisibility() {
@@ -290,6 +332,29 @@ struct MainView: View {
         }
         if newState != buttonState {
             buttonState = newState
+        }
+    }
+
+    /// Connect or Disconnect from the icon's menu, as Home's button does; with
+    /// no VPN configuration (or a remote device in control) the window shows
+    /// what comes first.
+    private func runQuickAction() {
+        guard let action = quickActions.pending, !environments.extensionProfileLoading else { return }
+        quickActions.pending = nil
+        guard dataNoticeAccepted, environments.remoteServer == nil, let profile = environments.extensionProfile else { return }
+        Task {
+            do {
+                switch action {
+                case .connect where profile.status == .disconnected:
+                    try await profile.start()
+                case .disconnect where profile.status.isStarted:
+                    try await profile.stop()
+                default:
+                    break
+                }
+            } catch {
+                alert = AlertState(action: action == .connect ? "start service" : "stop service", error: error)
+            }
         }
     }
 

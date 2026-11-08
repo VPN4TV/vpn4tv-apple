@@ -1,11 +1,15 @@
 import Library
 import SwiftUI
 
+// VPN4TV: Settings › Advanced Settings › Routes (upstream's Profile Override):
+// the routes the tunnel sets up, labelled by what they do (HIG, writing: no
+// technical terms without a definition). Upstream's "Hide VPN Icon" is gone
+// together with what it did (App Review 2.5.9: an app must not alter native
+// interface elements such as the system's VPN icon).
 public struct ProfileOverrideView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @State private var isLoading = true
     @State private var alert: AlertState?
-    @State private var excludeDefaultRoute = false
     @State private var autoRouteUseSubRangesByDefault = false
     @State private var excludeAPNsRoute = false
 
@@ -20,42 +24,45 @@ public struct ProfileOverrideView: View {
                 }
             } else {
                 FormView {
-                    FormToggle("Hide VPN Icon", "Append `0.0.0.0/31` and `::/127` to `route_exclude_address` if not exists.", $excludeDefaultRoute) { newValue in
-                        await SharedPreferences.excludeDefaultRoute.set(newValue)
-                        await reloadService()
-                    }
-
-                    FormToggle("No Default Route", """
-                    By default, segment routing is used in `auto_route` instead of global routing.
-                    If `<route_address/route_exclude_address>` exists in the configuration, this item will not take effect on the corresponding network (commonly used to resolve HomeKit compatibility issues).
-                    On macOS, enabling this option will cause Internet Sharing to not work properly.
-                    """, $autoRouteUseSubRangesByDefault) { newValue in
+                    FormToggle("No Default Route", Self.noDefaultRouteHint, $autoRouteUseSubRangesByDefault) { newValue in
                         await SharedPreferences.autoRouteUseSubRangesByDefault.set(newValue)
                         await reloadService()
                     }
 
-                    FormToggle("Exclude APNs Route", "Append `push.apple.com` to `bypass_domain`, and `17.0.0.0/8` to `route_exclude_address`.", $excludeAPNsRoute) { newValue in
+                    FormToggle("Apple's network bypasses the VPN", "Apple's addresses (17.0.0.0/8) and its notification service are reached directly, not through the VPN.", $excludeAPNsRoute) { newValue in
                         await SharedPreferences.excludeAPNsRoute.set(newValue)
                         await reloadService()
                     }
 
-                    FormButton {
+                    // VPN4TV: red by its role, not painted. No question: what
+                    // it resets is on this page and can be switched back.
+                    FormButton(role: .destructive) {
                         Task {
                             await SharedPreferences.resetProfileOverride()
                             await reloadService()
                             isLoading = true
                         }
                     } label: {
-                        Label("Reset", systemImage: "eraser.fill")
+                        Label("Reset settings", systemImage: "arrow.counterclockwise")
                     }
-                    .foregroundColor(.red)
                 }
             }
         }
-        .navigationTitle("Profile Override")
+        // VPN4TV: a title under 15 characters (HIG, toolbars › titles):
+        // «Переопределение конфигурации» filled the bar.
+        .navigationTitle("Routes")
         .alert($alert)
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    /// Internet Sharing is the Mac's: the note about it only there.
+    private static var noDefaultRouteHint: LocalizedStringKey {
+        #if os(macOS)
+            "Internet traffic enters the VPN through several routes instead of one default route. Helps when HomeKit accessories stop responding while the VPN is on. On a Mac this stops Internet Sharing from working."
+        #else
+            "Internet traffic enters the VPN through several routes instead of one default route. Helps when HomeKit accessories stop responding while the VPN is on."
         #endif
     }
 
@@ -72,7 +79,6 @@ public struct ProfileOverrideView: View {
 
     @MainActor
     private func loadSettings() async {
-        excludeDefaultRoute = await SharedPreferences.excludeDefaultRoute.get()
         autoRouteUseSubRangesByDefault = await SharedPreferences.autoRouteUseSubRangesByDefault.get()
         excludeAPNsRoute = await SharedPreferences.excludeAPNsRoute.get()
         isLoading = false

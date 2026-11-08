@@ -28,7 +28,11 @@ public func FormTextItem(_ name: LocalizedStringKey, _ value: String) -> some Vi
             Text(name)
             Text(value)
                 .multilineTextAlignment(.trailing)
-                .font(Font.system(.caption, design: .monospaced))
+                // VPN4TV: in the row's own font and the secondary colour, as
+                // the values in the root of Settings and on the TV (HIG,
+                // typography: few typefaces): a small monospaced caption stood
+                // next to regular values, the same version in two fonts.
+                .foregroundStyle(.secondary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .fixedSize(horizontal: false, vertical: true)
@@ -55,7 +59,8 @@ public func FormTextItem(_ name: LocalizedStringKey, _ systemImage: String, @Vie
             Spacer()
             value()
                 .multilineTextAlignment(.trailing)
-                .font(Font.system(.caption, design: .monospaced))
+                // VPN4TV: the row's font, secondary (see above).
+                .foregroundStyle(.secondary)
                 .textSelection(.enabled)
         }
     #endif

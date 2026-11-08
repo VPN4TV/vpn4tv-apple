@@ -185,6 +185,6 @@ final class VPN4TVScreenTour: VPN4TVDeviceTestCase {
         press(.menu)
         _ = selectTab("Журнал")
         capture("logs controls")
-        _ = selectTab("Панель")
+        _ = selectTab("Главная")
     }
 }

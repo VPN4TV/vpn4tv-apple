@@ -14,14 +14,16 @@ public struct NetworkQualityView: View {
             || viewModel.phase == LibboxNetworkQualityPhaseDownload
     }
 
+    // VPN4TV: the app's own green, yellow and red, readable as text in the
+    // light appearance too (VPN4TVBrand).
     private func accuracyLabel(_ value: Int32) -> (label: String, color: Color) {
         switch value {
         case LibboxNetworkQualityAccuracyHigh:
-            return (String(localized: "Confidence High"), .green)
+            return (String(localized: "Confidence High"), .vpn4tvSuccess)
         case LibboxNetworkQualityAccuracyMedium:
-            return (String(localized: "Confidence Medium"), .yellow)
+            return (String(localized: "Confidence Medium"), .vpn4tvCaution)
         default:
-            return (String(localized: "Confidence Low"), .red)
+            return (String(localized: "Confidence Low"), .vpn4tvFailure)
         }
     }
 

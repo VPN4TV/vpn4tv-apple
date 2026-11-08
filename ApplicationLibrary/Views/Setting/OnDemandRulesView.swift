@@ -37,6 +37,7 @@ public struct OnDemandRulesView: View {
     @State private var editingRule: OnDemandRule?
     @State private var isAddingRule = false
     @State private var loadTask: Task<Void, Never>?
+    @State private var confirmReset = false
     #if os(iOS)
         @State private var editMode: EditMode = .inactive
     #endif
@@ -67,15 +68,27 @@ public struct OnDemandRulesView: View {
             loadTask?.cancel()
         }
         .alert($alert)
+        // VPN4TV: the reset takes the mode and every rule the user made, and
+        // in «Manual only» the rules are not even on screen: it asks first
+        // (HIG, feedback: warn before data loss that cannot be undone).
+        .confirmationDialog("Reset auto-connect?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Reset rules", role: .destructive) {
+                reset()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The mode goes back to Manual only, and every rule is deleted.")
+        }
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                        .disabled(rules.isEmpty)
+            .modifier(EditToolbarItem(isShown: hasRulesToEdit))
+            .environment(\.editMode, $editMode)
+            .onChangeCompat(of: hasRulesToEdit) { shown in
+                // Not left editing a list that went away.
+                if !shown {
+                    editMode = .inactive
                 }
             }
-            .environment(\.editMode, $editMode)
         #endif
         #if !os(tvOS)
         .platformSheet(isPresented: $isAddingRule) {
@@ -159,12 +172,15 @@ public struct OnDemandRulesView: View {
                     } label: {
                         Image(systemName: "plus.circle.fill")
                     }
+                    .accessibilityLabel(Text("New Rule"))
                 #else
                     Button {
                         isAddingRule = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
                     }
+                    // VPN4TV: a name for VoiceOver, the symbol has none.
+                    .accessibilityLabel(Text("New Rule"))
                     #if os(macOS)
                     .buttonStyle(.plain)
                     #endif
@@ -209,9 +225,11 @@ public struct OnDemandRulesView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right")
+                    // VPN4TV: forward, turning with a right-to-left language.
+                    Image(systemName: "chevron.forward")
                         .foregroundStyle(.secondary)
                         .font(.caption)
+                        .accessibilityHidden(true)
                 }
                 .contentShape(Rectangle())
             }
@@ -223,6 +241,10 @@ public struct OnDemandRulesView: View {
         #endif
     }
 
+    /// VPN4TV: in the app's language, the conditions by the names the rule
+    /// editor gives them (upstream's were English in every language: the row
+    /// shows a String, which Text does not translate). «Правил подключения: 2»
+    /// rather than a count before a noun, which Russian declines by number.
     private func ruleDescription(_ rule: OnDemandRule) -> String {
         var parts: [String] = []
 
@@ -240,42 +262,55 @@ public struct OnDemandRulesView: View {
         }
 
         if !rule.dnsSearchDomainMatch.isEmpty {
-            parts.append("DNS Domain")
+            parts.append(String(localized: "DNS Search Domain"))
         }
 
         if !rule.dnsServerAddressMatch.isEmpty {
-            parts.append("DNS Server")
+            parts.append(String(localized: "DNS Server Address"))
         }
 
         if !rule.probeURL.isEmpty {
-            parts.append("Probe URL")
+            parts.append(String(localized: "Probe URL"))
         }
 
         if rule.action == .evaluateConnection, !rule.connectionRules.isEmpty {
-            parts.append("\(rule.connectionRules.count) connection rule(s)")
+            parts.append(String(localized: "Connection rules: \(rule.connectionRules.count)"))
         }
 
         if parts.isEmpty {
-            return "All networks"
+            return String(localized: "All networks")
         }
         return parts.joined(separator: " · ")
     }
 
+    /// VPN4TV: red by its role, not painted, and asks first (confirmReset);
+    /// a verb with what it resets (HIG, writing: buttons are verbs).
     private var resetButton: some View {
-        FormButton {
-            Task {
-                do {
-                    try await SharedPreferences.resetOnDemandRules()
-                    await updateService()
-                    isLoading = true
-                } catch {
-                    alert = AlertState(action: "reset on-demand rules", error: error)
-                }
-            }
+        FormButton(role: .destructive) {
+            confirmReset = true
         } label: {
-            Label("Reset", systemImage: "eraser.fill")
+            Label("Reset rules", systemImage: "arrow.counterclockwise")
         }
-        .foregroundStyle(.red)
+    }
+
+    /// VPN4TV: «Изменить» only when there are rules on the screen to edit:
+    /// the rules show in «По правилам» alone, and it stood greyed out in the
+    /// other modes and with no rules (HIG, toolbars: no item that can do
+    /// nothing).
+    private var hasRulesToEdit: Bool {
+        mode == .enabled && !rules.isEmpty
+    }
+
+    private func reset() {
+        Task {
+            do {
+                try await SharedPreferences.resetOnDemandRules()
+                await updateService()
+                isLoading = true
+            } catch {
+                alert = AlertState(action: "reset on-demand rules", error: error)
+            }
+        }
     }
 
     private func saveMode(_ newMode: OnDemandMode) async {
@@ -386,6 +421,23 @@ private struct OnDemandRuleEditView: View {
         #if os(macOS)
         .formStyle(.grouped)
         #endif
+        #if os(iOS)
+        // VPN4TV: a connection rule opens inside this sheet's navigation, not
+        // as a second sheet over it (HIG, sheets: one sheet at a time; the
+        // next step of a sheet has Back on the left, Save on the right).
+        .pushDestination(isPresented: $isAddingConnectionRule) {
+            EvaluateConnectionRuleEditView(rule: EvaluateConnectionRule(), isPushed: true) { newRule in
+                rule.connectionRules.append(newRule)
+            }
+        }
+        .pushDestination(item: $editingConnectionRule) { connRule in
+            EvaluateConnectionRuleEditView(rule: connRule, isPushed: true) { updatedRule in
+                if let index = rule.connectionRules.firstIndex(where: { $0.id == updatedRule.id }) {
+                    rule.connectionRules[index] = updatedRule
+                }
+            }
+        }
+        #else
         .platformSheet(isPresented: $isAddingConnectionRule, size: .small) {
             EvaluateConnectionRuleEditView(rule: EvaluateConnectionRule()) { newRule in
                 rule.connectionRules.append(newRule)
@@ -398,6 +450,7 @@ private struct OnDemandRuleEditView: View {
                 }
             }
         }
+        #endif
     }
 
     private var actionSection: some View {
@@ -454,9 +507,11 @@ private struct OnDemandRuleEditView: View {
                     #endif
                 }
                 if !isProbeURLValid {
+                    // VPN4TV: the app's red, readable as small text in the
+                    // light appearance (VPN4TVBrand).
                     Text("Only HTTP and HTTPS URLs are allowed")
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.vpn4tvFailure)
                 }
             }
         #else
@@ -492,9 +547,11 @@ private struct OnDemandRuleEditView: View {
                             }
                             Spacer()
                             #if !os(tvOS)
-                                Image(systemName: "chevron.right")
+                                // VPN4TV: forward, turning with a right-to-left language.
+                                Image(systemName: "chevron.forward")
                                     .foregroundStyle(.secondary)
                                     .font(.caption)
+                                    .accessibilityHidden(true)
                             #endif
                         }
                         .contentShape(Rectangle())
@@ -521,6 +578,8 @@ private struct OnDemandRuleEditView: View {
                 } label: {
                     Image(systemName: "plus.circle.fill")
                 }
+                // VPN4TV: a name for VoiceOver, the symbol has none.
+                .accessibilityLabel(Text("Add"))
                 #if os(macOS)
                 .buttonStyle(.plain)
                 #endif
@@ -535,6 +594,8 @@ private struct EvaluateConnectionRuleEditView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var rule: EvaluateConnectionRule
     private let onSave: (EvaluateConnectionRule) -> Void
+    /// Pushed inside the rule's sheet (iOS): Back leaves it, no Cancel.
+    private let isPushed: Bool
 
     @State private var domainText = ""
     @State private var dnsServerText = ""
@@ -561,8 +622,9 @@ private struct EvaluateConnectionRuleEditView: View {
         !rule.matchDomains.isEmpty && isProbeURLValid
     }
 
-    init(rule: EvaluateConnectionRule, onSave: @escaping (EvaluateConnectionRule) -> Void) {
+    init(rule: EvaluateConnectionRule, isPushed: Bool = false, onSave: @escaping (EvaluateConnectionRule) -> Void) {
         _rule = State(initialValue: rule)
+        self.isPushed = isPushed
         self.onSave = onSave
     }
 
@@ -628,12 +690,8 @@ private struct EvaluateConnectionRuleEditView: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
+            .modifier(CancelToolbarItem(isShown: !isPushed) { dismiss() })
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         onSave(rule)
@@ -659,8 +717,12 @@ private struct EvaluateConnectionRuleEditView: View {
                     } label: {
                         Image(systemName: "minus.circle.fill")
                             .foregroundStyle(.red)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    // VPN4TV: a name for VoiceOver, 44 pt to tap (HIG, buttons).
+                    .accessibilityLabel(Text("Delete"))
                 }
             }
             HStack {
@@ -672,9 +734,12 @@ private struct EvaluateConnectionRuleEditView: View {
                     addDomain()
                 } label: {
                     Image(systemName: "plus.circle.fill")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(domainText.isEmpty)
+                .accessibilityLabel(Text("Add"))
             }
         #else
             ForEach(rule.matchDomains, id: \.self) { domain in
@@ -698,8 +763,12 @@ private struct EvaluateConnectionRuleEditView: View {
                     } label: {
                         Image(systemName: "minus.circle.fill")
                             .foregroundStyle(.red)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    // VPN4TV: a name for VoiceOver, 44 pt to tap (HIG, buttons).
+                    .accessibilityLabel(Text("Delete"))
                 }
             }
             VStack(alignment: .leading) {
@@ -712,14 +781,17 @@ private struct EvaluateConnectionRuleEditView: View {
                         addDNSServer()
                     } label: {
                         Image(systemName: "plus.circle.fill")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(dnsServerText.isEmpty)
+                    .accessibilityLabel(Text("Add"))
                 }
                 if let error = dnsServerError {
                     Text(error)
                         .font(.caption)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.vpn4tvFailure)
                 }
             }
         #else
@@ -776,8 +848,12 @@ private struct StringListSection: View {
                         } label: {
                             Image(systemName: "minus.circle.fill")
                                 .foregroundStyle(.red)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        // VPN4TV: a name for VoiceOver, 44 pt to tap (HIG, buttons).
+                        .accessibilityLabel(Text("Delete"))
                     }
                 }
                 HStack {
@@ -789,9 +865,12 @@ private struct StringListSection: View {
                         addItem()
                     } label: {
                         Image(systemName: "plus.circle.fill")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(inputText.isEmpty)
+                    .accessibilityLabel(Text("Add"))
                 }
             } label: {
                 HStack {
@@ -864,6 +943,57 @@ private struct StringListSection: View {
                 items.append(trimmed)
             }
             inputText = ""
+        }
+    }
+#endif
+
+/// VPN4TV: Cancel at the leading edge of a sheet's first screen only: a screen
+/// pushed inside the sheet has Back there (HIG, sheets: not Cancel, Done and
+/// Back together); without an item at all, not an empty one that could take
+/// Back's place.
+private struct CancelToolbarItem: ViewModifier {
+    let isShown: Bool
+    let cancel: () -> Void
+
+    func body(content: Content) -> some View {
+        if isShown {
+            content.toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: cancel)
+                }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+#if os(iOS)
+    /// VPN4TV: the auto-connect page's «Изменить», there only while it has
+    /// something to edit. From iOS 16 the item itself comes and goes (no empty
+    /// glass button left in the bar); on iOS 15, whose toolbars cannot hold a
+    /// condition, its content does, which leaves nothing on screen there.
+    private struct EditToolbarItem: ViewModifier {
+        let isShown: Bool
+
+        func body(content: Content) -> some View {
+            if #available(iOS 16.0, *) {
+                content.toolbar {
+                    if isShown {
+                        ToolbarItem(placement: .navigationBarTrailing) {
+                            EditButton()
+                        }
+                    }
+                }
+            } else {
+                content.toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        if isShown {
+                            EditButton()
+                        }
+                    }
+                }
+            }
         }
     }
 #endif

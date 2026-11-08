@@ -50,6 +50,12 @@ public struct VPN4TVOnboardingView: View {
 
     public var body: some View {
         scroller
+        #if os(iOS)
+            // VPN4TV: the task's name in the sheet's bar, beside its close
+            // button, so it stays while the content scrolls.
+            .navigationTitle("Add Key")
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
             // VPN4TV: while a key is being added the sheet stays (the import would
             // go on without it, but the result would not be seen).
             .interactiveDismissDisabled(viewModel.phase == .adding)
@@ -62,6 +68,19 @@ public struct VPN4TVOnboardingView: View {
                 Task {
                     try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
                     dismiss()
+                }
+            }
+            // VPN4TV: the outcome for VoiceOver, which the sheet's closing or
+            // a line under the code would not tell (HIG, VoiceOver ›
+            // navigation: report changes).
+            .onChangeCompat(of: viewModel.phase) { phase in
+                switch phase {
+                case .done:
+                    VPN4TVAccessibility.announce(String(localized: "Key added!"))
+                case .failed:
+                    VPN4TVAccessibility.announce(String(localized: "Couldn't add the key"))
+                default:
+                    break
                 }
             }
             .onChangeCompat(of: scenePhase) { phase in
@@ -94,8 +113,12 @@ public struct VPN4TVOnboardingView: View {
 
     private var form: some View {
         VStack(spacing: 20) {
-            Text("Add Key")
-                .font(.title2).fontWeight(.bold)
+            // On the iPhone and the iPad the bar has it.
+            #if !os(iOS)
+                Text("Add Key")
+                    .font(.title2).fontWeight(.bold)
+                    .accessibilityAddTraits(.isHeader)
+            #endif
 
             #if os(tvOS)
                 HStack(alignment: .center, spacing: 40) {
@@ -128,9 +151,11 @@ public struct VPN4TVOnboardingView: View {
                 qr.frame(width: 200, height: 200)
             #endif
 
+            // VPN4TV: the app's green and red: the system's read 2.2:1 and
+            // 3.6:1 as text on the light sheet.
             if !viewModel.userName.isEmpty {
                 Label(viewModel.userName, systemImage: "person.crop.circle.badge.checkmark")
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.vpn4tvSuccess)
             }
             phaseView
             if viewModel.showLanFallback, viewModel.phase != .adding, !viewModel.isDone {
@@ -169,15 +194,15 @@ public struct VPN4TVOnboardingView: View {
         case .done:
             Label("Key added!", systemImage: "checkmark.circle.fill")
                 .font(.headline)
-                .foregroundStyle(.green)
+                .foregroundStyle(Color.vpn4tvSuccess)
                 .padding(.top, 8)
         case let .failed(message):
             VStack(spacing: 6) {
                 Label("Couldn't add the key", systemImage: "exclamationmark.triangle.fill")
                     .font(.headline)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.vpn4tvFailure)
                 Text(verbatim: message)
-                    .font(.footnote).foregroundStyle(.red)
+                    .font(.footnote).foregroundStyle(Color.vpn4tvFailure)
                     .multilineTextAlignment(.center)
                 Text("Ask @VPN4TV_Bot for the key again.")
                     .font(.footnote).foregroundStyle(.secondary)

@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Privacy - Camera Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses the camera to scan the QR code of a key."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует камеру, чтобы сканировать QR-код ключа."
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses the local network to pass a key from this device to an Apple TV on the same network and to receive its crash reports."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует локальную сеть, чтобы передавать ключ с этого устройства на Apple TV в той же сети и принимать отчёты о сбоях от Apple TV."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

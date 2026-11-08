@@ -83,9 +83,9 @@
 		</array>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera access is required to scan QR codes for importing profiles.</string>
+	<string>VPN4TV uses the camera to scan the QR code of a key.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VPN4TV uses the local network so you can import a subscription from another device on the same Wi-Fi.</string>
+	<string>VPN4TV uses the local network to pass a key from this device to an Apple TV on the same network and to receive its crash reports.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.$(BASE_PACKAGE_IDENTIFIER)</key>
@@ -103,6 +103,11 @@
 		<string>fetch</string>
 		<string>processing</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>

@@ -1,9 +1,11 @@
 import Library
 import SwiftUI
 
-// VPN4TV: the first launch, before the VPN configuration exists: what the
-// permission is for and one "Allow VPN" button, in place of upstream's bare
-// "Install Network Extension". A refusal says so in the user's language, and
+// VPN4TV: the first launch, before the VPN configuration exists (after the data
+// notice): what the permission is for and one Continue button, in place of
+// upstream's bare "Install Network Extension". Continue, not "Allow VPN": the
+// screen before a system alert must not pass for the alert itself (HIG,
+// privacy › pre-alert screens). A refusal says so in the user's language, and
 // the button asks again. Home (and its onboarding) follows once it is allowed.
 @MainActor
 public struct VPN4TVAllowVPNView: View {
@@ -23,6 +25,8 @@ public struct VPN4TVAllowVPNView: View {
                     Spacer(minLength: 0)
                     Text("VPN4TV")
                         .font(.largeTitle.bold())
+                        // The screen's title for VoiceOver's headings.
+                        .accessibilityAddTraits(.isHeader)
                     Text("To connect, VPN4TV needs your permission to add a VPN configuration. The system will ask you once.")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -33,7 +37,7 @@ public struct VPN4TVAllowVPNView: View {
                             if installing {
                                 ProgressView()
                             }
-                            Text("Allow VPN")
+                            Text("Continue")
                         }
                         .font(.headline)
                         .frame(maxWidth: 280)
@@ -44,8 +48,10 @@ public struct VPN4TVAllowVPNView: View {
                     .disabled(installing)
                     if let failure {
                         VStack(spacing: 6) {
-                            Text("The VPN was not allowed. Press Allow VPN to try again.")
-                                .foregroundStyle(.red)
+                            // The app's red: the system's read 3.2:1 as text
+                            // on the light background.
+                            Text("The VPN was not allowed. Press Continue to try again.")
+                                .foregroundStyle(Color.vpn4tvFailure)
                             Text(verbatim: failure)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
@@ -69,6 +75,8 @@ public struct VPN4TVAllowVPNView: View {
             await callback()
         } catch {
             failure = error.localizedDescription
+            // VoiceOver hears the refusal, which appears under the button.
+            VPN4TVAccessibility.announce(String(localized: "The VPN was not allowed. Press Continue to try again."))
         }
         installing = false
     }

@@ -164,6 +164,8 @@ public struct CrashReportDetailView: View {
                         } label: {
                             Image(systemName: "square.and.arrow.up")
                         }
+                        // VPN4TV: a name for VoiceOver, the symbol has none.
+                        .accessibilityLabel(Text("Share"))
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button {
@@ -175,6 +177,7 @@ public struct CrashReportDetailView: View {
                             Image(systemName: "trash.fill")
                         }
                         .tint(.red)
+                        .accessibilityLabel(Text("Delete"))
                     }
                 #else
                     Button {

@@ -674,62 +674,6 @@
         }
       }
     },
-    "Append `0.0.0.0/31` and `::/127` to `route_exclude_address` if not exists.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "`0.0.0.0/31` و `::/127` را به `route_exclude_address` اضافه می‌کند."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавить `0.0.0.0/31` и `::/127` в `route_exclude_address`."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将会附加 `0.0.0.0/31` 和 `::/127` 到 `route_exclude_address`。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "將會附加 `0.0.0.0/31` 和 `::/127` 到 `route_exclude_address`。"
-          }
-        }
-      }
-    },
-    "Append `push.apple.com` to `bypass_domain`, and `17.0.0.0/8` to `route_exclude_address`.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "`push.apple.com` را به `bypass_domain` و `17.0.0.0/8` را به `route_exclude_address` اضافه می‌کند."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Добавить `push.apple.com` в `bypass_domain` и `17.0.0.0/8` в `route_exclude_address`."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将会附加 `push.apple.com` 到 `bypass_domain`， 附加 `17.0.0.0/8` 到 `route_exclude_address`。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "將會附加 `push.apple.com` 到 `bypass_domain`， 附加 `17.0.0.0/8` 到 `route_exclude_address`。"
-          }
-        }
-      }
-    },
     "Apple TV": {
       "localizations": {
         "fa": {
@@ -1303,34 +1247,6 @@
         }
       }
     },
-    "Browse": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مرور"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Обзор"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浏览"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "瀏覽"
-          }
-        }
-      }
-    },
     "Bus / Device": {
       "localizations": {
         "fa": {
@@ -1383,34 +1299,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "匯流排 ID"
-          }
-        }
-      }
-    },
-    "By default, segment routing is used in `auto_route` instead of global routing.\nIf `<route_address/route_exclude_address>` exists in the configuration, this item will not take effect on the corresponding network (commonly used to resolve HomeKit compatibility issues).\nOn macOS, enabling this option will cause Internet Sharing to not work properly.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "به‌صورت پیش‌فرض در `auto_route` از مسیریابی بخشی استفاده می‌شود، نه مسیریابی سراسری.\nاگر `<route_address/route_exclude_address>` در پیکربندی وجود داشته باشد، این گزینه در شبکه مربوطه اعمال نمی‌شود (معمولاً برای حل مشکلات سازگاری HomeKit استفاده می‌شود).\nدر macOS، فعال کردن این گزینه باعث می‌شود Internet Sharing به درستی کار نکند."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "По умолчанию в `auto_route` используется сегментная маршрутизация, а не глобальная.\nЕсли в конфигурации есть `<route_address/route_exclude_address>`, этот пункт не вступит в силу в соответствующей сети (обычно используется для решения проблем совместимости с HomeKit).\nНа macOS включение этой опции приведёт к неработоспособности Общего интернета (Internet Sharing)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在默认情况下，`auto_route` 中使用分段路由，而非全局路由。\n若配置中存在 `<route_address/route_exclude_address>`，则此项不会在对应网络上生效（常用于解决 HomeKit 兼容性问题）。\n在 macOS 上，启用此选项将导致互联网共享无法正常工作。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在默認情況下，`auto_route` 中使用分段路由，而非全局路由。\n若配置中存在 `<route_address/route_exclude_address>`，則此項不會在對應網絡上生效（常用於解決 HomeKit 兼容性問題）。\n在 macOS 上，啟用此選項將導致網際網路共享無法正常工作。"
           }
         }
       }
@@ -4827,9 +4715,6 @@
         }
       }
     },
-    "enforceRoutes": {
-      "shouldTranslate": false
-    },
     "Error": {
       "localizations": {
         "fa": {
@@ -4951,46 +4836,6 @@
           }
         }
       }
-    },
-    "Exclude APNs Route": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مستثنا کردن مسیرهای APNs"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Исключить маршруты APNs"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "排除 APNs 路由"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "排除 APNs 路由"
-          }
-        }
-      }
-    },
-    "excludeAPNs": {
-      "shouldTranslate": false
-    },
-    "excludeCellularServices": {
-      "shouldTranslate": false
-    },
-    "excludeDeviceCommunication": {
-      "shouldTranslate": false
-    },
-    "excludeLocalNetworks": {
-      "shouldTranslate": false
     },
     "Exit Node": {
       "localizations": {
@@ -6135,34 +5980,6 @@
         }
       }
     },
-    "Hide VPN Icon": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مخفی‌کردن آیکن VPN"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Скрыть значок VPN"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隐藏 VPN 图标"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "隱藏 VPN 圖標"
-          }
-        }
-      }
-    },
     "Hostname": {
       "localizations": {
         "fa": {
@@ -6492,121 +6309,6 @@
         }
       }
     },
-    "If this property is true when the **includeAllNetworks** property is false, the system scopes the included routes to the VPN and the excluded routes to the current primary network interface. This property supersedes the system routing table and scoping operations by apps.\n\nIf you set both the **enforceRoutes** and **excludeLocalNetworks** properties to true, the system excludes network connections to hosts on the local network.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3689459-enforceroutes)": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true when the **includeAllNetworks** property is false, the system scopes the included routes to the VPN and the excluded routes to the current primary network interface. This property supersedes the system routing table and scoping operations by apps.\n\nIf you set both the **enforceRoutes** and **excludeLocalNetworks** properties to true, the system excludes network connections to hosts on the local network.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3689459-enforceroutes)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если включено при выключенном **includeAllNetworks**, система привязывает включённые маршруты к VPN, а исключённые — к текущему основному сетевому интерфейсу. Это свойство имеет приоритет над системной таблицей маршрутизации и настройками приложений.\n\nЕсли включить и **enforceRoutes**, и **excludeLocalNetworks**, система исключит соединения с узлами локальной сети.\n\n[Документация Apple](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3689459-enforceroutes)"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true when the **includeAllNetworks** property is false, the system scopes the included routes to the VPN and the excluded routes to the current primary network interface. This property supersedes the system routing table and scoping operations by apps.\n\nIf you set both the **enforceRoutes** and **excludeLocalNetworks** properties to true, the system excludes network connections to hosts on the local network.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3689459-enforceroutes)"
-          }
-        }
-      },
-      "shouldTranslate": false
-    },
-    "If this property is true, the system excludes Apple Push Notification services (APNs) traffic, but only when the **includeAllNetworks** property is also true.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140516-excludeapns)": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system excludes Apple Push Notification services (APNs) traffic, but only when the **includeAllNetworks** property is also true.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140516-excludeapns)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если включено, система исключает трафик службы push-уведомлений Apple (APNs) — но только когда также включено **includeAllNetworks**.\n\n[Документация Apple](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140516-excludeapns)"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system excludes Apple Push Notification services (APNs) traffic, but only when the **includeAllNetworks** property is also true.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140516-excludeapns)"
-          }
-        }
-      },
-      "shouldTranslate": false
-    },
-    "If this property is true, the system excludes cellular services — such as Wi-Fi Calling, MMS, SMS, and Visual Voicemail — but only when the **includeAllNetworks** property is also true. This property doesn't impact services that use the cellular network only — such as VoLTE — which the system automatically excludes.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140517-excludecellularservices)": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system excludes cellular services — such as Wi-Fi Calling, MMS, SMS, and Visual Voicemail — but only when the **includeAllNetworks** property is also true. This property doesn't impact services that use the cellular network only — such as VoLTE — which the system automatically excludes.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140517-excludecellularservices)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если включено, система исключает сотовые сервисы — звонки по Wi-Fi, MMS, SMS и визуальную голосовую почту — но только когда также включено **includeAllNetworks**. Это не затрагивает сервисы, работающие только через сотовую сеть (например VoLTE) — их система исключает автоматически.\n\n[Документация Apple](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140517-excludecellularservices)"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system excludes cellular services — such as Wi-Fi Calling, MMS, SMS, and Visual Voicemail — but only when the **includeAllNetworks** property is also true. This property doesn't impact services that use the cellular network only — such as VoLTE — which the system automatically excludes.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/4140517-excludecellularservices)"
-          }
-        }
-      },
-      "shouldTranslate": false
-    },
-    "If this property is true, the system excludes network connections to hosts on the local network — such as AirPlay, AirDrop, and CarPlay — but only when the **includeAllNetworks** or **enforceRoutes** property is also true.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3143658-excludelocalnetworks)": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system excludes network connections to hosts on the local network — such as AirPlay, AirDrop, and CarPlay — but only when the **includeAllNetworks** or **enforceRoutes** property is also true.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3143658-excludelocalnetworks)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если включено, система исключает соединения с узлами локальной сети — AirPlay, AirDrop, CarPlay — но только когда также включено **includeAllNetworks** или **enforceRoutes**.\n\n[Документация Apple](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3143658-excludelocalnetworks)"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system excludes network connections to hosts on the local network — such as AirPlay, AirDrop, and CarPlay — but only when the **includeAllNetworks** or **enforceRoutes** property is also true.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3143658-excludelocalnetworks)"
-          }
-        }
-      },
-      "shouldTranslate": false
-    },
-    "If this property is true, the system routes network traffic through the tunnel except traffic for designated system services necessary for maintaining expected device functionality. You can exclude some types of traffic using the **excludeAPNs**, **excludeLocalNetworks**, and **excludeCellularServices** properties in combination with this property.\n\nwhen enabled, the default TUN stack is changed to `gvisor`, and the `system` and `mixed` stacks are not available.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3131931-includeallnetworks)": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system routes network traffic through the tunnel except traffic for designated system services necessary for maintaining expected device functionality. You can exclude some types of traffic using the **excludeAPNs**, **excludeLocalNetworks**, and **excludeCellularServices** properties in combination with this property.\n\nwhen enabled, the default TUN stack is changed to `gvisor`, and the `system` and `mixed` stacks are not available.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3131931-includeallnetworks)"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Если включено, система направляет весь сетевой трафик через туннель, кроме трафика системных служб, необходимых для нормальной работы устройства. Отдельные виды трафика можно исключить свойствами **excludeAPNs**, **excludeLocalNetworks** и **excludeCellularServices** совместно с этим свойством.\n\nПри включении стек TUN по умолчанию меняется на `gvisor`, а стеки `system` и `mixed` недоступны.\n\n[Документация Apple](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3131931-includeallnetworks)"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this property is true, the system routes network traffic through the tunnel except traffic for designated system services necessary for maintaining expected device functionality. You can exclude some types of traffic using the **excludeAPNs**, **excludeLocalNetworks**, and **excludeCellularServices** properties in combination with this property.\n\nwhen enabled, the default TUN stack is changed to `gvisor`, and the `system` and `mixed` stacks are not available.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/3131931-includeallnetworks)"
-          }
-        }
-      },
-      "shouldTranslate": false
-    },
     "Ignore": {
       "localizations": {
         "fa": {
@@ -6914,9 +6616,6 @@
           }
         }
       }
-    },
-    "includeAllNetworks": {
-      "shouldTranslate": false
     },
     "Info": {
       "localizations": {
@@ -8816,17 +8515,6 @@
         }
       }
     },
-    "No documentation.\n\n[Apple Documentation](https://developer.apple.com/documentation/networkextension/nevpnprotocol/excludedevicecommunication)": {
-      "shouldTranslate": false,
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Документация отсутствует.\n\n[Документация Apple](https://developer.apple.com/documentation/networkextension/nevpnprotocol/excludedevicecommunication)"
-          }
-        }
-      }
-    },
     "No local devices available": {
       "localizations": {
         "fa": {
@@ -10029,34 +9717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "未找到配置"
-          }
-        }
-      }
-    },
-    "Profile Override": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بارگذاری دوباره پیکربندی"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переопределение конфигурации"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置重载"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "配置重載"
           }
         }
       }
@@ -15612,7 +15272,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Обходить блокировку DNS (FakeDNS)"
+            "value": "Обход DNS-блокировок (FakeDNS)"
           }
         },
         "zh-Hans": {
@@ -16560,6 +16220,556 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ничего не найдено"
+          }
+        }
+      }
+    },
+    "Home": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Главная"
+          }
+        }
+      }
+    },
+    "The VPN was not allowed. Press Continue to try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN не разрешён. Нажмите «Продолжить», чтобы попробовать снова."
+          }
+        }
+      }
+    },
+    "No answer": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "нет ответа"
+          }
+        }
+      }
+    },
+    "Actions for the key %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действия с ключом «%@»"
+          }
+        }
+      }
+    },
+    "Opens the list of keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает список ключей"
+          }
+        }
+      }
+    },
+    "Opens the list of servers": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает список серверов"
+          }
+        }
+      }
+    },
+    "Add key via Telegram": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить ключ через Telegram"
+          }
+        }
+      }
+    },
+    "Sent %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправлено %@"
+          }
+        }
+      }
+    },
+    "Received %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Получено %@"
+          }
+        }
+      }
+    },
+    "Key updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ обновлён"
+          }
+        }
+      }
+    },
+    "Key valid until %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ действует до %@"
+          }
+        }
+      }
+    },
+    "Latency test finished": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка задержки завершена"
+          }
+        }
+      }
+    },
+    "Key or link": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ или ссылка"
+          }
+        }
+      }
+    },
+    "Reset auto-connect?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить автоподключение?"
+          }
+        }
+      }
+    },
+    "Reset rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить правила"
+          }
+        }
+      }
+    },
+    "The mode goes back to Manual only, and every rule is deleted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим вернётся к «Только вручную», а все правила будут удалены."
+          }
+        }
+      }
+    },
+    "Clear the working directory?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить рабочий каталог?"
+          }
+        }
+      }
+    },
+    "The core's cache and the crash and memory reports not sent yet are deleted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Будут удалены кэш ядра и ещё не отправленные отчёты о сбоях и нехватке памяти."
+          }
+        }
+      }
+    },
+    "Delete all reports?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить все отчёты?"
+          }
+        }
+      }
+    },
+    "Routes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Маршруты"
+          }
+        }
+      }
+    },
+    "Apple's network bypasses the VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеть Apple мимо VPN"
+          }
+        }
+      }
+    },
+    "Apple's addresses (17.0.0.0/8) and its notification service are reached directly, not through the VPN.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адреса Apple (17.0.0.0/8) и служба уведомлений Apple доступны напрямую, не через VPN."
+          }
+        }
+      }
+    },
+    "Internet traffic enters the VPN through several routes instead of one default route. Helps when HomeKit accessories stop responding while the VPN is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик интернета попадает в VPN по нескольким маршрутам вместо одного маршрута по умолчанию. Помогает, если при включённом VPN не отвечают устройства HomeKit."
+          }
+        }
+      }
+    },
+    "Internet traffic enters the VPN through several routes instead of one default route. Helps when HomeKit accessories stop responding while the VPN is on. On a Mac this stops Internet Sharing from working.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик интернета попадает в VPN по нескольким маршрутам вместо одного маршрута по умолчанию. Помогает, если при включённом VPN не отвечают устройства HomeKit. На Mac при этом перестаёт работать «Общий интернет»."
+          }
+        }
+      }
+    },
+    "Reset settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить настройки"
+          }
+        }
+      }
+    },
+    "All traffic through VPN, system traffic too": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Весь трафик через VPN, даже системный"
+          }
+        }
+      }
+    },
+    "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The switches below make exceptions to it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Через VPN идёт весь трафик устройства, кроме того немногого, без чего не работает сама сеть: получения адреса, страниц входа в сеть Wi-Fi, связи с Apple Watch. Переключатели ниже добавляют исключения."
+          }
+        }
+      }
+    },
+    "Notifications bypass the VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления мимо VPN"
+          }
+        }
+      }
+    },
+    "Notifications from apps come directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления приложений приходят напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный»."
+          }
+        }
+      }
+    },
+    "Carrier services bypass the VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Услуги оператора мимо VPN"
+          }
+        }
+      }
+    },
+    "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вызовы по Wi-Fi, MMS и визуальный автоответчик идут напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный»."
+          }
+        }
+      }
+    },
+    "Local network bypasses the VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная сеть мимо VPN"
+          }
+        }
+      }
+    },
+    "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “All traffic through VPN, system traffic too” or “VPN routes take priority” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay, AirDrop, CarPlay, принтеры и другие устройства вашей сети работают напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный» или «Приоритет маршрутов VPN»."
+          }
+        }
+      }
+    },
+    "VPN routes take priority": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приоритет маршрутов VPN"
+          }
+        }
+      }
+    },
+    "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “All traffic through VPN, system traffic too” is off.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трафик, который входит в маршруты VPN, идёт через VPN, даже если приложение само выбрало Wi-Fi или сотовую сеть; остальной — через основную сеть. Действует, когда «Весь трафик через VPN, даже системный» выключен."
+          }
+        }
+      }
+    },
+    "Connected devices bypass the VPN": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключённые устройства мимо VPN"
+          }
+        }
+      }
+    },
+    "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “All traffic through VPN, system traffic too” is on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь с устройствами, подключёнными кабелем или по Wi-Fi (например, Xcode с iPhone или Apple TV), идёт напрямую, не через VPN. Действует, только когда включён «Весь трафик через VPN, даже системный»."
+          }
+        }
+      }
+    },
+    "Site addresses are looked up on the VPN server, so your ISP can't spoof them. Turn off if connecting hangs.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адреса сайтов определяются на сервере VPN, провайдер не может их подменить. Если подключение зависает, выключите."
+          }
+        }
+      }
+    },
+    "Local network bypasses the VPN: Chromecast, media servers, router and printers keep working.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Локальная сеть идёт мимо VPN: Chromecast, медиасерверы, роутер и принтеры продолжают работать."
+          }
+        }
+      }
+    },
+    "Copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировано"
+          }
+        }
+      }
+    },
+    "Copies the installation ID": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Копирует ID установки"
+          }
+        }
+      }
+    },
+    "Open in Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть в «Файлах»"
+          }
+        }
+      }
+    },
+    "Clear core data": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить данные ядра"
+          }
+        }
+      }
+    },
+    "Connection rules: %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правил подключения: %lld"
+          }
+        }
+      }
+    },
+    "All networks": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все сети"
+          }
+        }
+      }
+    },
+    "Import key": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Импорт ключа"
+          }
+        }
+      }
+    },
+    "Licenses": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лицензии"
+          }
+        }
+      }
+    },
+    "Opens VPN4TV in the system Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает VPN4TV в системных Настройках"
+          }
+        }
+      }
+    },
+    "The app's language is chosen in the system Settings, on the VPN4TV page. If there is no language choice there, add a second language under General › Language & Region.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Язык приложения выбирается в системных Настройках, на странице VPN4TV. Если выбора языка там нет, добавьте второй язык в разделе «Основные» › «Язык и регион»."
+          }
+        }
+      }
+    },
+    "Restart service timeout": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN не успел остановиться, перезапуск отменён."
           }
         }
       }

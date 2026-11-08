@@ -3,7 +3,9 @@ import SwiftUI
 
 // VPN4TV: what the app sends and to whom, on a screen before first use (App
 // Review 5.4 for VPN apps) and in Settings > About with the privacy policy
-// (5.1.1). The same facts as vpn4tv.com/privacy.html.
+// (5.1.1). The same facts as vpn4tv.com/privacy.html. On first use it is the
+// app's whole window, before the VPN permission and before any tab
+// (firstUse, shown by each platform's MainView).
 public struct VPN4TVDataNoticeView: View {
     public static let privacyPolicy = URL(string: "https://vpn4tv.com/privacy.html")!
 
@@ -22,6 +24,18 @@ public struct VPN4TVDataNoticeView: View {
     public init(onContinue: (() -> Void)? = nil) {
         self.onContinue = onContinue
     }
+
+    /// The notice as the first screen of a new install: Continue records it
+    /// (`shown`) and hands over to the app (`accepted`), whose first screen is
+    /// then the VPN permission.
+    public static func firstUse(_ accepted: @escaping () -> Void) -> VPN4TVDataNoticeView {
+        VPN4TVDataNoticeView(onContinue: {
+            shown = true
+            accepted()
+        })
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     #if os(tvOS)
         @FocusState private var continueFocused: Bool
@@ -43,7 +57,29 @@ public struct VPN4TVDataNoticeView: View {
                 tvContent
             }
         #else
-            ScrollView { content }
+            if onContinue == nil {
+                // In Settings: titled as its row (VoiceOver reads the title
+                // first), in one line so the long Russian title is not cut.
+                ScrollView { content }
+                    .navigationTitle("Data and privacy")
+                #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                #endif
+            } else {
+                // The first screen: in the middle when it fits (the iPad, the
+                // Mac), from the top with a scroll when it does not; on the
+                // iPhone the tabs' grouped background, so nothing flashes
+                // when Continue brings them.
+                GeometryReader { proxy in
+                    ScrollView {
+                        content
+                            .frame(minHeight: proxy.size.height)
+                    }
+                }
+                #if os(iOS)
+                .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+                #endif
+            }
         #endif
     }
 
@@ -64,6 +100,7 @@ public struct VPN4TVDataNoticeView: View {
                 if onContinue != nil {
                     Text("Data VPN4TV uses")
                         .font(.title2).fontWeight(.bold)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 64, alignment: .top), GridItem(.flexible(), alignment: .top)],
                           alignment: .leading, spacing: 44)
@@ -102,6 +139,7 @@ public struct VPN4TVDataNoticeView: View {
             VStack(spacing: 32) {
                 Text("Privacy policy")
                     .font(.title2).fontWeight(.bold)
+                    .accessibilityAddTraits(.isHeader)
                 ExternalQRCodeView(
                     content: Self.privacyPolicy.absoluteString,
                     foregroundColor: CGColor(gray: 0, alpha: 1),
@@ -121,36 +159,69 @@ public struct VPN4TVDataNoticeView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Data VPN4TV uses")
-                .font(.title2).fontWeight(.bold)
+            // In Settings the bar has the title.
+            if onContinue != nil {
+                Text("Data VPN4TV uses")
+                    .font(.title2).fontWeight(.bold)
+                    .accessibilityAddTraits(.isHeader)
+            }
             ForEach(Self.items.indices, id: \.self) { index in
                 let item = Self.items[index]
                 self.item(item.0, item.1, item.2)
             }
             policy
             if let onContinue {
-                Button("Continue", action: onContinue)
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("vpn4tv.dataNotice.continue")
+                Button(action: onContinue) {
+                    Text("Continue")
+                        .frame(maxWidth: 400)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
+                .accessibilityIdentifier("vpn4tv.dataNotice.continue")
             }
         }
-        .frame(maxWidth: 900, alignment: .leading)
+        // A readable line on the iPad and the Mac (HIG, layout: the width of
+        // text restricted for readability), not lines of a hundred letters.
+        .frame(maxWidth: 670, alignment: .leading)
         .padding()
         .frame(maxWidth: .infinity)
     }
 
+    // At the accessibility text sizes the symbol goes above its text, which
+    // then keeps the whole width (HIG, typography: a stacked layout at large
+    // sizes); the symbols only illustrate the titles.
+    @ViewBuilder
     private func item(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .frame(width: 44)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.headline)
-                Text(text).font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                itemSymbol(symbol)
+                itemText(title, text)
             }
+        } else {
+            HStack(alignment: .top, spacing: 14) {
+                itemSymbol(symbol)
+                    .frame(width: 44)
+                itemText(title, text)
+            }
+        }
+    }
+
+    private func itemSymbol(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.title3)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private func itemText(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // VoiceOver's headings rotor goes from item to item.
+            Text(title).font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(text).font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -172,7 +243,10 @@ public struct VPN4TVDataNoticeView: View {
             }
         #else
             Link(destination: Self.privacyPolicy) {
+                // 44 pt high to tap (HIG, buttons), not the text's 21.
                 Label("Privacy policy", systemImage: "lock.doc")
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
         #endif
     }

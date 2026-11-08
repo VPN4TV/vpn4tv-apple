@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Open VPN4TV and allow the VPN first." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сначала откройте VPN4TV и разрешите VPN."
+          }
+        }
+      }
+    },
     "Running" : {
       "localizations" : {
         "fa" : {

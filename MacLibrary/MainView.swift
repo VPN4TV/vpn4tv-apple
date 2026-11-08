@@ -16,6 +16,11 @@ public struct MainView: View {
     @State private var pendingSettingsPage: SettingsPage?
     @State private var didConfigureScreenshotWindow = false
     @State private var pendingScreenshotSelection: NavigationPage?
+    /// VPN4TV: the data notice was accepted (App Review 5.4): until then it is
+    /// the window's whole content, before the VPN permission and any page.
+    @State private var dataNoticeAccepted = VPN4TVDataNoticeView.shown
+    /// A link opened while the notice is up: imported once it is accepted.
+    @State private var pendingURL: URL?
 
     private let profileEditor: (Binding<String>, Bool) -> AnyView = { text, isEditable in
         AnyView(ProfileEditorWrapperView(text: text, isEditable: isEditable))
@@ -54,6 +59,33 @@ public struct MainView: View {
     }
 
     public var body: some View {
+        Group {
+            if dataNoticeAccepted {
+                mainContent
+            } else {
+                VPN4TVDataNoticeView.firstUse {
+                    dataNoticeAccepted = true
+                    if let url = pendingURL {
+                        pendingURL = nil
+                        DispatchQueue.main.async { viewModel.openURL(url) }
+                    }
+                }
+                .frame(minWidth: 640, minHeight: 560)
+            }
+        }
+        .handlesExternalEvents(preferring: [], allowing: ["*"])
+        .onOpenURL { url in
+            // VPN4TV: an import sends the install's number to the key's
+            // server: not before the notice that says so.
+            if dataNoticeAccepted {
+                viewModel.openURL(url)
+            } else {
+                pendingURL = url
+            }
+        }
+    }
+
+    private var mainContent: some View {
         NavigationSplitView {
             SidebarView(selection: $viewModel.selection)
                 .navigationSplitViewColumnWidth(150)
@@ -147,8 +179,6 @@ public struct MainView: View {
         .environment(\.importProfile, $viewModel.importProfile)
         .environment(\.importRemoteProfile, $viewModel.importRemoteProfile)
         .environment(\.profileEditor, profileEditor)
-        .handlesExternalEvents(preferring: [], allowing: ["*"])
-        .onOpenURL(perform: viewModel.openURL)
         .sheet(isPresented: $showCardManagement, onDismiss: {
             cardConfigurationVersion += 1
         }, content: {
