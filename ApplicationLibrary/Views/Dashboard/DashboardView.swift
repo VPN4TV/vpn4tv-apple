@@ -74,7 +74,7 @@ public struct DashboardView: View {
     #endif
 
     private func importRemoteProfileSheet(for request: ImportRemoteProfileRequest) -> some View {
-        NavigationSheet(title: "Import Profile", onDismiss: {
+        NavigationSheet(title: "Add Key", onDismiss: {
             environments.profileUpdate.send()
         }, content: {
             NewProfileView(.init(name: request.name, url: request.url))
@@ -105,27 +105,46 @@ public struct DashboardView: View {
             RemoteDashboardView(commandClient: environments.commandClient, cardConfiguration: cardConfiguration)
         } else if environments.extensionProfileLoading {
             ProgressView()
-        } else if let profile = environments.extensionProfile {
-            // VPN4TV: Android-style single-screen Home in place of the upstream
-            // multi-card dashboard. Other tabs (Groups/Connections/Settings/Logs)
-            // stay reachable via the tab bar / sidebar.
-            VPN4TVHomeView()
-                .environmentObject(profile)
-                .onChangeCompat(of: profile.status) { status in
-                    #if os(macOS)
-                        if Variant.useSystemExtension, status == .connected {
-                            UserServiceEndpointPublisher.shared.refreshEndpointRegistration()
-                            UserServiceEndpointPublisher.shared.checkExtensionRequirements()
-                        }
-                    #endif
-                }
         } else {
-            // VPN4TV: an explanation and "Allow VPN" instead of the bare
-            // "Install Network Extension" button.
-            VPN4TVAllowVPNView {
-                await environments.reload()
-            }
+            localContent
         }
+    }
+
+    /// VPN4TV: Android-style single-screen Home in place of the upstream
+    /// multi-card dashboard. Other tabs (Groups/Connections/Settings/Logs)
+    /// stay reachable via the tab bar / sidebar.
+    @ViewBuilder
+    private var localContent: some View {
+        #if os(iOS)
+            // VPN4TV: on the iPhone and the iPad Home comes straight after the
+            // data notice, with or without the VPN configuration: a key can be
+            // added first, and the first Connect asks for the VPN permission
+            // (VPN4TVAllowVPNView from Home, then the system's question; HIG,
+            // privacy: ask when people first use what needs it). One Home for
+            // both, so it stays as it is when the configuration arrives.
+            VPN4TVHomeView()
+                .environmentObject(environments.extensionProfile ?? ExtensionProfile.unconfigured)
+        #else
+            if let profile = environments.extensionProfile {
+                VPN4TVHomeView()
+                    .environmentObject(profile)
+                    .onChangeCompat(of: profile.status) { status in
+                        #if os(macOS)
+                            if Variant.useSystemExtension, status == .connected {
+                                UserServiceEndpointPublisher.shared.refreshEndpointRegistration()
+                                UserServiceEndpointPublisher.shared.checkExtensionRequirements()
+                            }
+                        #endif
+                    }
+            } else {
+                // VPN4TV: an explanation and "Allow VPN" instead of the bare
+                // "Install Network Extension" button; Apple TV and the Mac ask
+                // for it before Home, as before.
+                VPN4TVAllowVPNView {
+                    await environments.reload()
+                }
+            }
+        #endif
     }
 
     private var activeDashboardView: some View {

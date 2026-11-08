@@ -14,7 +14,7 @@
 			<key>CFBundleTypeIconFile</key>
 			<string>AppIcon.icns</string>
 			<key>CFBundleTypeName</key>
-			<string>VPN4TV Profile</string>
+			<string>VPN4TV Key</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -32,6 +32,7 @@
 		<string>zh-Hant</string>
 		<string>ru</string>
 		<string>fa</string>
+		<string>es</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -64,17 +65,17 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera access is required to scan QR codes for importing profiles.</string>
+	<string>VPN4TV uses the camera to scan the QR code of a key.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>VPN4TV uses the local network only when a key link or a test server you enter is on your local network.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>VPN4TV uses the Location permission to provide users with routing based on WIFI SSID and BSSID rules, without reading your location.</string>
+	<string>VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>VPN4TV uses the Location permission to provide users with routing based on WIFI SSID and BSSID rules, without reading your location.</string>
+	<string>VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>VPN4TV uses the Location permission to provide users with routing based on WIFI SSID and BSSID rules, without reading your location.</string>
+	<string>VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>VPN4TV uses the Location permission to provide users with routing based on WIFI SSID and BSSID rules, without reading your location.</string>
+	<string>VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.$(BASE_PACKAGE_IDENTIFIER)</key>
@@ -97,7 +98,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>VPN4TV Profile</string>
+			<string>VPN4TV Key</string>
 			<key>UTTypeIconFiles</key>
 			<array/>
 			<key>UTTypeIdentifier</key>
@@ -121,7 +122,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>VPN4TV Profile</string>
+			<string>VPN4TV Key</string>
 			<key>UTTypeIconFiles</key>
 			<array>
 				<string>AppIcon.icns</string>

@@ -195,9 +195,11 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             // VPN4TV: a start that failed ended in order: no exit-unclean
             // report for it (a hang has its own).
             session.end()
+            reloadSystemSurfaces()
             throw error
         } catch {
             session.end()
+            reloadSystemSurfaces()
             throw error
         }
     }
@@ -383,11 +385,17 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 xpcService.markServiceReady()
             }
         #endif
-        #if os(iOS)
-            if #available(iOS 18.0, *) {
-                ControlCenter.shared.reloadControls(ofKind: ExtensionProfile.controlKind)
-            }
-        #endif
+        reloadSystemSurfaces()
+    }
+
+    /// VPN4TV: the Control Center control and the widgets read the tunnel's
+    /// status anew, whatever started or stopped it (the app, the control, a
+    /// widget, Shortcuts, on-demand): after a start, a failed start and a
+    /// stop. Called while the system still reports the step under way; the
+    /// widgets wait for it to settle (WidgetExtension/StatusWidget.swift).
+    private func reloadSystemSurfaces() {
+        VPN4TVWidgetState.reloadControls()
+        VPN4TVWidgetState.reloadWidgets()
     }
 
     func writeMessage(_ message: String) {
@@ -694,11 +702,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             locationManager = nil
             locationDelegate = nil
         #endif
-        #if os(iOS)
-            if #available(iOS 18.0, *) {
-                ControlCenter.shared.reloadControls(ofKind: ExtensionProfile.controlKind)
-            }
-        #endif
+        reloadSystemSurfaces()
         // VPN4TV: the session ended in order.
         session.end()
     }
@@ -907,9 +911,15 @@ final class LifecycleWatchdog: @unchecked Sendable {
                 guard claim(expiring: true) else { return }
                 let phase = phase
                 onHang(phase)
-                report(phase)
+                // VPN4TV: no hang report leaves the device while the person
+                // has turned automatic reports off (Settings › Data and
+                // privacy, ReportUploader.automaticUploadsEnabled).
+                let reported = ReportUploader.automaticUploadsEnabled
+                if reported {
+                    report(phase)
+                }
                 continuation.resume(throwing: ServiceStartTimeout(
-                    "(packet-tunnel) error: the \(kind) timed out after \(Int(Self.deadline)) s at \(phase); report uploaded"
+                    "(packet-tunnel) error: the \(kind) timed out after \(Int(Self.deadline)) s at \(phase)" + (reported ? "; report uploaded" : "")
                 ))
                 DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.exitGrace) { [self] in
                     guard !locked({ ended }) else { return }

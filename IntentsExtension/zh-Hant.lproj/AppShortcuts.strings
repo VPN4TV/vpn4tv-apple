@@ -13,3 +13,7 @@
 "Restart ${applicationName}" = "重啟 ${applicationName}";
 "Toggle ${applicationName}" = "切換 ${applicationName}";
 "Update ${applicationName} key" = "更新 ${applicationName} 金鑰";
+"Connect ${applicationName} to a server" = "將 ${applicationName} 連線到伺服器";
+"Change ${applicationName} server" = "更換 ${applicationName} 伺服器";
+"Is ${applicationName} running" = "${applicationName} 在執行嗎";
+"${applicationName} status" = "${applicationName} 狀態";

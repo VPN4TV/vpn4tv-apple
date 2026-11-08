@@ -13,9 +13,9 @@ private enum OnDemandMode: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .disabled: String(localized: "Manual only")
-        case .alwaysOn: String(localized: "Always connected")
-        case .enabled: String(localized: "By rules")
+        case .disabled: String(localized: "Manual Only")
+        case .alwaysOn: String(localized: "Always Connected")
+        case .enabled: String(localized: "By Rules")
         }
     }
 
@@ -72,12 +72,12 @@ public struct OnDemandRulesView: View {
         // in «Manual only» the rules are not even on screen: it asks first
         // (HIG, feedback: warn before data loss that cannot be undone).
         .confirmationDialog("Reset auto-connect?", isPresented: $confirmReset, titleVisibility: .visible) {
-            Button("Reset rules", role: .destructive) {
+            Button("Reset Rules", role: .destructive) {
                 reset()
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The mode goes back to Manual only, and every rule is deleted.")
+            Text("The mode goes back to Manual Only, and every rule is deleted.")
         }
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -137,7 +137,7 @@ public struct OnDemandRulesView: View {
     private var rulesSection: some View {
         Section {
             if rules.isEmpty {
-                Text("Empty rules")
+                Text("No Rules")
                     .foregroundStyle(.secondary)
                     .font(.callout)
             } else {
@@ -289,7 +289,7 @@ public struct OnDemandRulesView: View {
         FormButton(role: .destructive) {
             confirmReset = true
         } label: {
-            Label("Reset rules", systemImage: "arrow.counterclockwise")
+            Label("Reset Rules", systemImage: "arrow.counterclockwise")
         }
     }
 
@@ -338,7 +338,7 @@ public struct OnDemandRulesView: View {
         let savedRules = await SharedPreferences.onDemandRules.get()
         if savedRules != rules {
             // VPN4TV: what happened as the title; no error to tell why.
-            alert = AlertState(errorTitle: String(localized: "Couldn't save the rules"), message: String(localized: "Try again."))
+            alert = AlertState(errorTitle: String(localized: "Couldn't Save the Rules"), message: String(localized: "Try again."))
             return
         }
         await updateService()
@@ -416,6 +416,7 @@ private struct OnDemandRuleEditView: View {
                     dismiss()
                 }
                 .disabled(!isProbeURLValid)
+                .vpn4tvReturnKey()
             }
         }
         #endif
@@ -699,6 +700,7 @@ private struct EvaluateConnectionRuleEditView: View {
                         dismiss()
                     }
                     .disabled(!canSave)
+                    .vpn4tvReturnKey()
                 }
             }
         #if os(macOS)

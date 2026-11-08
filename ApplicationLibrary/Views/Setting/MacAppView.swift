@@ -43,6 +43,11 @@ public struct AppView: View {
     #endif
 
     @State private var alert: AlertState?
+    #if os(iOS)
+        /// VPN4TV: «Скрывать VPN на заблокированном экране», off by default
+        /// (VPN4TVWidgetState).
+        @State private var hidesStateWhenLocked = VPN4TVWidgetState.hidesStateWhenLocked
+    #endif
 
     public init() {}
     public var body: some View {
@@ -57,6 +62,7 @@ public struct AppView: View {
                 FormView {
                     #if os(iOS)
                         languageRow
+                        lockScreenPrivacyRow
                     #else
                         Picker("Language", selection: $selectedLanguage) {
                             ForEach(Self.supportedLanguages, id: \.code) { language in
@@ -69,7 +75,7 @@ public struct AppView: View {
                     #endif
 
                     #if os(macOS)
-                        FormToggle("Start At Login", "Launch the application when you log in to the system.", $startAtLogin) { newValue in
+                        FormToggle("Start at Login", "Launch the application when you log in to the system.", $startAtLogin) { newValue in
                             updateLoginItems(newValue)
                         }
 
@@ -176,7 +182,7 @@ public struct AppView: View {
                                         HStack(spacing: 6) {
                                             ProgressView()
                                                 .controlSize(.small)
-                                            Text("Checking...")
+                                            Text("Checking…")
                                         }
                                     } else {
                                         Label("Check Update", systemImage: "arrow.triangle.2.circlepath")
@@ -342,6 +348,24 @@ public struct AppView: View {
                 .accessibilityHint(Text("Opens VPN4TV in the system Settings"))
             } footer: {
                 Text("The app's language is chosen in the system Settings, on the VPN4TV page. If there is no language choice there, add a second language under General › Language & Region.")
+            }
+        }
+
+        /// VPN4TV: on a locked iPhone or iPad the Control Center control and
+        /// the widgets do not show whether the VPN is on (HIG, controls: hide
+        /// sensitive information when the device is locked). Off by default.
+        /// The servers' names are hidden there in any case. It hides only:
+        /// switching from the Lock Screen needs no unlock either way, as an
+        /// intent's authentication policy is fixed when the app is built.
+        private var lockScreenPrivacyRow: some View {
+            Section {
+                Toggle("Hide VPN on the Lock Screen", isOn: $hidesStateWhenLocked)
+                    .onChangeCompat(of: hidesStateWhenLocked) { value in
+                        guard VPN4TVWidgetState.hidesStateWhenLocked != value else { return }
+                        VPN4TVWidgetState.hidesStateWhenLocked = value
+                    }
+            } footer: {
+                Text("When the device is locked, the VPN4TV control in Control Center and the widgets don't show whether the VPN is on.")
             }
         }
 

@@ -13,3 +13,7 @@
 "Restart ${applicationName}" = "Перезапустить ${applicationName}";
 "Toggle ${applicationName}" = "Переключить ${applicationName}";
 "Update ${applicationName} key" = "Обновить ключ ${applicationName}";
+"Connect ${applicationName} to a server" = "Подключи ${applicationName} к серверу";
+"Change ${applicationName} server" = "Смени сервер ${applicationName}";
+"Is ${applicationName} running" = "Работает ли ${applicationName}";
+"${applicationName} status" = "Состояние ${applicationName}";

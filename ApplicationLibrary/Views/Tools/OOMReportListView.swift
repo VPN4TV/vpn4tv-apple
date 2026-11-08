@@ -282,7 +282,7 @@ public struct OOMReportListView: View {
 private func triggerOOMReport(profile: ExtensionProfile, manager: OOMReportManager, alert: inout AlertState?) {
     guard profile.status.isConnectedStrict else {
         // VPN4TV: what happened, and what to do (the extension writes it).
-        alert = AlertState(errorTitle: String(localized: "Couldn't get the report"), message: String(localized: "Connect the VPN first."))
+        alert = AlertState(errorTitle: String(localized: "Couldn't Get the Report"), message: String(localized: "Connect the VPN first."))
         return
     }
     try? LibboxNewStandaloneCommandClient()?.triggerOOMReport()

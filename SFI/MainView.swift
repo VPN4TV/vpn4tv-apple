@@ -24,6 +24,19 @@ struct MainView: View {
     @State private var pendingURL: URL?
     /// VPN4TV: the Home Screen quick action, from the scene delegate.
     @ObservedObject private var quickActions = QuickActionCenter.shared
+    /// VPN4TV: a key added from a link, or not, felt (VPN4TVHaptics).
+    @State private var haptic = VPN4TVHapticTrigger()
+    /// VPN4TV: keys shared to VPN4TV from other apps are being added
+    /// (VPN4TVShareInbox): one run for the whole app, not one per window, or
+    /// two windows of the iPad would read the same files and add each key
+    /// twice (addSharedKeys).
+    @MainActor private static var addingSharedKeys = false
+    /// VPN4TV: this window's way to its Home (VPN4TVHomeRouter): the quick
+    /// actions it runs, the log's Connect, the menu bar's commands go to the
+    /// Home of this window, not of another window of the iPad.
+    @StateObject private var homeRouter = VPN4TVHomeRouter()
+    /// VPN4TV: the menu bar's Find in Log… (⌘F), until the log takes it.
+    @State private var logSearchRequested = false
 
     private let profileEditor: (Binding<String>, Bool) -> AnyView = { text, isEditable in
         AnyView(ProfileEditorWrapperView(text: text, isEditable: isEditable))
@@ -43,6 +56,18 @@ struct MainView: View {
 
     var body: some View {
         gatedBody
+            .vpn4tvHaptics(haptic)
+            // VPN4TV: what this window offers the iPad's menu bar
+            // (VPN4TVCommands): nothing before the data notice is accepted,
+            // nothing while a remote device is in control.
+            .background {
+                WindowCommandsPublisher(
+                    profile: environments.extensionProfile ?? .unconfigured,
+                    router: homeRouter,
+                    isAvailable: dataNoticeAccepted && environments.remoteServer == nil,
+                    perform: performCommand
+                )
+            }
             .handlesExternalEvents(preferring: [], allowing: ["*"])
             .onOpenURL { url in
                 // VPN4TV: an import sends the install's number to the key's
@@ -185,7 +210,7 @@ struct MainView: View {
             if commandClient.isConnected {
                 return Text(serverName)
             } else {
-                return Text("Connecting...")
+                return Text("Connecting…")
             }
         }
     }
@@ -283,6 +308,13 @@ struct MainView: View {
                     QuickActionCenter.shared.offer(for: status)
                 }
             }
+            // VPN4TV: the server is the Connect and Disconnect items' subtitle.
+            .onReceive(NotificationCenter.default.publisher(for: .vpn4tvServerChanged)) { _ in
+                Task { @MainActor in
+                    guard environments.remoteServer == nil else { return }
+                    QuickActionCenter.shared.offer(for: environments.extensionProfile?.status ?? .disconnected)
+                }
+            }
             // The new value: the publisher sends it before the property holds it.
             .onReceive(environments.$remoteServer) { server in
                 Task { @MainActor in
@@ -297,7 +329,20 @@ struct MainView: View {
                 Task { @MainActor in runQuickAction() }
             }
             .onReceive(environments.$extensionProfileLoading) { _ in
-                Task { @MainActor in runQuickAction() }
+                Task { @MainActor in
+                    runQuickAction()
+                    addSharedKeys()
+                }
+            }
+            // VPN4TV: a key shared from another app while VPN4TV runs (the
+            // share extension's Darwin notification), added at once when the
+            // app is in front; else when it comes there (scenePhase below).
+            .onReceive(NotificationCenter.default.publisher(for: .vpn4tvSharedKey)) { _ in
+                Task { @MainActor in
+                    if scenePhase == .active {
+                        addSharedKeys()
+                    }
+                }
             }
             .sheet(isPresented: $showGroups) {
                 GroupsSheetContent()
@@ -307,12 +352,15 @@ struct MainView: View {
             }
             .onAppear {
                 environments.postReload()
+                VPN4TVShareInbox.startObserving()
+                addSharedKeys()
             }
             .alert($alert)
             .globalChecks()
             .onChangeCompat(of: scenePhase) { newValue in
                 if newValue == .active {
                     environments.postReload()
+                    addSharedKeys()
                 }
             }
             .onChangeCompat(of: selection) { newValue in
@@ -336,6 +384,40 @@ struct MainView: View {
             .environment(\.importProfile, $importProfile)
             .environment(\.importRemoteProfile, $importRemoteProfile)
             .environment(\.profileEditor, profileEditor)
+            .environment(\.vpn4tvHomeRouter, homeRouter)
+            .environment(\.vpn4tvLogSearchRequested, $logSearchRequested)
+    }
+
+    /// VPN4TV: a command of the iPad's menu bar for this window
+    /// (VPN4TVCommands). The connection's commands show Home and go to it,
+    /// as its own buttons do (the VPN permission, Add Key without a key);
+    /// Find in Log… shows the log with its search.
+    private func performCommand(_ command: VPN4TVWindowCommand) {
+        switch command {
+        case let .page(page):
+            selection = page
+        case .findInLog:
+            selection = .logs
+            logSearchRequested = true
+        case .connect:
+            selection = .dashboard
+            homeRouter.open(.connect)
+        case .disconnect:
+            selection = .dashboard
+            homeRouter.open(.disconnect)
+        case .updateKey:
+            selection = .dashboard
+            homeRouter.open(.updateKey)
+        case .servers:
+            selection = .dashboard
+            homeRouter.open(.servers)
+        case .keys:
+            selection = .dashboard
+            homeRouter.open(.keys)
+        case .testLatency:
+            selection = .dashboard
+            homeRouter.open(.testLatency)
+        }
     }
 
     private func updateButtonVisibility() {
@@ -353,13 +435,52 @@ struct MainView: View {
         }
     }
 
-    /// Connect or Disconnect from the icon's menu, as Home's button does; with
-    /// no VPN configuration (or a remote device in control) the window shows
-    /// what comes first.
+    /// Connect or Disconnect from the icon's menu, as Home's button does;
+    /// Servers and Add Key (the icon's menu or a widget's link) on Home, and
+    /// a widget's tap opens Home. Home stands without the VPN configuration
+    /// too: Add Key works as ever, and Connect goes the way Home's own
+    /// Connect does then (the VPN permission). The small widget's Connect
+    /// before the VPN is allowed (vpn4tv://connect) does that too, and only
+    /// then: once the configuration exists, the link (any app may open it)
+    /// shows Home and starts nothing. With a remote device in control
+    /// nothing is done beyond showing Home.
     private func runQuickAction() {
         guard let action = quickActions.pending, !environments.extensionProfileLoading else { return }
         quickActions.pending = nil
-        guard dataNoticeAccepted, environments.remoteServer == nil, let profile = environments.extensionProfile else { return }
+        guard dataNoticeAccepted else { return }
+        if action == .home {
+            selection = .dashboard
+            return
+        }
+        if action == .allowVPN {
+            selection = .dashboard
+            if environments.remoteServer == nil, environments.extensionProfile == nil {
+                homeRouter.open(.connect)
+            }
+            return
+        }
+        guard environments.remoteServer == nil else { return }
+        if action == .servers || action == .addKey {
+            selection = .dashboard
+            if action == .addKey {
+                // A key needs no VPN configuration.
+                homeRouter.open(.addKey)
+            } else if environments.extensionProfile?.status.isConnectedStrict == true {
+                // The list comes from the running core: with the VPN off
+                // Home shows Connect, as its own server button is not there.
+                homeRouter.open(.servers)
+            }
+            return
+        }
+        guard let profile = environments.extensionProfile else {
+            // VPN4TV: the VPN is not allowed yet: Connect asks for it on
+            // Home, as a press of Home's Connect does, and connects.
+            if action == .connect {
+                selection = .dashboard
+                homeRouter.open(.connect)
+            }
+            return
+        }
         Task {
             do {
                 switch action {
@@ -372,6 +493,31 @@ struct MainView: View {
                 }
             } catch {
                 alert = AlertState(action: action == .connect ? "start service" : "stop service", error: error)
+            }
+        }
+    }
+
+    /// VPN4TV: this window's commands for the menu bar, published for its
+    /// scene (focusedSceneValue) and following the tunnel and Home.
+    private struct WindowCommandsPublisher: View {
+        @ObservedObject var profile: ExtensionProfile
+        @ObservedObject var router: VPN4TVHomeRouter
+        let isAvailable: Bool
+        let perform: (VPN4TVWindowCommand) -> Void
+
+        var body: some View {
+            if isAvailable {
+                Color.clear
+                    .focusedSceneValue(\.vpn4tvWindowCommands, VPN4TVWindowCommands(
+                        status: profile.status,
+                        isPreparing: profile.isPreparing,
+                        home: router.state,
+                        perform: perform
+                    ))
+                    .accessibilityHidden(true)
+            } else {
+                Color.clear
+                    .accessibilityHidden(true)
             }
         }
     }
@@ -464,7 +610,57 @@ struct MainView: View {
         }
     }
 
+    /// VPN4TV: the keys shared to VPN4TV from other apps («Поделиться» →
+    /// VPN4TV in Telegram, Safari, Notes), kept by the share extension in the
+    /// App Group (VPN4TVShareInbox), added as a pasted key is
+    /// (VPN4TVKeyImport): only once the data notice was accepted (mainBody
+    /// stands only then), once the VPN configuration has loaded (a running
+    /// tunnel switches to the new key), one after the other, each tried once.
+    /// Home then shows the new key, selected; a key that could not be added
+    /// says why, as a link that could not be. The window that takes them
+    /// does it: the guard is the whole app's, checked and set before the
+    /// files are read, so a second window's call (the same notification,
+    /// both windows coming to the front) finds the run under way.
+    private func addSharedKeys() {
+        guard dataNoticeAccepted, !Self.addingSharedKeys, !environments.extensionProfileLoading else { return }
+        let items = VPN4TVShareInbox.pending()
+        guard !items.isEmpty else { return }
+        Self.addingSharedKeys = true
+        Task { @MainActor in
+            var added = false
+            for item in items {
+                do {
+                    try await VPN4TVKeyImport.add(item.text, environments: environments)
+                    added = true
+                } catch {
+                    haptic.play(.error)
+                    alert = AlertState(action: "import profile", error: error)
+                }
+                VPN4TVShareInbox.remove(item)
+            }
+            if added {
+                selection = .dashboard
+                haptic.play(.success)
+                VPN4TVAccessibility.announce(String(localized: "Key added!"))
+            }
+            Self.addingSharedKeys = false
+            // Shared while these were being added (not one that could not be
+            // removed: each is tried once).
+            let tried = Set(items.map(\.file))
+            if VPN4TVShareInbox.pending().contains(where: { !tried.contains($0.file) }) {
+                addSharedKeys()
+            }
+        }
+    }
+
     private func openURL(url: URL) {
+        // VPN4TV: a widget's link to a screen (vpn4tv://home, servers,
+        // add-key), before the key links of the same scheme: the quick
+        // actions' way, with their rules.
+        if let link = VPN4TVDeepLink(url) {
+            quickActions.pending = QuickAction(link)
+            return
+        }
         if url.host == "import-remote-profile" {
             var error: NSError?
             importRemoteProfile = LibboxParseRemoteProfileImportLink(url.absoluteString, &error)
@@ -485,7 +681,9 @@ struct MainView: View {
                     try await ProxyURIImporter.importURL(url)
                     environments.profileUpdate.send()
                     environments.selectedProfileUpdate.send()
+                    haptic.play(.success)
                 } catch {
+                    haptic.play(.error)
                     alert = AlertState(action: "import profile from URL", error: error)
                     return
                 }
@@ -499,7 +697,7 @@ struct MainView: View {
             }
         } else {
             // VPN4TV: what happened, and the link itself for support.
-            alert = AlertState(errorTitle: String(localized: "Couldn't open the link"), message: String(localized: "VPN4TV doesn't open links like this: \(url.absoluteString)"))
+            alert = AlertState(errorTitle: String(localized: "Couldn't Open the Link"), message: String(localized: "VPN4TV doesn't open links like this: \(url.absoluteString)"))
         }
     }
 }

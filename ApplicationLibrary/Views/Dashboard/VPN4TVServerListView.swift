@@ -5,110 +5,348 @@ import SwiftUI
 // group Home switches with, with its delay. A tap selects it and the list stays
 // open; the toolbar button tests them all again. The list is keyed by server name,
 // so the group updates that keep coming refresh rows in place and keep the scroll.
+// On the iPhone and the iPad (HIG, searching, lists, scroll views, settings,
+// progress indicators): a search field («Страна или сервер»), sections by the
+// country of the names' prefix with its flag and name, the order by name or by
+// latency chosen in the bar, the selected server scrolled to when the list
+// opens, and pull to refresh tests the latency again. The names stay whole,
+// their « · <id>» tail included. The TV and the Mac keep the plain list.
+// On the iPad and the iPhone Duo's inner display the list also stands beside
+// Home (embedded: Home's bar holds its title, its buttons and its search), and
+// the menu bar's Test latency starts the test (latencyTestRequested).
 @MainActor
 struct VPN4TVServerListView: View {
     @ObservedObject var groupModel: GroupListViewModel
     let groupTag: String
+    /// Beside Home, not in a sheet of its own: no title of its own.
+    private let isEmbedded: Bool
+    /// A latency test asked for from outside (the menu bar): the list starts
+    /// it, once, and sets this back.
+    @Binding private var latencyTestRequested: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(groupModel: GroupListViewModel, groupTag: String, isEmbedded: Bool = false, latencyTestRequested: Binding<Bool> = .constant(false)) {
+        self.groupModel = groupModel
+        self.groupTag = groupTag
+        self.isEmbedded = isEmbedded
+        _latencyTestRequested = latencyTestRequested
+    }
 
     /// The latency test in progress, nil when none runs.
     @State private var test: LatencyTest?
     /// A test ran in this list: a server without a delay did not answer it.
     @State private var tested = false
+    #if os(iOS)
+        /// VPN4TV: another server chosen, felt (VPN4TVHaptics).
+        @State private var haptic = VPN4TVHapticTrigger()
+        /// What the search field holds.
+        @State private var query = ""
+        /// The order chosen in the bar, kept for the next time.
+        @AppStorage("vpn4tv.servers.sort") private var sortName = VPN4TVServerSort.name.rawValue
+        /// The servers' order, set when the list opens, when the order is
+        /// chosen, when a test ends and when the key's servers change, not with
+        /// every delay that comes during a test: the rows do not jump under the
+        /// finger.
+        @State private var order: [String] = []
+        /// The list was scrolled to the selected server once, as it opened.
+        @State private var scrolledToSelection = false
+    #endif
 
     private var group: OutboundGroup? {
         groupModel.groups.first { $0.tag == groupTag }
     }
 
     var body: some View {
-        List {
-            // VPN4TV: on tvOS the test is the list's first row: at the top right
-            // it sat under the system's "Connected" badge for the first seconds,
-            // and tvOS wants the screen's controls in its content (HIG, modality).
-            #if os(tvOS)
-                Button {
-                    startTest()
-                } label: {
-                    HStack(spacing: 12) {
-                        Label("Test latency", systemImage: "stopwatch")
+        list
+            .modifier(ServerListTitle(isShown: !isEmbedded))
+            .alert($groupModel.alert)
+        #if os(iOS)
+            .vpn4tvHaptics(haptic)
+        #endif
+            .onChangeCompat(of: group) { _ in
+                checkTest()
+                #if os(iOS)
+                    keepOrder()
+                #endif
+            }
+            .onAppear(perform: takeTestRequest)
+            .onChangeCompat(of: latencyTestRequested) { _ in
+                takeTestRequest()
+            }
+            // Servers that never answered tell nothing: the test ends for them
+            // once no news came for as long as the core waits for one server.
+            .task(id: test?.id) {
+                while test != nil, !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
+                    checkTest()
+                }
+            }
+        #if !os(tvOS)
+            .toolbar {
+                #if os(iOS)
+                    ToolbarItem(placement: .primaryAction) {
+                        sortMenu
+                    }
+                #endif
+                ToolbarItem(placement: .primaryAction) {
+                    // VPN4TV: what it does, as its title (VoiceOver, the iPhone
+                    // Duo's vertical bar and its overflow read it), and a stopwatch
+                    // rather than a zigzag (HIG, toolbars: the meaning of each
+                    // control clear).
+                    Button {
+                        startTest()
+                    } label: {
                         if test != nil {
-                            Spacer()
                             ProgressView()
+                        } else {
+                            Label("Test Latency", systemImage: "stopwatch")
                         }
                     }
+                    .disabled(test != nil || group == nil)
+                    .accessibilityLabel(Text("Test Latency"))
                 }
-                // Enabled during the test, which a second press does not start
-                // again (startTest): a disabled row gives up the focus, which
-                // went to «Авто (лучший)» or the first server, where the next
-                // press of Select switched the running tunnel's server. The
-                // spinner in the row says the test runs.
-                .disabled(group == nil)
-            #endif
-            if let group {
-                ForEach(group.items, id: \.tag) { item in
-                    let selected = item.tag == group.selected
-                    Button {
-                        groupModel.selectOutbound(groupTag: group.tag, outboundTag: item.tag)
-                    } label: {
-                        // VPN4TV: as the key list: the tick in front, the name
-                        // in the text colour (HIG, color: one meaning per colour).
-                        HStack(spacing: 12) {
-                            SelectionCheckmark(isSelected: selected)
-                            // At the accessibility text sizes the delay goes
-                            // under the name (HIG, typography › Dynamic Type).
-                            if dynamicTypeSize.isAccessibilitySize {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    name(item)
-                                    delay(item)
+            }
+        #endif
+    }
+
+    #if os(iOS)
+        /// The search field (at the bottom where iOS 26 puts it, else under
+        /// the title), the sections, pull to refresh, and the scroll to the
+        /// selected server.
+        private var list: some View {
+            let sections = currentSections
+            return ScrollViewReader { proxy in
+                List {
+                    if let group {
+                        let items = Dictionary(group.items.map { ($0.tag, $0) }, uniquingKeysWith: { first, _ in first })
+                        ForEach(sections) { section in
+                            if section.kind == .auto || section.kind == .other(titled: false) {
+                                Section {
+                                    rows(section, items: items, group: group)
                                 }
-                                Spacer(minLength: 0)
                             } else {
-                                name(item)
-                                Spacer()
-                                delay(item)
+                                Section {
+                                    rows(section, items: items, group: group)
+                                } header: {
+                                    sectionHeader(section)
+                                }
                             }
                         }
-                        .contentShape(Rectangle())
                     }
-                    // The tick is for the eye; VoiceOver hears «selected».
-                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+                .searchable(text: $query, prompt: Text("Country or Server"))
+                .refreshable {
+                    await refreshLatency()
+                }
+                .overlay {
+                    if group != nil, sections.isEmpty, !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        nothingFound
+                    }
+                }
+                .onAppear {
+                    keepOrder()
+                    scrollToSelection(proxy)
+                }
+                .onChangeCompat(of: group) { _ in
+                    scrollToSelection(proxy)
+                }
+                .onChangeCompat(of: sortName) { _ in
+                    order = sortedTags()
                 }
             }
         }
-        .navigationTitle("Servers")
-        .alert($groupModel.alert)
-        .onChangeCompat(of: group) { _ in
-            checkTest()
-        }
-        // Servers that never answered tell nothing: the test ends for them
-        // once no news came for as long as the core waits for one server.
-        .task(id: test?.id) {
-            while test != nil, !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
-                checkTest()
+
+        @ViewBuilder
+        private func rows(_ section: VPN4TVServerSection, items: [String: OutboundGroupItem], group: OutboundGroup) -> some View {
+            ForEach(section.tags, id: \.self) { tag in
+                if let item = items[tag] {
+                    row(item, in: group)
+                        .id(tag)
+                }
             }
         }
-        #if !os(tvOS)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                // VPN4TV: what it does, as its title (VoiceOver, the iPhone
-                // Duo's vertical bar and its overflow read it), and a stopwatch
-                // rather than a zigzag (HIG, toolbars: the meaning of each
-                // control clear).
-                Button {
-                    startTest()
-                } label: {
-                    if test != nil {
-                        ProgressView()
-                    } else {
-                        Label("Test latency", systemImage: "stopwatch")
+
+        /// The country's flag for the eye, its name for everyone; «Другие»
+        /// for the servers without one.
+        @ViewBuilder
+        private func sectionHeader(_ section: VPN4TVServerSection) -> some View {
+            switch section.kind {
+            case let .country(code):
+                HStack(spacing: 6) {
+                    Text(verbatim: VPN4TVServers.flag(ofCode: code))
+                        .accessibilityHidden(true)
+                    Text(verbatim: VPN4TVServers.countryName(ofCode: code) ?? code)
+                }
+            case .other:
+                Text("Other")
+            case .auto:
+                EmptyView()
+            }
+        }
+
+        /// Nothing the search found: the system's own screen for it on iOS 17
+        /// and later.
+        @ViewBuilder
+        private var nothingFound: some View {
+            if #available(iOS 17.0, *) {
+                ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespaces))
+            } else {
+                Text("Nothing Found")
+                    .foregroundStyle(.secondary)
+            }
+        }
+
+        private var sortMenu: some View {
+            Menu {
+                Picker("Sort By", selection: $sortName) {
+                    Text("By Name").tag(VPN4TVServerSort.name.rawValue)
+                    Text("By Latency").tag(VPN4TVServerSort.latency.rawValue)
+                }
+            } label: {
+                Label("Sort By", systemImage: "arrow.up.arrow.down")
+            }
+            .accessibilityLabel(Text("Sort By"))
+        }
+
+        private var sort: VPN4TVServerSort {
+            VPN4TVServerSort(rawValue: sortName) ?? .name
+        }
+
+        /// The servers in the order they stand (a server new to the key at the
+        /// end until the order is set again), found by the search, in
+        /// sections.
+        private var currentSections: [VPN4TVServerSection] {
+            guard let group else { return [] }
+            let tags = group.items.map(\.tag)
+            let ordered: [String]
+            if order.isEmpty {
+                ordered = sortedTags()
+            } else {
+                let present = Set(tags)
+                let placed = Set(order)
+                ordered = order.filter(present.contains) + tags.filter { !placed.contains($0) }
+            }
+            return VPN4TVServerSections.sections(ordered, query: query)
+        }
+
+        private func sortedTags() -> [String] {
+            guard let group else { return [] }
+            let delays = Dictionary(group.items.map { ($0.tag, $0.urlTestDelay) }, uniquingKeysWith: { first, _ in first })
+            return VPN4TVServerSections.order(group.items.map(\.tag), delays: delays, sort: sort)
+        }
+
+        /// The order set again when there is none yet or the key's servers
+        /// changed; not for new delays.
+        private func keepOrder() {
+            guard let group else { return }
+            if order.isEmpty || Set(order) != Set(group.items.map(\.tag)) {
+                order = sortedTags()
+            }
+        }
+
+        /// Once, when the list first has its servers: the selected one in the
+        /// middle (HIG, scroll views: scroll to help people find their
+        /// place); «Авто (лучший)» is at the top already.
+        private func scrollToSelection(_ proxy: ScrollViewProxy) {
+            guard !scrolledToSelection, let group, !group.items.isEmpty else { return }
+            scrolledToSelection = true
+            let selected = group.selected
+            guard selected != VPN4TVServers.autoTag, group.items.contains(where: { $0.tag == selected }) else { return }
+            Task { @MainActor in
+                // Once the rows are laid out in the opening sheet.
+                try? await Task.sleep(nanoseconds: 150 * NSEC_PER_MSEC)
+                proxy.scrollTo(selected, anchor: .center)
+            }
+        }
+
+        /// Pull to refresh: the test starts; the pull's spinner waits for the
+        /// first seconds of it, the rows keep theirs to the end.
+        private func refreshLatency() async {
+            startTest()
+            for _ in 0 ..< 40 {
+                guard test != nil else { return }
+                try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
+            }
+        }
+    #else
+        private var list: some View {
+            List {
+                // VPN4TV: on tvOS the test is the list's first row: at the top right
+                // it sat under the system's "Connected" badge for the first seconds,
+                // and tvOS wants the screen's controls in its content (HIG, modality).
+                #if os(tvOS)
+                    Button {
+                        startTest()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Label("Test Latency", systemImage: "stopwatch")
+                            if test != nil {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    // Enabled during the test, which a second press does not start
+                    // again (startTest): a disabled row gives up the focus, which
+                    // went to «Авто (лучший)» or the first server, where the next
+                    // press of Select switched the running tunnel's server. The
+                    // spinner in the row says the test runs.
+                    .disabled(group == nil)
+                #endif
+                if let group {
+                    ForEach(group.items, id: \.tag) { item in
+                        row(item, in: group)
                     }
                 }
-                .disabled(test != nil || group == nil)
-                .accessibilityLabel(Text("Test latency"))
             }
         }
+    #endif
+
+    /// A server: a tap selects it, the list stays open.
+    private func row(_ item: OutboundGroupItem, in group: OutboundGroup) -> some View {
+        let selected = item.tag == group.selected
+        return Button {
+            #if os(iOS)
+                if !selected {
+                    haptic.play(.selection)
+                }
+            #endif
+            groupModel.selectOutbound(groupTag: group.tag, outboundTag: item.tag) {
+                // VPN4TV: a change of server the person made,
+                // told to the system as «Подключить VPN4TV к …»
+                // (iOS 17 and later).
+                #if os(iOS)
+                    if #available(iOS 17.0, *), !selected {
+                        VPN4TVIntentDonations.serverChosen(item.tag)
+                    }
+                #endif
+            }
+        } label: {
+            // VPN4TV: as the key list: the tick in front, the name
+            // in the text colour (HIG, color: one meaning per colour).
+            HStack(spacing: 12) {
+                SelectionCheckmark(isSelected: selected)
+                // At the accessibility text sizes the delay goes
+                // under the name (HIG, typography › Dynamic Type).
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        name(item)
+                        delay(item)
+                    }
+                    Spacer(minLength: 0)
+                } else {
+                    name(item)
+                    Spacer()
+                    delay(item)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        // The tick is for the eye; VoiceOver hears «selected».
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        #if os(iOS)
+            .modifier(VPN4TVEntityAnnotation.server(item.tag))
         #endif
     }
 
@@ -121,7 +359,7 @@ struct VPN4TVServerListView: View {
     /// light and turns the text dark.
     private func name(_ item: OutboundGroupItem) -> some View {
         // The urltest group by what it does, not its tag.
-        Text(verbatim: item.tag == "auto" ? String(localized: "Auto (best)") : item.tag)
+        Text(verbatim: item.tag == "auto" ? String(localized: "Auto (Best)") : item.tag)
         #if os(tvOS)
             .foregroundStyle(.primary)
         #else
@@ -144,7 +382,7 @@ struct VPN4TVServerListView: View {
                 .foregroundStyle(item.delayColor)
                 .monospacedDigit()
         } else if tested {
-            Text("No answer")
+            Text("No Answer")
                 .foregroundStyle(Self.secondaryText)
         } else {
             Text(verbatim: "—")
@@ -161,6 +399,13 @@ struct VPN4TVServerListView: View {
         #else
             Color.secondary
         #endif
+    }
+
+    /// The test the menu bar asked for, once the list is there to run it.
+    private func takeTestRequest() {
+        guard latencyTestRequested else { return }
+        latencyTestRequested = false
+        startTest()
     }
 
     // The core starts the test and returns at once; the delays then come with
@@ -188,6 +433,10 @@ struct VPN4TVServerListView: View {
     private func finishTest() {
         test = nil
         tested = true
+        #if os(iOS)
+            // The new delays order the list by latency now.
+            order = sortedTags()
+        #endif
         // VPN4TV: the spinners just stop; VoiceOver says so.
         VPN4TVAccessibility.announce(String(localized: "Latency test finished"))
     }
@@ -242,6 +491,20 @@ private struct LatencyTest {
             return true
         }
         return now.timeIntervalSince(lastNews) >= Self.serverTimeout || now.timeIntervalSince(start) >= Self.longest
+    }
+}
+
+/// VPN4TV: «Серверы» as the title of the list's own sheet; beside Home the
+/// bar keeps Home's title.
+private struct ServerListTitle: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        if isShown {
+            content.navigationTitle("Servers")
+        } else {
+            content
+        }
     }
 }
 

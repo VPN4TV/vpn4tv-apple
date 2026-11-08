@@ -105,9 +105,9 @@ public struct GlobalChecksModifier: ViewModifier {
         guard let profile = importProfile.wrappedValue else { return }
         importProfile.wrappedValue = nil
         alert = AlertState(
-            title: String(localized: "Import Profile"),
-            message: String(localized: "Are you sure to import profile \(profile.name)?"),
-            primaryButton: .default(String(localized: "Import")) { [weak environments, selection] in
+            title: String(localized: "Add Key"),
+            message: String(localized: "Do you want to add the key “\(profile.name)”?"),
+            primaryButton: .default(String(localized: "Add")) { [weak environments, selection] in
                 selection.wrappedValue = .dashboard
                 Task {
                     do {
@@ -129,9 +129,9 @@ public struct GlobalChecksModifier: ViewModifier {
         guard let remoteProfile = importRemoteProfile.wrappedValue else { return }
         importRemoteProfile.wrappedValue = nil
         alert = AlertState(
-            title: String(localized: "Import Remote Profile"),
-            message: String(localized: "Are you sure to import remote profile \(remoteProfile.name)? You will connect to \(remoteProfile.host) to download the configuration."),
-            primaryButton: .default(String(localized: "Import")) { [weak environments, selection] in
+            title: String(localized: "Add Key"),
+            message: String(localized: "Do you want to add the key “\(remoteProfile.name)”? VPN4TV will connect to \(remoteProfile.host) to download it."),
+            primaryButton: .default(String(localized: "Add")) { [weak environments, selection] in
                 selection.wrappedValue = .dashboard
                 environments?.pendingImportRemoteProfile = ImportRemoteProfileRequest(name: remoteProfile.name, url: remoteProfile.url)
             },
@@ -199,7 +199,7 @@ public struct GlobalChecksModifier: ViewModifier {
             var state = AlertState(
                 title: String(localized: "Deprecated Warning"),
                 message: report.message(),
-                dismissButton: .cancel(String(localized: "Ok"))
+                dismissButton: .cancel(String(localized: "OK"))
             )
             state.onDismiss = continueChain
             alert = state
@@ -208,7 +208,7 @@ public struct GlobalChecksModifier: ViewModifier {
                 var state = AlertState(
                     title: String(localized: "Deprecated Warning"),
                     message: report.message(),
-                    dismissButton: .cancel(String(localized: "Ok"))
+                    dismissButton: .cancel(String(localized: "OK"))
                 )
                 state.onDismiss = continueChain
                 alert = state
@@ -219,7 +219,7 @@ public struct GlobalChecksModifier: ViewModifier {
                     primaryButton: .default(String(localized: "Documentation")) {
                         openURL(URL(string: report.migrationLink)!)
                     },
-                    secondaryButton: .cancel(String(localized: "Ok")),
+                    secondaryButton: .cancel(String(localized: "OK")),
                     onDismiss: continueChain
                 )
             }

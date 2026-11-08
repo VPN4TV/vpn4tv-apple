@@ -27,6 +27,10 @@ private struct LogViewContent: View {
     #endif
     #if os(iOS)
         @State private var remoteServers: [RemoteServer] = []
+        /// VPN4TV: the menu bar's Find in Log… (⌘F), taken once.
+        @Environment(\.vpn4tvLogSearchRequested) private var searchRequested
+        /// VPN4TV: the log in its own window (VPN4TVLogWindowView).
+        @Environment(\.vpn4tvLogWindow) private var isLogWindow
     #endif
 
     init(commandClient: CommandClient, initialSearchText: String = "") {
@@ -48,7 +52,7 @@ private struct LogViewContent: View {
                 // Attached to the page, not to the toolbar button, which iOS 26
                 // may move into the bar's overflow menu.
                 .confirmationDialog("Clear the log?", isPresented: $confirmClear, titleVisibility: .visible) {
-                    Button("Clear Logs", role: .destructive) {
+                    Button("Clear Log", role: .destructive) {
                         viewModel.dataModel.clearLogs()
                     }
                     Button("Cancel", role: .cancel) {}
@@ -62,13 +66,44 @@ private struct LogViewContent: View {
             #if os(iOS)
                 .onAppear {
                     Task { await reloadRemoteServers() }
+                    takeSearchRequest()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .remoteServersUpdated)) { _ in
                     Task { await reloadRemoteServers() }
                 }
+                .onChangeCompat(of: searchRequested.wrappedValue) { _ in
+                    takeSearchRequest()
+                }
             #endif
         #endif
     }
+
+    #if os(iOS)
+        /// VPN4TV: ⌘F from the menu bar opens the search field, from iOS 17
+        /// with the field active (searchable's isPresented); before, the
+        /// field stands above the log anyway.
+        private func takeSearchRequest() {
+            guard searchRequested.wrappedValue else { return }
+            searchRequested.wrappedValue = false
+            if #available(iOS 17.0, *) {
+                viewModel.isSearching = true
+            }
+        }
+
+        /// VPN4TV: «Открыть в новом окне» where the system allows several
+        /// windows (the iPad), not in the log's own window; from iOS 16.1,
+        /// which has the scene for it.
+        private var opensNewWindow: Bool {
+            !isLogWindow && UIApplication.shared.supportsMultipleScenes
+        }
+
+        @ViewBuilder
+        private var newWindowButton: some View {
+            if #available(iOS 16.1, *) {
+                OpenLogWindowButton()
+            }
+        }
+    #endif
 
     #if !os(tvOS)
         /// VPN4TV: the level above the list (LogLevelRow), as Android's chips.
@@ -134,6 +169,12 @@ private struct LogViewContent: View {
                             remoteServersMenu
                         }
                     }
+                    if opensNewWindow {
+                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                        ToolbarItem(placement: .topBarTrailing) {
+                            newWindowButton
+                        }
+                    }
                 }
             }
         #endif
@@ -150,6 +191,9 @@ private struct LogViewContent: View {
                     #if os(iOS)
                         if !remoteServers.isEmpty {
                             remoteServersMenu
+                        }
+                        if opensNewWindow {
+                            newWindowButton
                         }
                     #else
                         // The share picker of macOS offers no Save or Copy.
@@ -185,7 +229,7 @@ private struct LogViewContent: View {
             Button(role: .destructive) {
                 confirmClear = true
             } label: {
-                Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                Label(NSLocalizedString("Clear Log", comment: "Clear all logs"), systemImage: "trash")
             }
         }
 
@@ -251,7 +295,7 @@ private struct LogViewContent: View {
                 Button(role: .destructive) {
                     confirmClear = true
                 } label: {
-                    Label(NSLocalizedString("Clear Logs", comment: "Clear all logs"), systemImage: "trash")
+                    Label(NSLocalizedString("Clear Log", comment: "Clear all logs"), systemImage: "trash")
                 }
                 SendToSupportButton()
             }
@@ -260,7 +304,7 @@ private struct LogViewContent: View {
             .padding(.bottom, 24)
             .focusSection()
             .confirmationDialog("Clear the log?", isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Clear Logs", role: .destructive) {
+                Button("Clear Log", role: .destructive) {
                     viewModel.dataModel.clearLogs()
                 }
                 Button("Cancel", role: .cancel) {}
@@ -471,6 +515,152 @@ private struct LogViewContent: View {
     #endif
 #endif
 
+#if os(iOS)
+    /// VPN4TV: the log while the VPN is off, with the next step as a button
+    /// (HIG, writing: an empty screen says what people can do, with a button
+    /// to do it): Connect, here, as Home's own Connect; once the tunnel is up
+    /// the log streams in. Before the VPN is allowed or without a key,
+    /// Connect takes Home's way (VPN4TVHomeRouter: the permission, the bot).
+    private struct LogDisconnectedContent: View {
+        @EnvironmentObject private var environments: ExtensionEnvironments
+
+        var body: some View {
+            if environments.extensionProfileLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let profile = environments.extensionProfile {
+                LogTunnelStateContent(profile: profile)
+            } else {
+                LogConnectEmptyState(canStart: true, willStart: nil, didFail: nil)
+            }
+        }
+    }
+
+    /// Follows the tunnel: Connect while it is off, a spinner while it comes
+    /// up or the log is on its way; the command client is asked to connect
+    /// once it is up, as Home does. A start from this Connect is felt when it
+    /// ends (VPN4TVHaptics), as one from Home's.
+    private struct LogTunnelStateContent: View {
+        @EnvironmentObject private var environments: ExtensionEnvironments
+        @ObservedObject var profile: ExtensionProfile
+        @State private var startPending = false
+        @State private var haptic = VPN4TVHapticTrigger()
+
+        var body: some View {
+            Group {
+                if profile.status.isConnected {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    // Off as Home's Connect is while the configuration is not
+                    // usable (invalid: removed in Settings › VPN, until the
+                    // app reads it again).
+                    LogConnectEmptyState(canStart: profile.status == .disconnected) {
+                        startPending = true
+                    } didFail: {
+                        // Before the status told it.
+                        if startPending {
+                            haptic.play(.error)
+                        }
+                        startPending = false
+                    }
+                }
+            }
+            .onAppear {
+                environments.connect()
+            }
+            .onChangeCompat(of: profile.status) { status in
+                if status.isConnectedStrict {
+                    environments.connect()
+                }
+                if status == .connected, startPending {
+                    startPending = false
+                    haptic.play(.success)
+                } else if status == .disconnected, startPending {
+                    startPending = false
+                    haptic.play(.error)
+                }
+            }
+            .vpn4tvHaptics(haptic)
+        }
+    }
+
+    /// «Журнал пуст», «Подключите VPN, чтобы видеть журнал» and Connect.
+    /// `willStart` hears a start about to be made, `didFail` one that failed
+    /// at once; nil: no VPN configuration yet, and Home asks for it.
+    private struct LogConnectEmptyState: View {
+        @EnvironmentObject private var environments: ExtensionEnvironments
+        @Environment(\.selection) private var selection
+        /// VPN4TV: this window's Home (MainView's router).
+        @Environment(\.vpn4tvHomeRouter) private var homeRouter
+        /// VPN4TV: the log in its own window, which has no Home.
+        @Environment(\.vpn4tvLogWindow) private var isLogWindow
+        @State private var starting = false
+        @State private var alert: AlertState?
+        let canStart: Bool
+        let willStart: (() -> Void)?
+        let didFail: (() -> Void)?
+
+        /// Connect would need Home (no key, or the VPN not allowed yet).
+        private var needsHome: Bool {
+            willStart == nil || environments.emptyProfiles
+        }
+
+        var body: some View {
+            VPN4TVEmptyState("The Log Is Empty", systemImage: "list.bullet.rectangle", description: "Connect the VPN to see the log.") {
+                // VPN4TV: in the log's own window only where it connects
+                // here: Home, which asks for a key or the permission, is in
+                // the other window.
+                if !(isLogWindow && needsHome) {
+                    // As Home's Connect: the brand colour, white on it.
+                    Button {
+                        Task { await connect() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if starting {
+                                ProgressView()
+                            }
+                            Text("Connect")
+                        }
+                        .font(.headline)
+                        .frame(minWidth: 160)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.vpn4tvBrand)
+                    .controlSize(.large)
+                    .disabled(starting || !canStart)
+                }
+            }
+            .alert($alert)
+        }
+
+        private func connect() async {
+            guard let profile = environments.extensionProfile, let willStart, !environments.emptyProfiles else {
+                // No key, or the VPN not allowed yet: Home asks for what is
+                // missing, as a press of its own Connect does.
+                selection.wrappedValue = .dashboard
+                (homeRouter ?? .shared).open(.connect)
+                return
+            }
+            guard profile.status == .disconnected, !starting else { return }
+            starting = true
+            defer { starting = false }
+            willStart()
+            do {
+                try await profile.start()
+                // As Home: a start whose status never moved came to nothing.
+                try? await Task.sleep(nanoseconds: 3 * NSEC_PER_SEC)
+                if profile.status == .disconnected {
+                    didFail?()
+                }
+            } catch {
+                didFail?()
+                alert = AlertState(action: "start service", error: error)
+            }
+        }
+    }
+#endif
+
 private struct LogContentInnerView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @ObservedObject var dataModel: LogDataModel
@@ -525,26 +715,40 @@ private struct LogContentInnerView: View {
     }
 
     /// VPN4TV: as Android's log screen: connected with nothing at the level
-    /// shown, or not connected.
+    /// shown, or not connected. On the iPhone and the iPad, not connected
+    /// gets Connect (LogDisconnectedContent).
+    @ViewBuilder
     private var emptyContent: some View {
+        #if os(iOS)
+            if !dataModel.isConnected, environments.remoteServer == nil {
+                LogDisconnectedContent()
+            } else {
+                emptyText
+            }
+        #else
+            emptyText
+        #endif
+    }
+
+    private var emptyText: some View {
         Group {
             if dataModel.isConnected {
                 if dataModel.initialLogsReceived {
                     // The search hides lines that are there: say so, as Android does.
                     if !viewModel.searchText.isEmpty, dataModel.levelHasLines {
-                        Text("Nothing found")
+                        Text("Nothing Found")
                     } else {
-                        Text("No entries at this level yet")
+                        Text("No Entries at This Level Yet")
                     }
                 } else {
                     ProgressView()
                 }
             } else if environments.remoteServer != nil {
-                Text("Connecting...").onAppear {
+                Text("Connecting…").onAppear {
                     environments.connect()
                 }
             } else {
-                Text("Connect the VPN to see the log").onAppear {
+                Text("Connect the VPN to see the log.").onAppear {
                     environments.connect()
                 }
             }

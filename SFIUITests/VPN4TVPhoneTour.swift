@@ -15,9 +15,9 @@ final class VPN4TVPhoneTour: XCTestCase {
     // Settings rows that open a screen of their own, in English and Russian.
     private let screens = [
         ("App", "Приложение"), ("Auto-Connect", "Автоподключение"), ("Packet Tunnel", "Туннель"),
-        ("Import from link or key", "Импорт по ссылке или ключу"), ("Core", "Ядро"),
-        ("Diagnostics", "Диагностика"), ("Data and privacy", "Данные и конфиденциальность"),
-        ("Open-source licenses", "Лицензии с открытым кодом"), ("Routes", "Маршруты"),
+        ("Import from Link or Key", "Импорт по ссылке или ключу"), ("Core", "Ядро"),
+        ("Diagnostics", "Диагностика"), ("Data & Privacy", "Данные и конфиденциальность"),
+        ("Open-Source Licenses", "Лицензии с открытым кодом"), ("Routes", "Маршруты"),
     ]
 
     override func setUpWithError() throws {
@@ -169,8 +169,15 @@ final class VPN4TVPhoneTour: XCTestCase {
             if !(selector.label == server || selector.label.hasPrefix(server + ",")) {
                 guard tapIfVisible(selector, "the server button") else { return }
                 let row = app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", server, server + ",")).firstMatch
+                // VPN4TV: the list opens scrolled to the selected server, in
+                // sections by country: the wanted one may stand below it or
+                // above it.
+                let list = app.collectionViews.firstMatch
                 for _ in 0 ..< 20 where !(row.exists && row.isHittable) {
-                    app.swipeUp()
+                    list.swipeUp()
+                }
+                for _ in 0 ..< 20 where !(row.exists && row.isHittable) {
+                    list.swipeDown()
                 }
                 guard tapIfVisible(row, server) else { return }
                 Thread.sleep(forTimeInterval: 1.5)

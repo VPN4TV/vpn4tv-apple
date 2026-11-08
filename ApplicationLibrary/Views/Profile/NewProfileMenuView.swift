@@ -38,7 +38,7 @@ public struct NewProfileMenuView: View {
     #if os(macOS)
         private var macOSBody: some View {
             VStack(alignment: .leading, spacing: 0) {
-                Text("New Profile")
+                Text("Add Key")
                     .font(.headline)
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
@@ -139,7 +139,7 @@ public struct NewProfileMenuView: View {
                 menuContent
             }
         }
-        .navigationTitle("New Profile")
+        .navigationTitle("Add Key")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -176,14 +176,14 @@ public struct NewProfileMenuView: View {
                     FormButton {
                         showVPN4TVOnboarding = true
                     } label: {
-                        Label("Add key via Telegram →", systemImage: "paperplane.fill")
+                        Label("Add Key via Telegram →", systemImage: "paperplane.fill")
                     }
                 #else
                     FormNavigationLink {
                         VPN4TVOnboardingView()
                             .environmentObject(environments)
                     } label: {
-                        Label("Add key via Telegram →", systemImage: "paperplane.fill")
+                        Label("Add Key via Telegram →", systemImage: "paperplane.fill")
                     }
                 #endif
                 #if os(tvOS)
@@ -199,7 +199,7 @@ public struct NewProfileMenuView: View {
                     FormNavigationLink {
                         LanImportView().environmentObject(environments)
                     } label: {
-                        Label("Import over local network", systemImage: "network")
+                        Label("Import over Local Network", systemImage: "network")
                     }
                 #endif
 
@@ -208,13 +208,13 @@ public struct NewProfileMenuView: View {
                     FormButton {
                         showPasteImport = true
                     } label: {
-                        Label("Import from link or key", systemImage: "link")
+                        Label("Import from Link or Key", systemImage: "link")
                     }
                 #elseif os(iOS)
                     FormNavigationLink {
                         PasteImportView().environmentObject(environments)
                     } label: {
-                        Label("Import from link or key", systemImage: "link")
+                        Label("Import from Link or Key", systemImage: "link")
                     }
                 #endif
 
@@ -278,8 +278,8 @@ public struct NewProfileMenuView: View {
                     let content = try LibboxProfileContent.from(data)
 
                     alert = AlertState(
-                        title: String(localized: "Import Profile"),
-                        message: String(localized: "Are you sure to import profile \(content.name)?"),
+                        title: String(localized: "Add Key"),
+                        message: String(localized: "Do you want to add the key “\(content.name)”?"),
                         primaryButton: .default(String(localized: "Import")) {
                             Task {
                                 do {
@@ -329,8 +329,8 @@ public struct NewProfileMenuView: View {
                 let (actualData, _, _) = try BinaryMeta.readFileHeaderMeta(buffer: data)
                 let content = try LibboxProfileContent.from(actualData)
                 alert = AlertState(
-                    title: String(localized: "Import Profile"),
-                    message: String(localized: "Are you sure to import profile \(content.name)?"),
+                    title: String(localized: "Add Key"),
+                    message: String(localized: "Do you want to add the key “\(content.name)”?"),
                     primaryButton: .default(String(localized: "Import")) {
                         Task {
                             do {

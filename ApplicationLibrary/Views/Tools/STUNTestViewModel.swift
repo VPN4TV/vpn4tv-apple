@@ -125,7 +125,7 @@ public final class STUNTestViewModel: BaseViewModel, OutboundSelectable {
                 viewModel.runningTask = nil
                 viewModel.standaloneTest = nil
                 if let message {
-                    viewModel.alert = AlertState(errorTitle: String(localized: "Couldn't run the STUN test"), message: message)
+                    viewModel.alert = AlertState(errorTitle: String(localized: "Couldn't Run the STUN Test"), message: message)
                 }
             }
         }

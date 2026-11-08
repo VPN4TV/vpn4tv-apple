@@ -1,5 +1,8 @@
 import Library
 import SwiftUI
+#if os(iOS)
+    import UIKit
+#endif
 
 // VPN4TV: onboarding screen — show a QR to the Telegram bot + a typing code,
 // poll the backend, and save the pushed config as the active profile.
@@ -9,6 +12,12 @@ public struct VPN4TVOnboardingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @StateObject private var viewModel = VPN4TVOnboardingViewModel()
+    #if os(iOS)
+        @State private var codeCopied = false
+        @State private var copiedReset: Task<Void, Never>?
+        /// VPN4TV: the key added or not, felt (VPN4TVHaptics).
+        @State private var haptic = VPN4TVHapticTrigger()
+    #endif
 
     public init() {}
 
@@ -27,13 +36,55 @@ public struct VPN4TVOnboardingView: View {
             // One line always: a code broken over lines is misread.
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+        #if os(iOS)
+            // VPN4TV: the code can be selected and copied (HIG, text views:
+            // let people copy noneditable text), for the site or another
+            // device's Telegram; the button under it copies it too.
+            .textSelection(.enabled)
+        #endif
     }
+
+    #if os(iOS)
+        /// VPN4TV: copies the code's digits, without the spaces that group
+        /// them on screen; «Скопировано» for a moment, VoiceOver included.
+        private var copyCodeButton: some View {
+            Button {
+                UIPasteboard.general.string = viewModel.code10
+                withAnimation { codeCopied = true }
+                VPN4TVAccessibility.announce(String(localized: "Copied"))
+                copiedReset?.cancel()
+                copiedReset = Task {
+                    try? await Task.sleep(nanoseconds: 2 * NSEC_PER_SEC)
+                    guard !Task.isCancelled else { return }
+                    withAnimation { codeCopied = false }
+                }
+            } label: {
+                if codeCopied {
+                    Label("Copied", systemImage: "checkmark")
+                } else {
+                    Label("Copy Code", systemImage: "doc.on.doc")
+                }
+            }
+            .buttonStyle(.bordered)
+            .font(.footnote)
+        }
+    #endif
 
     // VPN4TV: Android's wording: the code goes to the bot; the QR is for a
     // phone's camera (not Telegram's scanner); the code also works on the site.
     private var sendCodeText: some View {
         Text("Send this code to @VPN4TV_Bot")
             .font(.headline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+    }
+
+    /// VPN4TV: what the key is for, in one neutral line under the title (HIG,
+    /// managing accounts: a brief description of the reasons for the
+    /// requirement, in the sign-in view); nothing about buying one.
+    private var purposeText: some View {
+        Text("You need a key to connect to VPN servers")
+            .font(.callout)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
     }
@@ -77,12 +128,21 @@ public struct VPN4TVOnboardingView: View {
                 switch phase {
                 case .done:
                     VPN4TVAccessibility.announce(String(localized: "Key added!"))
+                    #if os(iOS)
+                        haptic.play(.success)
+                    #endif
                 case .failed:
-                    VPN4TVAccessibility.announce(String(localized: "Couldn't add the key"))
+                    VPN4TVAccessibility.announce(String(localized: "Couldn't Add the Key"))
+                    #if os(iOS)
+                        haptic.play(.error)
+                    #endif
                 default:
                     break
                 }
             }
+        #if os(iOS)
+            .vpn4tvHaptics(haptic)
+        #endif
             .onChangeCompat(of: scenePhase) { phase in
                 #if os(iOS)
                     // VPN4TV: the trip to the bot in Telegram (enterBackground).
@@ -113,11 +173,17 @@ public struct VPN4TVOnboardingView: View {
 
     private var form: some View {
         VStack(spacing: 20) {
-            // On the iPhone and the iPad the bar has it.
-            #if !os(iOS)
-                Text("Add Key")
-                    .font(.title2).fontWeight(.bold)
-                    .accessibilityAddTraits(.isHeader)
+            // On the iPhone and the iPad the bar has it, the line under it
+            // comes first.
+            #if os(iOS)
+                purposeText
+            #else
+                VStack(spacing: 8) {
+                    Text("Add Key")
+                        .font(.title2).fontWeight(.bold)
+                        .accessibilityAddTraits(.isHeader)
+                    purposeText
+                }
             #endif
 
             #if os(tvOS)
@@ -132,6 +198,9 @@ public struct VPN4TVOnboardingView: View {
             #else
                 sendCodeText
                 codeText
+                #if os(iOS)
+                    copyCodeButton
+                #endif
                 // VPN4TV: the Telegram app, else t.me in the browser: a tg://
                 // link with no app to take it did nothing.
                 Button {
@@ -198,7 +267,7 @@ public struct VPN4TVOnboardingView: View {
                 .padding(.top, 8)
         case let .failed(message):
             VStack(spacing: 6) {
-                Label("Couldn't add the key", systemImage: "exclamationmark.triangle.fill")
+                Label("Couldn't Add the Key", systemImage: "exclamationmark.triangle.fill")
                     .font(.headline)
                     .foregroundStyle(Color.vpn4tvFailure)
                 Text(verbatim: message)
@@ -225,7 +294,7 @@ public struct VPN4TVOnboardingView: View {
                     LanImportView(onImported: { dismiss() })
                         .environmentObject(environments)
                 } label: {
-                    Label("Add over local network", systemImage: "network")
+                    Label("Add over Local Network", systemImage: "network")
                 }
                 .buttonStyle(.bordered)
             #else
@@ -233,7 +302,7 @@ public struct VPN4TVOnboardingView: View {
                     PasteImportView(onImported: { dismiss() })
                         .environmentObject(environments)
                 } label: {
-                    Label("Paste a key or link", systemImage: "doc.on.clipboard")
+                    Label("Paste a Key or Link", systemImage: "doc.on.clipboard")
                 }
                 .buttonStyle(.bordered)
             #endif

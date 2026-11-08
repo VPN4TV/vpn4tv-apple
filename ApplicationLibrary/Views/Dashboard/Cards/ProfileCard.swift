@@ -161,7 +161,7 @@ public struct ProfileCard: View {
     private var profileSelectorView: some View {
         VStack(alignment: .leading, spacing: 12) {
             if profileList.isEmpty {
-                Text("Empty profiles")
+                Text("No Keys")
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 8)
             } else {

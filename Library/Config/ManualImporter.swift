@@ -8,8 +8,10 @@ import Libbox
 // is a remote one that auto-updates (the first URL), else a local one. Our own
 // vpn4tv:// link is unwrapped first, line by line. The same single
 // subscription URL again updates the profile that has it instead of adding a
-// copy. Shared by PasteImportView, LanImportServer, ProxyURIImporter and
-// onboarding.
+// copy. Shared by PasteImportView, LanImportServer, ProxyURIImporter,
+// onboarding, and on the iPhone and the iPad by a key dropped on the key list
+// or Home, the keys' Paste button and a key shared from another app
+// (VPN4TVKeyImport, VPN4TVShareInbox).
 public enum ManualImporter {
     public struct Imported {
         public let name: String
@@ -22,6 +24,32 @@ public enum ManualImporter {
     @discardableResult
     public static func importText(_ raw: String) async throws -> String {
         try await importEntries(lines(of: raw)).name
+    }
+
+    /// VPN4TV: what a paste holds before it is added, as the import will read
+    /// it, without the network: the paste screen says it while it is typed
+    /// (HIG, entering data: validate dynamically), the keys' Paste button
+    /// adds only a key.
+    public enum Preview: Equatable {
+        case empty
+        /// Server keys or a configuration ProxyParser reads: its servers.
+        case servers(Int)
+        /// A key's link (https://), at this host: its servers come with it.
+        case link(String)
+        case notAKey
+    }
+
+    public static func preview(_ raw: String) -> Preview {
+        let entries = lines(of: raw)
+        guard !entries.isEmpty else {
+            return .empty
+        }
+        if let link = entries.first(where: isURL) {
+            return .link(URL(string: link)?.host ?? link)
+        }
+        // As importEntries puts them together.
+        let count = ProxyParser.parseSubscription(entries.map { $0 + "\n" }.joined()).count
+        return count > 0 ? .servers(count) : .notAKey
     }
 
     /// The non-empty lines of a paste, a vpn4tv:// line replaced by what it wraps.

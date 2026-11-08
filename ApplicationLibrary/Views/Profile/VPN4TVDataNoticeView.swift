@@ -27,7 +27,8 @@ public struct VPN4TVDataNoticeView: View {
 
     /// The notice as the first screen of a new install: Continue records it
     /// (`shown`) and hands over to the app (`accepted`), whose first screen is
-    /// then the VPN permission.
+    /// then Home on the iPhone and the iPad (the VPN permission comes with the
+    /// first Connect) and the VPN permission on Apple TV and the Mac.
     public static func firstUse(_ accepted: @escaping () -> Void) -> VPN4TVDataNoticeView {
         VPN4TVDataNoticeView(onContinue: {
             shown = true
@@ -41,6 +42,11 @@ public struct VPN4TVDataNoticeView: View {
         @FocusState private var continueFocused: Bool
         @State private var showPolicyCode = false
     #endif
+    #if os(iOS)
+        /// VPN4TV: «Отправлять отчёты о сбоях», in Settings
+        /// (ReportUploader.automaticUploadsEnabled).
+        @State private var sendsCrashReports = ReportUploader.automaticUploadsEnabled
+    #endif
 
     public var body: some View {
         #if os(tvOS)
@@ -52,7 +58,7 @@ public struct VPN4TVDataNoticeView: View {
                 // In Settings: under the tab bar and titled as its row, like the
                 // other pages there; the policy button takes the focus.
                 ScrollView { tvContent }
-                    .navigationTitle("Data and privacy")
+                    .navigationTitle("Data & Privacy")
             } else {
                 tvContent
             }
@@ -86,21 +92,25 @@ public struct VPN4TVDataNoticeView: View {
     }
 
     private static let items: [(String, LocalizedStringKey, LocalizedStringKey)] = [
-        ("arrow.triangle.2.circlepath", "Key updates",
+        ("arrow.triangle.2.circlepath", "Key Updates",
          "A key update sends a random number made at install, the system name and the app version. The VPN4TV server does not keep them."),
-        ("exclamationmark.triangle", "Crash reports",
+        ("exclamationmark.triangle", "Crash Reports",
          "After a crash: the device model, the system and app versions and the error text, without account data or traffic. Kept up to 90 days."),
-        ("doc.text", "The log",
-         "Stays on this device. It reaches support only when you press Send to support."),
-        ("hand.raised", "What we do not do",
+        ("doc.text", "The Log",
+         "Stays on this device. It reaches support only when you press Send to Support."),
+        ("hand.raised", "What We Do Not Do",
          "No ads or trackers. We do not record your traffic or the sites you visit and do not pass your data to anyone."),
     ]
+
+    /// VPN4TV: the crash reports' item, where the iPhone and the iPad say how
+    /// to stop them (crashReportsChoice).
+    private static let crashReportsIndex = 1
 
     #if os(tvOS)
         private var tvContent: some View {
             VStack(alignment: .leading, spacing: 48) {
                 if onContinue != nil {
-                    Text("Data VPN4TV uses")
+                    Text("Data VPN4TV Uses")
                         .font(.title2).fontWeight(.bold)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -139,7 +149,7 @@ public struct VPN4TVDataNoticeView: View {
         // the one that adds a subscription.
         private var policyCode: some View {
             VStack(spacing: 32) {
-                Text("Privacy policy")
+                Text("Privacy Policy")
                     .font(.title2).fontWeight(.bold)
                     .accessibilityAddTraits(.isHeader)
                 ExternalQRCodeView(
@@ -163,13 +173,13 @@ public struct VPN4TVDataNoticeView: View {
         VStack(alignment: .leading, spacing: 18) {
             // In Settings the bar has the title.
             if onContinue != nil {
-                Text("Data VPN4TV uses")
+                Text("Data VPN4TV Uses")
                     .font(.title2).fontWeight(.bold)
                     .accessibilityAddTraits(.isHeader)
             }
             ForEach(Self.items.indices, id: \.self) { index in
                 let item = Self.items[index]
-                self.item(item.0, item.1, item.2)
+                self.item(item.0, item.1, item.2, crashReports: index == Self.crashReportsIndex)
             }
             policy
             if let onContinue {
@@ -179,6 +189,7 @@ public struct VPN4TVDataNoticeView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+                .vpn4tvReturnKey()
                 .frame(maxWidth: .infinity)
                 .padding(.top, 6)
                 .accessibilityIdentifier("vpn4tv.dataNotice.continue")
@@ -195,17 +206,17 @@ public struct VPN4TVDataNoticeView: View {
     // then keeps the whole width (HIG, typography: a stacked layout at large
     // sizes); the symbols only illustrate the titles.
     @ViewBuilder
-    private func item(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+    private func item(_ symbol: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey, crashReports: Bool = false) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 itemSymbol(symbol)
-                itemText(title, text)
+                itemText(title, text, crashReports: crashReports)
             }
         } else {
             HStack(alignment: .top, spacing: 14) {
                 itemSymbol(symbol)
                     .frame(width: 44)
-                itemText(title, text)
+                itemText(title, text, crashReports: crashReports)
             }
         }
     }
@@ -217,15 +228,47 @@ public struct VPN4TVDataNoticeView: View {
             .accessibilityHidden(true)
     }
 
-    private func itemText(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+    private func itemText(_ title: LocalizedStringKey, _ text: LocalizedStringKey, crashReports: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             // VoiceOver's headings rotor goes from item to item.
             Text(title).font(.headline)
                 .accessibilityAddTraits(.isHeader)
             Text(text).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            #if os(iOS)
+                if crashReports {
+                    crashReportsChoice
+                }
+            #endif
         }
     }
+
+    #if os(iOS)
+        /// VPN4TV: the way to withdraw consent to the crash reports (App
+        /// Review 5.1.1(ii); ReportUploader.automaticUploadsEnabled): on the
+        /// first screen one sentence that says where; in Settings, this
+        /// screen's own place, the switch, on unless turned off, with what
+        /// off means.
+        @ViewBuilder private var crashReportsChoice: some View {
+            if onContinue == nil {
+                Toggle("Send Crash Reports", isOn: $sendsCrashReports)
+                    .padding(.top, 4)
+                    .onChangeCompat(of: sendsCrashReports) { value in
+                        guard ReportUploader.automaticUploadsEnabled != value else { return }
+                        ReportUploader.automaticUploadsEnabled = value
+                    }
+                Text("When off, reports stay on this device. Send to Support still sends the newest one with the log.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Sending them can be turned off in Settings › Data & Privacy.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    #endif
 
     // tvOS has no browser: the address, and its QR for a phone's camera once
     // the policy is chosen.
@@ -236,7 +279,7 @@ public struct VPN4TVDataNoticeView: View {
             } label: {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Privacy policy")
+                        Text("Privacy Policy")
                         Text(verbatim: "vpn4tv.com/privacy.html").font(.callout).foregroundStyle(.secondary)
                     }
                 } icon: {
@@ -246,7 +289,7 @@ public struct VPN4TVDataNoticeView: View {
         #else
             Link(destination: Self.privacyPolicy) {
                 // 44 pt high to tap (HIG, buttons), not the text's 21.
-                Label("Privacy policy", systemImage: "lock.doc")
+                Label("Privacy Policy", systemImage: "lock.doc")
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }

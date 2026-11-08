@@ -35,35 +35,35 @@ struct PacketTunnelView: View {
                     // so; the local network one points to «Обход локальной
                     // сети» there in the same way.
                     #if !os(tvOS)
-                        FormToggle("System traffic through VPN too", "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The “… bypass the VPN” switches below make exceptions to it. Which sites bypass the VPN is still decided by “Everything through VPN” in Settings.", $includeAllNetworks) { newValue in
+                        FormToggle("System Traffic Through VPN Too", "All of the device's traffic goes through the VPN, apart from the little the network itself needs: getting an address, Wi-Fi sign-in pages, a paired Apple Watch. The “… Bypass the VPN” switches below make exceptions to it. Which sites bypass the VPN is still decided by “Everything Through VPN” in Settings.", $includeAllNetworks) { newValue in
                             await SharedPreferences.includeAllNetworks.set(newValue)
                             await restartService()
                         }
 
                         if #available(iOS 16.4, macOS 13.3, *) {
-                            FormToggle("Notifications bypass the VPN", "Notifications from apps come directly, not through the VPN. Only while “System traffic through VPN too” is on.", $excludeAPNs) { newValue in
+                            FormToggle("Notifications Bypass the VPN", "Notifications from apps come directly, not through the VPN. Only while “System Traffic Through VPN Too” is on.", $excludeAPNs) { newValue in
                                 await SharedPreferences.excludeAPNs.set(newValue)
                                 await restartService()
                             }
 
-                            FormToggle("Carrier services bypass the VPN", "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “System traffic through VPN too” is on.", $excludeCellularServices) { newValue in
+                            FormToggle("Carrier Services Bypass the VPN", "Wi-Fi Calling, MMS and visual voicemail go directly, not through the VPN. Only while “System Traffic Through VPN Too” is on.", $excludeCellularServices) { newValue in
                                 await SharedPreferences.excludeCellularServices.set(newValue)
                                 await restartService()
                             }
                         }
 
-                        FormToggle("Local network bypasses the VPN", "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “System traffic through VPN too” or “VPN routes take priority” is on. This is the system's exception for the modes above; the usual local network bypass is “Bypass LAN” in Settings.", $excludeLocalNetworks) { newValue in
+                        FormToggle("Local Network Bypasses the VPN", "AirPlay, AirDrop, CarPlay, printers and other devices on your network work directly, not through the VPN. Only while “System Traffic Through VPN Too” or “VPN Routes Take Priority” is on. This is the system's exception for the modes above; the usual local network bypass is “Bypass LAN” in Settings.", $excludeLocalNetworks) { newValue in
                             await SharedPreferences.excludeLocalNetworks.set(newValue)
                             await restartService()
                         }
 
-                        FormToggle("VPN routes take priority", "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “System traffic through VPN too” is off.", $enforceRoutes) { newValue in
+                        FormToggle("VPN Routes Take Priority", "Traffic the VPN's routes cover goes through the VPN even when an app picks Wi-Fi or cellular itself; the rest uses the main network. Takes effect while “System Traffic Through VPN Too” is off.", $enforceRoutes) { newValue in
                             await SharedPreferences.enforceRoutes.set(newValue)
                             await restartService()
                         }
 
                         if #available(iOS 17.4, macOS 14.4, *) {
-                            FormToggle("Connected devices bypass the VPN", "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “System traffic through VPN too” is on.", $excludeDeviceCommunication) { newValue in
+                            FormToggle("Connected Devices Bypass the VPN", "Communication with devices connected by cable or Wi-Fi, such as Xcode with an iPhone or Apple TV, goes directly, not through the VPN. Only while “System Traffic Through VPN Too” is on.", $excludeDeviceCommunication) { newValue in
                                 await SharedPreferences.excludeDeviceCommunication.set(newValue)
                                 await restartService()
                             }
@@ -80,7 +80,7 @@ struct PacketTunnelView: View {
                             isLoading = true
                         }
                     } label: {
-                        Label("Reset settings", systemImage: "arrow.counterclockwise")
+                        Label("Reset Settings", systemImage: "arrow.counterclockwise")
                     }
                 }
             }

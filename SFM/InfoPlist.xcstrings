@@ -1,0 +1,294 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Privacy - Camera Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses the camera to scan the QR code of a key."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV usa la cámara para escanear el código QR de una clave."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از دوربین برای اسکن کد QR یک کلید استفاده می‌کند."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует камеру, чтобы сканировать QR-код ключа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用相机扫描密钥的二维码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 使用相機掃描金鑰的 QR 碼。"
+          }
+        }
+      }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses the local network only when a key link or a test server you enter is on your local network."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV solo usa la red local cuando un enlace de clave o un servidor de prueba que introduces está en tu red local."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV تنها زمانی از شبکهٔ محلی استفاده می‌کند که پیوند کلید یا سرور آزمایشی که وارد کرده‌اید در شبکهٔ محلی شما باشد."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV обращается к локальной сети, только если ссылка на ключ или сервер для проверки, которые вы указали, находятся в вашей локальной сети."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅当您输入的密钥链接或测试服务器位于您的本地网络中时，VPN4TV 才会使用本地网络。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅當您輸入的金鑰連結或測試伺服器位於您的區域網路中時，VPN4TV 才會使用區域網路。"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location Always and When In Use Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV solo usa este permiso para leer el nombre de tu red Wi-Fi para las reglas de enrutamiento. No lee tu ubicación."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از این مجوز فقط برای خواندن نام شبکهٔ Wi-Fi شما برای قوانین مسیریابی استفاده می‌کند. موقعیت مکانی شما را نمی‌خواند."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует это разрешение только для того, чтобы узнать имя вашей сети Wi-Fi для правил маршрутизации. Ваше местоположение он не определяет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 仅使用此权限读取您的 Wi-Fi 网络名称，用于路由规则。它不会读取您的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 僅使用此權限讀取您的 Wi-Fi 網路名稱，用於路由規則。它不會讀取您的位置。"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysUsageDescription" : {
+      "comment" : "Privacy - Location Always Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV solo usa este permiso para leer el nombre de tu red Wi-Fi para las reglas de enrutamiento. No lee tu ubicación."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از این مجوز فقط برای خواندن نام شبکهٔ Wi-Fi شما برای قوانین مسیریابی استفاده می‌کند. موقعیت مکانی شما را نمی‌خواند."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует это разрешение только для того, чтобы узнать имя вашей сети Wi-Fi для правил маршрутизации. Ваше местоположение он не определяет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 仅使用此权限读取您的 Wi-Fi 网络名称，用于路由规则。它不会读取您的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 僅使用此權限讀取您的 Wi-Fi 網路名稱，用於路由規則。它不會讀取您的位置。"
+          }
+        }
+      }
+    },
+    "NSLocationUsageDescription" : {
+      "comment" : "Privacy - Location Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV solo usa este permiso para leer el nombre de tu red Wi-Fi para las reglas de enrutamiento. No lee tu ubicación."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از این مجوز فقط برای خواندن نام شبکهٔ Wi-Fi شما برای قوانین مسیریابی استفاده می‌کند. موقعیت مکانی شما را نمی‌خواند."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует это разрешение только для того, чтобы узнать имя вашей сети Wi-Fi для правил маршрутизации. Ваше местоположение он не определяет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 仅使用此权限读取您的 Wi-Fi 网络名称，用于路由规则。它不会读取您的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 僅使用此權限讀取您的 Wi-Fi 網路名稱，用於路由規則。它不會讀取您的位置。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Privacy - Location When In Use Usage Description",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "VPN4TV uses this permission only to read the name of your Wi-Fi network for routing rules. It doesn't read your location."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV solo usa este permiso para leer el nombre de tu red Wi-Fi para las reglas de enrutamiento. No lee tu ubicación."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV از این مجوز فقط برای خواندن نام شبکهٔ Wi-Fi شما برای قوانین مسیریابی استفاده می‌کند. موقعیت مکانی شما را نمی‌خواند."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV использует это разрешение только для того, чтобы узнать имя вашей сети Wi-Fi для правил маршрутизации. Ваше местоположение он не определяет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 仅使用此权限读取您的 Wi-Fi 网络名称，用于路由规则。它不会读取您的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 僅使用此權限讀取您的 Wi-Fi 網路名稱，用於路由規則。它不會讀取您的位置。"
+          }
+        }
+      }
+    },
+    "VPN4TV Key" : {
+      "comment" : "CFBundleTypeName and UTTypeDescription of the key file type (Info.plist, CFBundleDocumentTypes and UT*TypeDeclarations): what Files and Finder call the file. Nested, so looked up by its English text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de VPN4TV"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کلید VPN4TV"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ VPN4TV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 金鑰"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

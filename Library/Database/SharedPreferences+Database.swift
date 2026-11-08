@@ -9,10 +9,14 @@ extension SharedPreferences {
     public class Preference<T: Codable> {
         let name: String
         private let defaultValue: T
+        /// VPN4TV: told of every value written (nil: deleted), in the process
+        /// that wrote it.
+        private let onSet: ((T?) -> Void)?
 
-        init(_ name: String, defaultValue: T) {
+        init(_ name: String, defaultValue: T, onSet: ((T?) -> Void)? = nil) {
             self.name = name
             self.defaultValue = defaultValue
+            self.onSet = onSet
         }
 
         public nonisolated func get() async -> T {
@@ -33,6 +37,7 @@ extension SharedPreferences {
         public nonisolated func set(_ newValue: T?) async {
             do {
                 try await SharedPreferences.write(name, newValue)
+                onSet?(newValue)
             } catch {
                 logger.error("write preferences error: \(error)")
             }

@@ -2,10 +2,16 @@ import ApplicationLibrary
 import Foundation
 import Libbox
 import Library
+import TVServices
 import UIKit
 
 class ApplicationDelegate: NSObject, UIApplicationDelegate {
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        // VPN4TV: the Top Shelf's row of servers (TopShelfExtension) is asked
+        // for again whenever what it shows changes (VPN4TVTopShelf).
+        VPN4TVTopShelf.contentDidChange = {
+            TVTopShelfContentProvider.topShelfContentDidChange()
+        }
         LibboxPrepareCrashSignalHandlers()
         NativeCrashReporter.installForCurrentProcess()
         LibboxReinstallCrashSignalHandlers()

@@ -27,12 +27,16 @@ open class ApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNotificat
             NSLog("failed to set locale: \(error)")
         }
         let notificationCenter = UNUserNotificationCenter.current()
+        // VPN4TV: the buttons in the user's language («Скопировать ссылку»,
+        // «Открыть»; HIG, notifications › actions). Only the core's Tailscale
+        // endpoint sends this category, which no VPN4TV key has; kept for
+        // keys of one's own.
         notificationCenter.setNotificationCategories([
             UNNotificationCategory(
                 identifier: "OPEN_URL",
                 actions: [
-                    UNNotificationAction(identifier: "COPY_URL", title: "Copy URL", options: .foreground, icon: UNNotificationActionIcon(systemImageName: "clipboard.fill")),
-                    UNNotificationAction(identifier: "OPEN_URL", title: "Open", options: .foreground, icon: UNNotificationActionIcon(systemImageName: "safari.fill")),
+                    UNNotificationAction(identifier: "COPY_URL", title: String(localized: "Copy URL"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "clipboard.fill")),
+                    UNNotificationAction(identifier: "OPEN_URL", title: String(localized: "Open"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "safari.fill")),
                 ],
                 intentIdentifiers: []
             ),

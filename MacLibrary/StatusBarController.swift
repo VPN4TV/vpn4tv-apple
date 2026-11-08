@@ -135,7 +135,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         groupsItem!.isHidden = true
         menu.addItem(groupsItem!)
 
-        profilesItem = NSMenuItem(title: NSLocalizedString("Profile", comment: ""), action: nil, keyEquivalent: "")
+        profilesItem = NSMenuItem(title: NSLocalizedString("Key", comment: ""), action: nil, keyEquivalent: "")
         profilesItem!.submenu = NSMenu()
         menu.addItem(profilesItem!)
 
@@ -223,7 +223,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         }
 
         if profileList.isEmpty {
-            let emptyItem = NSMenuItem(title: NSLocalizedString("Empty profiles", comment: ""), action: nil, keyEquivalent: "")
+            let emptyItem = NSMenuItem(title: NSLocalizedString("No Keys", comment: ""), action: nil, keyEquivalent: "")
             emptyItem.isEnabled = false
             submenu.addItem(emptyItem)
             return
@@ -296,7 +296,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         groupMenuItems.removeAll()
         groupOutboundItems.removeAll()
 
-        let urlTestAllView = StatusBarURLTestView(title: NSLocalizedString("URLTest", comment: "")) { [weak self] in
+        let urlTestAllView = StatusBarURLTestView(title: NSLocalizedString("Test Latency", comment: "")) { [weak self] in
             self?.performURLTestForAllGroups()
         }
         let urlTestAllItem = NSMenuItem()
@@ -322,7 +322,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
             let groupItem = NSMenuItem(title: group.tag, action: nil, keyEquivalent: "")
             let groupSubmenu = NSMenu()
 
-            let groupURLTestView = StatusBarURLTestView(title: NSLocalizedString("URLTest", comment: "")) { [weak self] in
+            let groupURLTestView = StatusBarURLTestView(title: NSLocalizedString("Test Latency", comment: "")) { [weak self] in
                 self?.performURLTestForGroup(group.tag)
             }
             let groupURLTestItem = NSMenuItem()
@@ -461,7 +461,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 do {
                     try await environments.extensionProfile?.reloadService()
                 } catch {
-                    showAlert(String(localized: "Couldn't apply the change to the VPN"), error: error)
+                    showAlert(String(localized: "Couldn't Apply the Change to the VPN"), error: error)
                 }
             }
             await loadProfiles()
@@ -478,7 +478,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
             do {
                 try await LibboxNewStandaloneCommandClient()!.selectOutbound(groupTag, outboundTag: outboundTag)
             } catch {
-                showAlert(String(localized: "Couldn't select the server"), error: error)
+                showAlert(String(localized: "Couldn't Select the Server"), error: error)
             }
         }
     }
@@ -737,7 +737,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         alert.messageText = title
         alert.informativeText = error.localizedDescription
         alert.alertStyle = .warning
-        alert.addButton(withTitle: NSLocalizedString("Ok", comment: ""))
+        alert.addButton(withTitle: NSLocalizedString("OK", comment: ""))
         alert.runModal()
     }
 
@@ -771,7 +771,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                     try await client.urlTest(group.tag)
                 }
             } catch {
-                await showAlert(String(localized: "Couldn't test the servers"), error: error)
+                await showAlert(String(localized: "Couldn't Test the Servers"), error: error)
             }
             await MainActor.run {
                 self.setURLTestAllRunning(false)
@@ -790,7 +790,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 let client = LibboxNewStandaloneCommandClient()!
                 try await client.urlTest(tag)
             } catch {
-                await showAlert(String(localized: "Couldn't test the servers"), error: error)
+                await showAlert(String(localized: "Couldn't Test the Servers"), error: error)
             }
             await MainActor.run {
                 self.setURLTestGroupRunning(tag, false)
@@ -1063,10 +1063,10 @@ private class StatusBarHeaderView: NSView {
                 statusSwitch.state = isOn ? .off : .on
                 let alert = NSAlert()
                 // VPN4TV: as Home's Connect and Disconnect title their errors.
-                alert.messageText = isOn ? String(localized: "Couldn't connect") : String(localized: "Couldn't disconnect")
+                alert.messageText = isOn ? String(localized: "Couldn't Connect") : String(localized: "Couldn't Disconnect")
                 alert.informativeText = error.localizedDescription
                 alert.alertStyle = .warning
-                alert.addButton(withTitle: NSLocalizedString("Ok", comment: ""))
+                alert.addButton(withTitle: NSLocalizedString("OK", comment: ""))
                 alert.runModal()
             }
         }

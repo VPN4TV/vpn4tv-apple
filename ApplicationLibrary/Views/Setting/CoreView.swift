@@ -94,7 +94,7 @@ public struct CoreView: View {
                                 await confirmDestroyWorkingDirectory()
                             }
                         } label: {
-                            Label("Clear core data", systemImage: "trash")
+                            Label("Clear Core Data", systemImage: "trash")
                         }
                     }
                     #endif
@@ -108,7 +108,7 @@ public struct CoreView: View {
         // not only while the VPN runs (HIG, feedback: warn before data loss
         // that cannot be undone). In the words of the button that asks.
         .confirmationDialog("Clear core data?", isPresented: $confirmDestroy, titleVisibility: .visible) {
-            Button("Destroy", role: .destructive) {
+            Button("Clear", role: .destructive) {
                 Task {
                     await destroyWorkingDirectory()
                 }
@@ -277,7 +277,7 @@ public struct CoreView: View {
                 primaryButton: .default(String(localized: "App Settings")) {
                     NotificationCenter.default.post(name: .navigateToSettingsPage, object: SettingsPage.app)
                 },
-                secondaryButton: .cancel(String(localized: "Ok"))
+                secondaryButton: .cancel(String(localized: "OK"))
             )
         }
     #endif

@@ -60,12 +60,12 @@
                         }
                     }
                 } else {
-                    Text("Connecting...")
+                    Text("Connecting…")
                 }
             }
             .focusSection()
             .alert($viewModel.alert)
-            .navigationTitle("Import Profile")
+            .navigationTitle("Add Key")
             .onChange(of: viewModel.importSucceeded) { newValue in
                 if newValue {
                     onComplete?()

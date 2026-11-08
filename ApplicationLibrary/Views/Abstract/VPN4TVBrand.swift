@@ -9,7 +9,13 @@ import SwiftUI
 // stronger one of each for Increase Contrast (HIG, color: custom colours with
 // light, dark and increased-contrast variants; dark mode: 4.5:1 at least in
 // every appearance). The system's green, yellow and orange read 1.4–2.3:1 as
-// text on the light backgrounds, its red 3.2:1.
+// text on the light backgrounds, its red 3.2:1. This file is compiled into the
+// widget extension, the intents extension and the share extension too
+// (project.pbxproj, the ApplicationLibrary folder's exceptions for
+// WidgetExtension, IntentsExtension and ShareExtension), for the widgets'
+// state colours and Connect, for the state on the status card of Siri and for
+// what a shared key holds: it must keep needing nothing but SwiftUI and UIKit
+// or AppKit.
 public extension Color {
     /// The purple of the app icon (#6F44E9), for the one main action of a
     /// screen (HIG, branding: brand colour on controls sparingly). White on it:

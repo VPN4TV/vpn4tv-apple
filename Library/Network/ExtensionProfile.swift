@@ -19,6 +19,17 @@ public class ExtensionProfile: ObservableObject {
 
     @Published public var status: NEVPNStatus
     @Published public var connectedDate: Date?
+
+    /// VPN4TV: the connection's status and start as the system has them now.
+    /// The published ones follow only once register() observes them, which
+    /// Siri and the Shortcuts app (IntentsExtension) never do.
+    public var liveStatus: NEVPNStatus {
+        manager?.connection.status ?? status
+    }
+
+    public var liveConnectedDate: Date? {
+        manager.map { $0.connection.connectedDate } ?? connectedDate
+    }
     /// VPN4TV: a start from the app is preparing its options (subscription
     /// refresh, DNS probe, server names), before the system reports anything.
     @Published public private(set) var isPreparing = false
@@ -46,6 +57,33 @@ public class ExtensionProfile: ObservableObject {
             _mock = ExtensionProfile(mockStatus: .connected, mockConnectedDate: Date().addingTimeInterval(-3600))
         }
         return _mock!
+    }
+
+    /// VPN4TV (iPhone, iPad): no manager and no connection: Home before the
+    /// VPN configuration exists.
+    private init(unconfigured _: Void) {
+        manager = nil
+        connection = nil
+        status = .disconnected
+        connectedDate = nil
+        isMock = false
+    }
+
+    private static var _unconfigured: ExtensionProfile?
+
+    /// VPN4TV (iPhone, iPad): what Home stands on before the VPN configuration
+    /// exists (DashboardView): the configuration is added at the first
+    /// Connect, from Home (VPN4TVAllowVPNView), no longer before Home. Its
+    /// status stays «disconnected» and start() and stop() do nothing: Home
+    /// sends a Connect to the permission screen instead, and ExtensionEnvironments
+    /// keeps extensionProfile nil until the configuration is there.
+    public static var unconfigured: ExtensionProfile {
+        if let profile = _unconfigured {
+            return profile
+        }
+        let profile = ExtensionProfile(unconfigured: ())
+        _unconfigured = profile
+        return profile
     }
 
     public func register() {
@@ -631,7 +669,7 @@ public class ExtensionProfile: ObservableObject {
         let deadline = ProcessInfo.processInfo.systemUptime + ExtensionProvider.stopDuration
         while (manager?.connection.status ?? status) != .disconnected {
             if ProcessInfo.processInfo.systemUptime >= deadline {
-                throw NSError(domain: "ExtensionProfile", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Restart service timeout")])
+                throw NSError(domain: "ExtensionProfile", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "The VPN didn't stop in time, so the restart was canceled.")])
             }
             try await Task.sleep(nanoseconds: 500 * NSEC_PER_MSEC)
         }

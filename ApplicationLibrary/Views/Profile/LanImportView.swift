@@ -87,7 +87,7 @@ public struct LanImportView: View {
 
     public var body: some View {
         VStack(spacing: 20) {
-            Text("Import over local network")
+            Text("Import over Local Network")
                 .font(.title2).bold()
                 .accessibilityAddTraits(.isHeader)
             Text("On a phone connected to the same Wi-Fi, open this address and paste your key or a link to it.")
@@ -105,7 +105,7 @@ public struct LanImportView: View {
                 Button {
                     model.restart(environments)
                 } label: {
-                    Label("Start again", systemImage: "arrow.clockwise")
+                    Label("Start Again", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.borderedProminent)
             } else if model.noNetwork {
@@ -115,7 +115,7 @@ public struct LanImportView: View {
                 Button {
                     model.restart(environments)
                 } label: {
-                    Label("Try again", systemImage: "arrow.clockwise")
+                    Label("Try Again", systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.borderedProminent)
             } else if let url = model.url {
@@ -127,7 +127,7 @@ public struct LanImportView: View {
                     )
                     .frame(width: 260, height: 260)
                     VStack(spacing: 8) {
-                        Text("Open on your phone").font(.headline).foregroundStyle(.secondary)
+                        Text("Open on Your Phone").font(.headline).foregroundStyle(.secondary)
                         Text(verbatim: url).font(.system(.title3, design: .monospaced))
                     }
                 }

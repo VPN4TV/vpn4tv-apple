@@ -75,6 +75,8 @@
 		9C37F1822C131100001B9FA8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9C37F17C2C131100001B9FA8 /* Localizable.xcstrings */; };
 		9C37F1832C131100001B9FA8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9C37F17C2C131100001B9FA8 /* Localizable.xcstrings */; };
 		9C37F1842C131100001B9FA8 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9C37F17C2C131100001B9FA8 /* Localizable.xcstrings */; };
+		7E57C001000000000000000F /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E57C0010000000000000001 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7E57D001000000000000000F /* TopShelfExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7E57D0010000000000000001 /* TopShelfExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -295,6 +297,20 @@
 			remoteGlobalIDString = 3A4EAD0F2A4FEAE6005435B3;
 			remoteInfo = ApplicationLibrary;
 		};
+		7E57C001000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3AEC20BD2A45991900A63465 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7E57C0010000000000000009;
+			remoteInfo = ShareExtension;
+		};
+		7E57D001000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3AEC20BD2A45991900A63465 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7E57D0010000000000000009;
+			remoteInfo = TopShelfExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -318,6 +334,7 @@
 				3AE396032C21A5CC00647718 /* WidgetExtension.appex in Embed Foundation Extensions */,
 				3AEAEE992A4F16430059612D /* Extension.appex in Embed Foundation Extensions */,
 				3AAAFB2E2EF5218F004C69AD /* FileProviderExtension.appex in Embed Foundation Extensions */,
+				7E57C001000000000000000F /* ShareExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -341,6 +358,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				3AE171A62A81294400393060 /* TVExtension.appex in Embed Foundation Extensions */,
+				7E57D001000000000000000F /* TopShelfExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -509,6 +527,8 @@
 		3AF3A3D12B2207E1001FD7C1 /* libresolv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libresolv.tbd; path = Platforms/AppleTVOS.platform/Developer/SDKs/AppleTVOS17.0.sdk/usr/lib/libresolv.tbd; sourceTree = DEVELOPER_DIR; };
 		3AF6A0022FEF0001000A0001 /* IOUSBHost.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOUSBHost.framework; path = System/Library/Frameworks/IOUSBHost.framework; sourceTree = SDKROOT; };
 		9C37F17C2C131100001B9FA8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		7E57C0010000000000000001 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E57D0010000000000000001 /* TopShelfExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TopShelfExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -531,6 +551,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Application.swift,
+				InfoPlist.xcstrings,
 				LibcxxCompat.c,
 				PrivacyInfo.xcprivacy,
 			);
@@ -572,6 +593,20 @@
 				Assets.xcassets,
 			);
 			target = 3A4EAD0F2A4FEAE6005435B3 /* ApplicationLibrary */;
+		};
+		3ADDCF952E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Views/Abstract/VPN4TVBrand.swift,
+			);
+			target = 3AE395F12C21A5CA00647718 /* WidgetExtension */;
+		};
+		3ADDCF962E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Views/Abstract/VPN4TVBrand.swift,
+			);
+			target = 3A77016C2A4E6B34008F031F /* IntentsExtension */;
 		};
 		3ADDCFAF2E8B72A6009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -633,6 +668,7 @@
 				Intents.swift,
 				IntentsExtension.swift,
 				Localizable.xcstrings,
+				StatusIntent.swift,
 			);
 			target = 3A77016C2A4E6B34008F031F /* IntentsExtension */;
 		};
@@ -651,6 +687,41 @@
 			);
 			target = 3AE395F12C21A5CA00647718 /* WidgetExtension */;
 		};
+		7E57C0010000000000000003 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7E57C0010000000000000009 /* ShareExtension */;
+		};
+		7E57C0010000000000000004 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Shared/VPN4TVShareInbox.swift,
+			);
+			target = 7E57C0010000000000000009 /* ShareExtension */;
+		};
+		7E57C0010000000000000005 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Views/Abstract/VPN4TVBrand.swift,
+			);
+			target = 7E57C0010000000000000009 /* ShareExtension */;
+		};
+		7E57D0010000000000000003 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7E57D0010000000000000009 /* TopShelfExtension */;
+		};
+		7E57D0010000000000000004 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Shared/VPN4TVTopShelfSnapshot.swift,
+			);
+			target = 7E57D0010000000000000009 /* TopShelfExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -665,8 +736,8 @@
 		3ADDCEC02E8B7240009ACE1D /* SFM */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCEC22E8B7240009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SFM; sourceTree = "<group>"; };
 		3ADDCEC92E8B7243009ACE1D /* SFM.System */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCECC2E8B7243009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SFM.System; sourceTree = "<group>"; };
 		3ADDCED52E8B7264009ACE1D /* SFT */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCEDB2E8B7264009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SFT; sourceTree = "<group>"; };
-		3ADDCEFE2E8B728C009ACE1D /* Library */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Library; sourceTree = "<group>"; };
-		3ADDCF5A2E8B7291009ACE1D /* ApplicationLibrary */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCF922E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCF932E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCF942E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = ApplicationLibrary; sourceTree = "<group>"; };
+		3ADDCEFE2E8B728C009ACE1D /* Library */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (7E57C0010000000000000004 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 7E57D0010000000000000004 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Library; sourceTree = "<group>"; };
+		3ADDCF5A2E8B7291009ACE1D /* ApplicationLibrary */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCF922E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCF932E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCF942E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCF952E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCF962E8B7291009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 7E57C0010000000000000005 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = ApplicationLibrary; sourceTree = "<group>"; };
 		3ADDCFA02E8B72A6009ACE1D /* MacLibrary */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCFAF2E8B72A6009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCFB02E8B72A6009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCFB12E8B72A6009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCFB22E8B72A6009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, 3ADDCFB32E8B72A6009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = MacLibrary; sourceTree = "<group>"; };
 		3ADDCFB72E8B72AB009ACE1D /* Extension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCFB92E8B72AB009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Extension; sourceTree = "<group>"; };
 		3ADDCFBE2E8B72B0009ACE1D /* SystemExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCFC12E8B72B0009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = SystemExtension; sourceTree = "<group>"; };
@@ -674,6 +745,8 @@
 		3ADDCFCD2E8B72B8009ACE1D /* TVExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCFCF2E8B72B8009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = TVExtension; sourceTree = "<group>"; };
 		3ADDCFD52E8B72BC009ACE1D /* WidgetExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (3ADDCFDA2E8B72BC009ACE1D /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = WidgetExtension; sourceTree = "<group>"; };
 		3AE595722F08C34000C13426 /* HelperService */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = HelperService; sourceTree = "<group>"; };
+		7E57C0010000000000000002 /* ShareExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (7E57C0010000000000000003 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = ShareExtension; sourceTree = "<group>"; };
+		7E57D0010000000000000002 /* TopShelfExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (7E57D0010000000000000003 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = TopShelfExtension; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -851,6 +924,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E57C0010000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E57D0010000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -880,7 +967,9 @@
 				3ADDCFBE2E8B72B0009ACE1D /* SystemExtension */,
 				3ADDCFC62E8B72B4009ACE1D /* IntentsExtension */,
 				3ADDCFCD2E8B72B8009ACE1D /* TVExtension */,
+				7E57D0010000000000000002 /* TopShelfExtension */,
 				3ADDCFD52E8B72BC009ACE1D /* WidgetExtension */,
+				7E57C0010000000000000002 /* ShareExtension */,
 				3AAAFB232EF5218F004C69AD /* FileProviderExtension */,
 				3AE595722F08C34000C13426 /* HelperService */,
 				3A7B32402FDE1D54008C0F7F /* JailbreakDaemon */,
@@ -909,7 +998,9 @@
 				3AEECC2F2A6DFDAD006A0E0C /* MacLibrary.framework */,
 				3AC03B962A72BF3300B7946F /* sing-box.app */,
 				3AE171992A8128DD00393060 /* TVExtension.appex */,
+				7E57D0010000000000000001 /* TopShelfExtension.appex */,
 				3AE395F22C21A5CA00647718 /* WidgetExtension.appex */,
+				7E57C0010000000000000001 /* ShareExtension.appex */,
 				3AAAFB202EF5218F004C69AD /* FileProviderExtension.appex */,
 				3AE595712F08C34000C13426 /* RootHelper */,
 				3A6313722F0CEF3D0060A550 /* SFIUITests.xctest */,
@@ -1188,6 +1279,7 @@
 				3A4FB15A2A73467F007012B9 /* PBXTargetDependency */,
 				3A4FB15F2A73468C007012B9 /* PBXTargetDependency */,
 				3AE171A82A81294400393060 /* PBXTargetDependency */,
+				7E57D001000000000000000E /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3ADDCED52E8B7264009ACE1D /* SFT */,
@@ -1279,6 +1371,7 @@
 				3A4EAD3A2A4FEC20005435B3 /* PBXTargetDependency */,
 				3AE396022C21A5CC00647718 /* PBXTargetDependency */,
 				3AAAFB2D2EF5218F004C69AD /* PBXTargetDependency */,
+				7E57C001000000000000000E /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3ADDCEB42E8B723B009ACE1D /* SFI */,
@@ -1416,6 +1509,50 @@
 			productReference = 3AEECC2F2A6DFDAD006A0E0C /* MacLibrary.framework */;
 			productType = "com.apple.product-type.framework";
 		};
+		7E57C0010000000000000009 /* ShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E57C001000000000000000A /* Build configuration list for PBXNativeTarget "ShareExtension" */;
+			buildPhases = (
+				7E57C0010000000000000006 /* Sources */,
+				7E57C0010000000000000007 /* Frameworks */,
+				7E57C0010000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7E57C0010000000000000002 /* ShareExtension */,
+			);
+			name = ShareExtension;
+			packageProductDependencies = (
+			);
+			productName = ShareExtension;
+			productReference = 7E57C0010000000000000001 /* ShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		7E57D0010000000000000009 /* TopShelfExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E57D001000000000000000A /* Build configuration list for PBXNativeTarget "TopShelfExtension" */;
+			buildPhases = (
+				7E57D0010000000000000006 /* Sources */,
+				7E57D0010000000000000007 /* Frameworks */,
+				7E57D0010000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7E57D0010000000000000002 /* TopShelfExtension */,
+			);
+			name = TopShelfExtension;
+			packageProductDependencies = (
+			);
+			productName = TopShelfExtension;
+			productReference = 7E57D0010000000000000001 /* TopShelfExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -1464,6 +1601,12 @@
 					3AE395F12C21A5CA00647718 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					7E57C0010000000000000009 = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					7E57D0010000000000000009 = {
+						CreatedOnToolsVersion = 27.1;
+					};
 					3AE595702F08C34000C13426 = {
 						CreatedOnToolsVersion = 26.2;
 					};
@@ -1500,6 +1643,7 @@
 				"zh-Hant",
 				ru,
 				fa,
+				es,
 			);
 			mainGroup = 3AEC20BC2A45991900A63465;
 			packageReferences = (
@@ -1527,8 +1671,10 @@
 				3AEECC2E2A6DFDAD006A0E0C /* MacLibrary */,
 				3A096F852A4ED3DE00D4A2ED /* Extension */,
 				3AE171982A8128DD00393060 /* TVExtension */,
+				7E57D0010000000000000009 /* TopShelfExtension */,
 				3A77016C2A4E6B34008F031F /* IntentsExtension */,
 				3AE395F12C21A5CA00647718 /* WidgetExtension */,
+				7E57C0010000000000000009 /* ShareExtension */,
 				3AAAFB1F2EF5218F004C69AD /* FileProviderExtension */,
 				3AE595702F08C34000C13426 /* RootHelper */,
 				3A7B32272FDE1D54008C0F7F /* JailbreakDaemon */,
@@ -1667,6 +1813,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7E57C0010000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E57D0010000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -1797,6 +1957,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		3AEECC2B2A6DFDAD006A0E0C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E57C0010000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E57D0010000000000000006 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -1960,6 +2134,16 @@
 			isa = PBXTargetDependency;
 			target = 3A4EAD0F2A4FEAE6005435B3 /* ApplicationLibrary */;
 			targetProxy = 3AEECC472A6DFE61006A0E0C /* PBXContainerItemProxy */;
+		};
+		7E57C001000000000000000E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7E57C0010000000000000009 /* ShareExtension */;
+			targetProxy = 7E57C001000000000000000D /* PBXContainerItemProxy */;
+		};
+		7E57D001000000000000000E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7E57D0010000000000000009 /* TopShelfExtension */;
+			targetProxy = 7E57D001000000000000000D /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -2511,7 +2695,7 @@
 				INFOPLIST_FILE = SFT/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "VPN4TV";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIRequiredDeviceCapabilities = arm64;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Automatic;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2545,7 +2729,7 @@
 				INFOPLIST_FILE = SFT/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "VPN4TV";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
 				INFOPLIST_KEY_UIRequiredDeviceCapabilities = arm64;
 				INFOPLIST_KEY_UIUserInterfaceStyle = Automatic;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -3432,6 +3616,126 @@
 			};
 			name = Release;
 		};
+		7E57C001000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 54300;
+				DEVELOPMENT_TEAM = 287TTNZF8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VPN4TV";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 5.4.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_PACKAGE_IDENTIFIER).share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7E57C001000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 54300;
+				DEVELOPMENT_TEAM = 287TTNZF8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VPN4TV";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 5.4.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_PACKAGE_IDENTIFIER).share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7E57D001000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TopShelfExtension/TopShelfExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMPRESS_PNG_FILES = NO;
+				CURRENT_PROJECT_VERSION = 54300;
+				DEVELOPMENT_TEAM = 287TTNZF8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TopShelfExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VPN4TV";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 5.4.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_PACKAGE_IDENTIFIER).TopShelf";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		7E57D001000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TopShelfExtension/TopShelfExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMPRESS_PNG_FILES = NO;
+				CURRENT_PROJECT_VERSION = 54300;
+				DEVELOPMENT_TEAM = 287TTNZF8L;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TopShelfExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "VPN4TV";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 5.4.3;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BASE_PACKAGE_IDENTIFIER).TopShelf";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -3611,6 +3915,24 @@
 			buildConfigurations = (
 				3AEECC382A6DFDAD006A0E0C /* Debug */,
 				3AEECC392A6DFDAD006A0E0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E57C001000000000000000A /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E57C001000000000000000B /* Debug */,
+				7E57C001000000000000000C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E57D001000000000000000A /* Build configuration list for PBXNativeTarget "TopShelfExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E57D001000000000000000B /* Debug */,
+				7E57D001000000000000000C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

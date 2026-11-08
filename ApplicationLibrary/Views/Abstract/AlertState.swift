@@ -21,7 +21,7 @@ public extension View {
                 Button(role: alertState.primaryButton?.role) {
                     alertState.primaryButton?.action?()
                 } label: {
-                    Text(alertState.primaryButton?.label ?? "Ok")
+                    Text(alertState.primaryButton?.label ?? "OK")
                 }
                 Button(role: secondary.role) {
                     secondary.action?()

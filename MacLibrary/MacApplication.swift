@@ -34,7 +34,7 @@ public struct MacApplication: Scene {
                     "Check Update",
                     isPresented: $showUpdateCheckPrompt
                 ) {
-                    Button("Ok") {
+                    Button("OK") {
                         Task {
                             await SharedPreferences.updateCheckPrompted.set(true)
                             await SharedPreferences.checkUpdateEnabled.set(true)
@@ -86,7 +86,7 @@ public struct MacApplication: Scene {
             }
             SidebarCommands()
             CommandGroup(replacing: .appSettings) {
-                Button("Settings") {
+                Button("Settings…") {
                     environments.openSettings.send()
                 }
                 .keyboardShortcut(",", modifiers: [.command])

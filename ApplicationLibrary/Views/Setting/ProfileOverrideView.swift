@@ -27,12 +27,12 @@ public struct ProfileOverrideView: View {
                     // VPN4TV: named by what it is for, as its hint says (and
                     // upstream's note: "commonly used to resolve HomeKit
                     // compatibility issues"), not by the route it leaves out.
-                    FormToggle("HomeKit compatibility", Self.noDefaultRouteHint, $autoRouteUseSubRangesByDefault) { newValue in
+                    FormToggle("HomeKit Compatibility", Self.noDefaultRouteHint, $autoRouteUseSubRangesByDefault) { newValue in
                         await SharedPreferences.autoRouteUseSubRangesByDefault.set(newValue)
                         await reloadService()
                     }
 
-                    FormToggle("Apple's network bypasses the VPN", "Apple's addresses (17.0.0.0/8) and its notification service are reached directly, not through the VPN.", $excludeAPNsRoute) { newValue in
+                    FormToggle("Apple's Network Bypasses the VPN", "Apple's addresses (17.0.0.0/8) and its notification service are reached directly, not through the VPN.", $excludeAPNsRoute) { newValue in
                         await SharedPreferences.excludeAPNsRoute.set(newValue)
                         await reloadService()
                     }
@@ -46,7 +46,7 @@ public struct ProfileOverrideView: View {
                             isLoading = true
                         }
                     } label: {
-                        Label("Reset settings", systemImage: "arrow.counterclockwise")
+                        Label("Reset Settings", systemImage: "arrow.counterclockwise")
                     }
                 }
             }

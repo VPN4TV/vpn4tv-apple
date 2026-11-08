@@ -13,3 +13,7 @@
 "Restart ${applicationName}" = "راه‌اندازی دوباره ${applicationName}";
 "Toggle ${applicationName}" = "تغییر وضعیت ${applicationName}";
 "Update ${applicationName} key" = "به‌روزرسانی کلید ${applicationName}";
+"Connect ${applicationName} to a server" = "اتصال ${applicationName} به سرور";
+"Change ${applicationName} server" = "تغییر سرور ${applicationName}";
+"Is ${applicationName} running" = "آیا ${applicationName} روشن است";
+"${applicationName} status" = "وضعیت ${applicationName}";

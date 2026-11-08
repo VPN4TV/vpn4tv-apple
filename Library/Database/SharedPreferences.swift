@@ -20,7 +20,11 @@ import Foundation
 #endif
 
 public enum SharedPreferences {
-    public static let selectedProfileID = Preference<Int64>("selected_profile_id", defaultValue: -1)
+    // VPN4TV: the widgets learn of a change of key wherever it is made
+    // (a shortcut that starts with another key included): VPN4TVWidgetState.
+    public static let selectedProfileID = Preference<Int64>("selected_profile_id", defaultValue: -1, onSet: { id in
+        VPN4TVWidgetState.selectedKeyChanged(id)
+    })
 
     // VPN4TV: stable per-install hardware id, sent with subscription/poll requests.
     public static let vpn4tvHwid = Preference<String>("vpn4tv_hwid", defaultValue: "")

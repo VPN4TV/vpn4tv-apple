@@ -32,12 +32,16 @@ class ApplicationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
             NSLog("failed to set locale: \(error)")
         }
         let notificationCenter = UNUserNotificationCenter.current()
+        // VPN4TV: the buttons in the user's language («Скопировать ссылку»,
+        // «Открыть»; HIG, notifications › actions). Only the core's Tailscale
+        // endpoint sends this category, which no VPN4TV key has; kept for
+        // keys of one's own.
         notificationCenter.setNotificationCategories([
             UNNotificationCategory(
                 identifier: "OPEN_URL",
                 actions: [
-                    UNNotificationAction(identifier: "COPY_URL", title: "Copy URL", options: .foreground, icon: UNNotificationActionIcon(systemImageName: "clipboard.fill")),
-                    UNNotificationAction(identifier: "OPEN_URL", title: "Open", options: .foreground, icon: UNNotificationActionIcon(systemImageName: "safari.fill")),
+                    UNNotificationAction(identifier: "COPY_URL", title: String(localized: "Copy URL"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "clipboard.fill")),
+                    UNNotificationAction(identifier: "OPEN_URL", title: String(localized: "Open"), options: .foreground, icon: UNNotificationActionIcon(systemImageName: "safari.fill")),
                 ],
                 intentIdentifiers: []
             ),
@@ -60,7 +64,11 @@ class ApplicationDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCe
     }
 
     /// VPN4TV: the windows' scene delegate takes the Home Screen quick action
-    /// (QuickActions.swift); SwiftUI keeps the scenes and their content.
+    /// (QuickActions.swift); SwiftUI keeps the scenes and their content. Every
+    /// window of the iPad gets one, the log's own window too, which the
+    /// system never picks for an action (its scene takes no external events);
+    /// the Assistive Access scene (its own role) needs none: that mode has no
+    /// quick actions.
     func application(_: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options _: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         if connectingSceneSession.role == .windowApplication {

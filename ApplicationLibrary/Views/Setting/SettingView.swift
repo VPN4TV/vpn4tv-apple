@@ -1,3 +1,6 @@
+#if os(iOS)
+    import AppIntents
+#endif
 import Library
 import SwiftUI
 
@@ -201,7 +204,7 @@ public struct SettingView: View {
         #if os(macOS)
             Section("Connection") {
                 fakeDnsToggle {
-                    explainedLabel("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled", Self.fakeDnsExplanation)
+                    explainedLabel("Bypass DNS Blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled", Self.fakeDnsExplanation)
                 }
                 bypassLanToggle {
                     explainedLabel("Bypass LAN", systemImage: "point.3.connected.trianglepath.dotted", Self.bypassLanExplanation)
@@ -211,7 +214,7 @@ public struct SettingView: View {
         #else
             Section {
                 fakeDnsToggle {
-                    Label("Bypass DNS blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled")
+                    Label("Bypass DNS Blocking (FakeDNS)", systemImage: "network.badge.shield.half.filled")
                 }
             } header: {
                 Text("Connection")
@@ -288,13 +291,13 @@ public struct SettingView: View {
             FormNavigationLink {
                 LanImportView().environmentObject(environments)
             } label: {
-                Label("Import over local network", systemImage: "network")
+                Label("Import over Local Network", systemImage: "network")
             }
         #else
             FormNavigationLink {
                 PasteImportView().environmentObject(environments)
             } label: {
-                Label("Import from link or key", systemImage: "link")
+                Label("Import from Link or Key", systemImage: "link")
             }
         #endif
     }
@@ -311,7 +314,7 @@ public struct SettingView: View {
             Section {
                 allThroughVpnToggle {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label("Everything through VPN", systemImage: "globe")
+                        Label("Everything Through VPN", systemImage: "globe")
                         Text("Off: Russian sites and services (.ru, .рф, Yandex, VK, banks, Gosuslugi) open directly, bypassing the VPN. On: everything goes through the VPN.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -324,7 +327,7 @@ public struct SettingView: View {
         #else
             Section {
                 allThroughVpnToggle {
-                    Label("Everything through VPN", systemImage: "globe")
+                    Label("Everything Through VPN", systemImage: "globe")
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
@@ -426,13 +429,13 @@ public struct SettingView: View {
             // with no app to take it did nothing); tvOS opens neither, so the
             // handles are text there.
             #if os(tvOS)
-                Label("Telegram channel @VPN4TV", systemImage: "paperplane")
+                Label("Telegram Channel @VPN4TV", systemImage: "paperplane")
                 Label("Support @vpn4tv_support", systemImage: "questionmark.circle")
             #else
                 Button {
                     openTelegram("VPN4TV")
                 } label: {
-                    Label("Telegram channel @VPN4TV", systemImage: "paperplane")
+                    Label("Telegram Channel @VPN4TV", systemImage: "paperplane")
                 }
                 Button {
                     openTelegram("vpn4tv_support")
@@ -462,12 +465,12 @@ public struct SettingView: View {
             FormNavigationLink {
                 VPN4TVDataNoticeView()
             } label: {
-                Label("Data and privacy", systemImage: "hand.raised")
+                Label("Data & Privacy", systemImage: "hand.raised")
             }
             FormNavigationLink {
                 VPN4TVLicensesView()
             } label: {
-                Label("Open-source licenses", systemImage: "doc.text")
+                Label("Open-Source Licenses", systemImage: "doc.text")
             }
         }
     }
@@ -535,15 +538,33 @@ public struct SettingView: View {
         }
     #endif
 
+    #if os(iOS)
+        /// VPN4TV: VPN4TV's page in the Shortcuts app (HIG, App Shortcuts:
+        /// make them discoverable in the app), where all its actions are and
+        /// an automation is set up, such as «opened YouTube — turn VPN4TV on».
+        /// The system's own button (ShortcutsLink), iOS 16 and later; next to
+        /// Auto-Connect, the other way to connect without opening the app.
+        @ViewBuilder private var shortcutsSection: some View {
+            if #available(iOS 16.0, *) {
+                Section {
+                    ShortcutsLink()
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                        .accessibilityIdentifier("vpn4tv.shortcuts")
+                } header: {
+                    Text("Siri and Shortcuts")
+                } footer: {
+                    Text("Turn VPN4TV on by voice or automatically, for example when you open YouTube.")
+                }
+            }
+        }
+    #endif
+
     #if !os(tvOS)
         @Environment(\.openURL) private var openURL
 
         private func openTelegram(_ domain: String) {
-            openURL(URL(string: "tg://resolve?domain=\(domain)")!) { accepted in
-                if !accepted {
-                    openURL(URL(string: "https://t.me/\(domain)")!)
-                }
-            }
+            openURL.telegram(domain)
         }
     #endif
 
@@ -564,6 +585,9 @@ public struct SettingView: View {
                     }
                 #endif
             }
+            #if os(iOS)
+                shortcutsSection
+            #endif
             vpn4tvConnectionSection
             vpn4tvRoutingSection
             vpn4tvAboutSection

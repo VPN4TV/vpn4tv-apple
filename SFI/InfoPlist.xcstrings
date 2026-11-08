@@ -11,6 +11,12 @@
             "value" : "VPN4TV uses the camera to scan the QR code of a key."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV usa la cámara para escanear el código QR de una clave."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47,6 +53,12 @@
             "value" : "VPN4TV uses the local network only when a key link or a test server you enter is on your local network."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV solo usa la red local cuando un enlace de clave o un servidor de prueba que introduces está en tu red local."
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69,6 +81,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅當您輸入的金鑰連結或測試伺服器位於您的區域網路中時，VPN4TV 才會使用區域網路。"
+          }
+        }
+      }
+    },
+    "VPN4TV Key" : {
+      "comment" : "CFBundleTypeName and UTTypeDescription of the key file type (Info.plist, CFBundleDocumentTypes and UT*TypeDeclarations): what Files and Finder call the file. Nested, so looked up by its English text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de VPN4TV"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کلید VPN4TV"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ VPN4TV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV 金鑰"
           }
         }
       }

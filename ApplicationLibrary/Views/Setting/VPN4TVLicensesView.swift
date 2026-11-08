@@ -45,7 +45,10 @@ public struct VPN4TVLicensesView: View {
                                 Text(verbatim: item.license).font(.footnote).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "arrow.up.right.square").foregroundStyle(.secondary)
+                            // VPN4TV: the forward variant turns for right-to-left
+                            // languages (HIG, right to left: flip what points to
+                            // where it leads); iOS 14 and macOS 11.
+                            Image(systemName: "arrow.up.forward.square").foregroundStyle(.secondary)
                         }
                     }
                     .buttonStyle(.plain)

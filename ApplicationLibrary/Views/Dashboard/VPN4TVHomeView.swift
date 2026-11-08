@@ -3,6 +3,9 @@ import Libbox
 import Library
 import NetworkExtension
 import SwiftUI
+#if os(iOS)
+    import UIKit
+#endif
 
 // VPN4TV: Android-style single-screen Home (clone of vpn4tv-native HomeScreen).
 // Subscription card + server selector + big connect button + a pinned
@@ -11,13 +14,21 @@ import SwiftUI
 // content; the other tabs stay reachable. One column on a phone in portrait;
 // two (the key, the connection) in landscape, on the iPad and on the iPhone
 // Duo's inner display, where a fold also keeps both clear of it. The data
-// notice comes before all this, at app level (each MainView).
+// notice comes before all this, at app level (each MainView). On the iPhone
+// and the iPad Home also stands before the VPN configuration exists
+// (ExtensionProfile.unconfigured): keys are added as usual, and the first
+// Connect asks for the VPN permission (VPN4TVAllowVPNView in a sheet). In
+// regular width and height (the iPad, the iPhone Duo's inner display, a wide
+// window) the server list with its latency stands beside Home, and the keys
+// open under the key's name, not in sheets (ServersBesideHome).
 @MainActor
 public struct VPN4TVHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var environments: ExtensionEnvironments
     @EnvironmentObject private var profile: ExtensionProfile
+    /// VPN4TV: this window's router (MainView's), else the shared one.
+    @Environment(\.vpn4tvHomeRouter) private var windowRouter
     @StateObject private var groupModel = GroupListViewModel()
 
     @State private var profiles: [Profile] = []
@@ -40,6 +51,38 @@ public struct VPN4TVHomeView: View {
     /// VPN4TV: a changed config came while a start was on its way, which may
     /// have read the old one: the tunnel reloads once it is up.
     @State private var reloadWhenConnected = false
+    /// VPN4TV: the menu bar's Test latency, until a server list starts it
+    /// (VPN4TVServerListView: beside Home, or in the sheet it opens).
+    @State private var latencyTestRequested = false
+    /// VPN4TV: the keys listed under the key's name (the servers beside Home).
+    @State private var keysExpanded = false
+    /// VPN4TV: a Top Shelf card's connect to its server, under way
+    /// (connectToServer): another card replaces it.
+    @State private var serverSwitch: Task<Void, Never>?
+    #if os(iOS)
+        /// VPN4TV: Connect on this screen started the tunnel and the system
+        /// has not reported it up yet: when it does, the connect counts for
+        /// the Siri tip and goes to the system as a suggestion
+        /// (VPN4TVIntentDonations); a start that falls back to disconnected
+        /// counts for nothing.
+        @State private var manualStartPending = false
+        /// VPN4TV: the VPN permission screen (VPN4TVAllowVPNView), from the
+        /// first Connect while the VPN configuration does not exist yet
+        /// (DashboardView shows Home without it on the iPhone and the iPad).
+        @State private var showAllowVPN = false
+        /// VPN4TV: the outcome of Connect, felt (VPN4TVHaptics).
+        @State private var haptic = VPN4TVHapticTrigger()
+        /// VPN4TV: grows when the App Store rating request is due
+        /// (VPN4TVReviewRequest, ReviewRequestModifier).
+        @State private var reviewRequests = 0
+        /// VPN4TV: a key dropped on Home (the iPad) is being added.
+        @State private var addingDroppedKey = false
+        /// VPN4TV: Rename and the paste screen of the keys under the key's
+        /// name, pushed by Home (VPN4TVProfilesView.InlineActions).
+        @State private var renamingKey: Profile?
+        @State private var pastingKey = false
+        @State private var pasteKeyText = ""
+    #endif
     #if os(tvOS)
         /// VPN4TV: Connect takes the focus when Home opens, as Android's
         /// connectFocus.requestFocus().
@@ -59,8 +102,42 @@ public struct VPN4TVHomeView: View {
 
     public init() {}
 
+    private var router: VPN4TVHomeRouter {
+        windowRouter ?? .shared
+    }
+
     private var selectedProfile: Profile? {
         profiles.first { $0.id == selectedProfileID } ?? profiles.first
+    }
+
+    /// VPN4TV: the iPad, the iPhone Duo's inner display, a wide window
+    /// (regular width and height; HIG, designing for iPadOS and for iPhone
+    /// Duo: another level of the hierarchy on the larger display, fewer modal
+    /// views): the server list with its latency beside Home, the keys under
+    /// the key's name. A phone keeps its sheets, in landscape too (compact
+    /// height: the two columns of Home).
+    private var listsServersBeside: Bool {
+        #if os(iOS)
+            horizontalSizeClass == .regular && verticalSizeClass == .regular
+        #else
+            false
+        #endif
+    }
+
+    /// The server list is on screen beside Home: no sheet for the servers or
+    /// the keys. ArrangementView's split shows both views in regular width
+    /// (it shows the primary alone only on the closed iPhone Duo, which is
+    /// compact).
+    private var serversBeside: Bool {
+        listsServersBeside
+    }
+
+    /// What the iPad's menu bar may ask of this Home (VPN4TVHomeRouter.state).
+    private var routerState: VPN4TVHomeState {
+        var state = VPN4TVHomeState()
+        state.canUpdateKey = canUpdateSelected && !isUpdating
+        state.serversBeside = serversBeside
+        return state
     }
 
     // The user-facing outbound group to switch servers with (the "select"
@@ -71,17 +148,7 @@ public struct VPN4TVHomeView: View {
     }
 
     public var body: some View {
-        // VPN4TV: scrolls when it does not fit (large text, a small phone), and
-        // still fills the screen with the spacers when it does.
-        GeometryReader { proxy in
-            #if os(iOS)
-                foldAwareContent(proxy)
-            #else
-                ScrollView {
-                    layout(proxy)
-                }
-            #endif
-        }
+        homeContent
         #if os(tvOS)
         .defaultFocus($focus, .connect)
         #else
@@ -126,6 +193,10 @@ public struct VPN4TVHomeView: View {
             // The system's status takes over from the pressed button.
             if status != .disconnected {
                 isStarting = false
+            } else {
+                // VPN4TV: a latency test asked for and not started has no
+                // servers to test now.
+                latencyTestRequested = false
             }
             // environments.connect() does nothing while the tunnel is down, so the
             // one from onAppear is lost when the user connects from this screen; the
@@ -133,6 +204,19 @@ public struct VPN4TVHomeView: View {
             if status.isConnected {
                 environments.connect()
             }
+            #if os(iOS)
+                if status == .connected, manualStartPending {
+                    manualStartPending = false
+                    manualConnectSucceeded()
+                } else if status == .disconnected {
+                    // VPN4TV: a start from Connect that fell back to
+                    // disconnected did not connect (VPN4TVHaptics).
+                    if manualStartPending {
+                        haptic.play(.error)
+                    }
+                    manualStartPending = false
+                }
+            #endif
             // VPN4TV: a start may have refreshed an expired key first.
             if status == .connected {
                 Task { await loadSubscriptionInfo() }
@@ -163,6 +247,39 @@ public struct VPN4TVHomeView: View {
         }
         .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
         .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
+        // VPN4TV: Servers or Add Key from the icon's quick actions or a
+        // widget, also when they launched the app: a moment after Home shows,
+        // as a sheet asked for while the window comes up may not appear. The
+        // menu bar's commands come the same way.
+        .onReceive(router.$request) { request in
+            guard request != nil else { return }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 300 * NSEC_PER_MSEC)
+                openRequestedSheet()
+            }
+        }
+        // VPN4TV: what the menu bar's commands may ask of Home now.
+        .onAppear {
+            router.state = routerState
+        }
+        .onChangeCompat(of: routerState) { state in
+            router.state = state
+        }
+        // VPN4TV: the window grew to regular width (the iPad's window, the
+        // iPhone Duo opened): the list beside Home replaces its sheet, and the
+        // keys' sheet becomes the list under the key's name.
+        .onChangeCompat(of: serversBeside) { beside in
+            guard beside else { return }
+            if showServers {
+                showServers = false
+            }
+            // The empty list's sheet (Add Key, Paste) stays: nothing would
+            // stand under a key's name.
+            if showProfiles, selectedProfile != nil {
+                showProfiles = false
+                keysExpanded = true
+            }
+        }
         // VPN4TV: platformSheet, a full screen on tvOS: since tvOS 26 a sheet is
         // a narrow card, and the onboarding's QR, code and text did not fit it.
         // VPN4TV: on tvOS the remote's Back closes these screens, and the HIG
@@ -184,7 +301,8 @@ public struct VPN4TVHomeView: View {
             #endif
         }
         .platformSheet(isPresented: $showServers, size: .init(minWidth: 420, minHeight: 480)) {
-            VPN4TVServerListView(groupModel: groupModel, groupTag: serverGroup?.tag ?? "")
+            // VPN4TV: the menu bar's Test latency opens it to start the test.
+            VPN4TVServerListView(groupModel: groupModel, groupTag: serverGroup?.tag ?? "", latencyTestRequested: $latencyTestRequested)
             #if !os(tvOS)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -204,21 +322,96 @@ public struct VPN4TVHomeView: View {
                 }
             #endif
         }
+        #if os(iOS)
+        // VPN4TV: the first Connect without the VPN configuration: the
+        // permission screen that was the first screen, its Continue the
+        // system's question; once allowed, the connect goes on (vpnAllowed).
+        // Closing it leaves Home as it was.
+        .platformSheet(isPresented: $showAllowVPN) {
+            VPN4TVAllowVPNView {
+                await vpnAllowed()
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    SheetCloseButton { showAllowVPN = false }
+                }
+            }
+        }
+        .vpn4tvHaptics(haptic)
+        .modifier(ReviewRequestModifier(trigger: reviewRequests))
+        // VPN4TV: on the iPad Home takes a key dropped from the app beside it
+        // (Telegram, Notes, Safari) as the key list does (VPN4TVKeyImport).
+        .vpn4tvKeyDrop(isAvailable: UIDevice.current.userInterfaceIdiom == .pad, isBusy: addingDroppedKey) { text in
+            addDroppedKey(text)
+        }
+        .vpn4tvAddingKey(addingDroppedKey)
+        // VPN4TV: the keys under the key's name rename a key and paste one in
+        // Home's navigation, Back returns to Home (the sheet pushes them in its
+        // own); here, not in the list, so they stay while Home lays itself
+        // out again (a rotation, a fold).
+        .pushDestination(item: $renamingKey) { key in
+            RenameProfileView(name: key.name) { name in
+                await renameKey(key, to: name)
+            }
+        }
+        .pushDestination(isPresented: $pastingKey) {
+            PasteImportView(text: pasteKeyText, onImported: { pastingKey = false })
+                .environmentObject(environments)
+        }
+        #endif
     }
 
     // MARK: - layouts
 
+    /// VPN4TV: Home alone, or with the server list beside it (regular width
+    /// and height). The sheets, alerts and the rest of Home hang on the body
+    /// around either, so they stay as they are when the window changes size.
+    @ViewBuilder
+    private var homeContent: some View {
+        #if os(iOS)
+            if listsServersBeside {
+                ServersBesideHome {
+                    homeColumn
+                } servers: {
+                    serverPane
+                }
+            } else {
+                homeColumn
+            }
+        #else
+            homeColumn
+        #endif
+    }
+
+    /// Home's own content: it scrolls when it does not fit (large text, a
+    /// small phone), and still fills the screen with the spacers when it does.
+    private var homeColumn: some View {
+        GeometryReader { proxy in
+            #if os(iOS)
+                foldAwareContent(proxy)
+            #else
+                ScrollView {
+                    layout(proxy)
+                }
+            #endif
+        }
+    }
+
     /// The scrolling layouts. A fold from top to bottom keeps the two columns
-    /// on its sides: scrolling up and down never carries them over it.
+    /// on its sides: scrolling up and down never carries them over it. A fold
+    /// that only grazes an edge (beside the server list) is kept clear of
+    /// (foldAwareContent), the layout being the usual one.
     @ViewBuilder
     private func layout(_ proxy: GeometryProxy) -> some View {
         #if os(iOS)
-            if let fold = Fold.crossing(proxy), fold.splitsColumns {
+            let fold = Fold.crossing(proxy)
+            let minHeight = proxy.size.height - (fold?.edgeInsets.top ?? 0) - (fold?.edgeInsets.bottom ?? 0)
+            if let fold, fold.dividesContent, fold.splitsColumns {
                 columnsBesideFold(fold, size: proxy.size)
-            } else if usesColumns {
-                columns(minHeight: proxy.size.height)
+            } else if usesColumns(in: proxy.size) {
+                columns(minHeight: minHeight)
             } else {
-                singleColumn(minHeight: proxy.size.height)
+                singleColumn(minHeight: minHeight)
             }
         #else
             singleColumn(minHeight: proxy.size.height)
@@ -246,9 +439,15 @@ public struct VPN4TVHomeView: View {
         /// VPN4TV: by size class (HIG, layout › size classes): a phone in
         /// landscape (compact height), where one column put the server and the
         /// traffic under the tab bar, and the iPad and the iPhone Duo's inner
-        /// display (regular width), where it was a strip in the middle.
-        private var usesColumns: Bool {
-            verticalSizeClass == .compact || horizontalSizeClass == .regular
+        /// display (regular width), where it was a strip in the middle. Beside
+        /// the server list Home is a pane: two columns when the pane is wider
+        /// than tall (the list under it), one when it is narrow (the list
+        /// beside it).
+        private func usesColumns(in size: CGSize) -> Bool {
+            if listsServersBeside {
+                return size.width > size.height && size.width >= 600
+            }
+            return verticalSizeClass == .compact || horizontalSizeClass == .regular
         }
 
         private var compactHeight: Bool {
@@ -287,12 +486,15 @@ public struct VPN4TVHomeView: View {
         /// layouts, whose columns stand on its two sides (layout). A fold
         /// across the screen: the two columns, opened at the fold, without
         /// scrolling, which would carry the content over the fold; if a part
-        /// does not fit its side (large text), the usual columns instead.
+        /// does not fit its side (large text), the usual columns instead. A
+        /// fold at an edge of Home (the server list's pane ends at it): the
+        /// usual layout, kept clear of it.
         @ViewBuilder
         private func foldAwareContent(_ proxy: GeometryProxy) -> some View {
             let _ = hingeChanges
+            let fold = Fold.crossing(proxy)
             if #available(iOS 16.0, *) {
-                if let fold = Fold.crossing(proxy), !fold.splitsColumns {
+                if let fold, fold.dividesContent, !fold.splitsColumns {
                     ViewThatFits(in: .vertical) {
                         columnsAroundFold(fold, size: proxy.size)
                             .frame(maxHeight: .infinity, alignment: .top)
@@ -304,6 +506,7 @@ public struct VPN4TVHomeView: View {
                     ScrollView {
                         layout(proxy)
                     }
+                    .padding(fold?.edgeInsets ?? EdgeInsets())
                 }
             } else {
                 ScrollView {
@@ -336,24 +539,43 @@ public struct VPN4TVHomeView: View {
         /// name over the add button; the status and Connect over the server
         /// and the traffic). As high as the screen, less a point of slack,
         /// while every part fits its side; a part that does not makes it
-        /// higher, and ViewThatFits takes the usual layout.
+        /// higher, and ViewThatFits takes the usual layout. In a narrow pane
+        /// beside the server list, one column opened the same way: the key,
+        /// the status and Connect above, the server, the traffic and the add
+        /// button under it.
+        @ViewBuilder
         private func columnsAroundFold(_ fold: Fold, size: CGSize) -> some View {
             let above = max(fold.frame.minY, 0)
             let gap = fold.frame.height
             let below = max(size.height - fold.frame.maxY - 1, 0)
-            return HStack(alignment: .top, spacing: compactHeight ? 32 : 48) {
+            if listsServersBeside, !usesColumns(in: size) {
                 foldColumn(above: above, gap: gap, below: below) {
-                    header
+                    VStack(spacing: connectSpacing) {
+                        header
+                        connectControls
+                    }
                 } lower: {
-                    addButton
+                    VStack(spacing: connectSpacing) {
+                        connectDetails
+                        addButton
+                    }
                 }
-                foldColumn(above: above, gap: gap, below: below) {
-                    connectControls
-                } lower: {
-                    connectDetails
+                .padding(.horizontal, 24)
+            } else {
+                HStack(alignment: .top, spacing: compactHeight ? 32 : 48) {
+                    foldColumn(above: above, gap: gap, below: below) {
+                        header
+                    } lower: {
+                        addButton
+                    }
+                    foldColumn(above: above, gap: gap, below: below) {
+                        connectControls
+                    } lower: {
+                        connectDetails
+                    }
                 }
+                .padding(.horizontal, 24)
             }
-            .padding(.horizontal, 24)
         }
 
         private func foldColumn<Upper: View, Lower: View>(
@@ -376,6 +598,23 @@ public struct VPN4TVHomeView: View {
                     .frame(maxWidth: .infinity, minHeight: below, alignment: .top)
             }
         }
+
+        /// VPN4TV: the server list beside Home: the one of the sheet, Home's
+        /// bar holding its search, order and latency test; while the VPN is
+        /// off, what brings it (the list comes from the running core, as the
+        /// sheet's).
+        private var serverPane: some View {
+            ZStack {
+                if profile.status.isConnectedStrict, let group = serverGroup, !group.items.isEmpty {
+                    VPN4TVServerListView(groupModel: groupModel, groupTag: group.tag, isEmbedded: true, latencyTestRequested: $latencyTestRequested)
+                } else {
+                    VPN4TVEmptyState("Servers", systemImage: "server.rack", description: "Connect the VPN to choose a server and see its latency.") {
+                        EmptyView()
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     #endif
 
     // MARK: - header (subscription + subscriptions button)
@@ -391,10 +630,18 @@ public struct VPN4TVHomeView: View {
 
             // VPN4TV: the subscription's name opens the subscriptions screen,
             // where it is switched, updated, renamed or deleted (Android's
-            // Home → Подписки); the picker here could only switch.
+            // Home → Подписки); the picker here could only switch. With the
+            // servers beside Home the keys open under it instead, and close
+            // again (a chevron down, up when open).
             if let sel = selectedProfile {
                 Button {
-                    showProfiles = true
+                    if keysOpenInline {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            keysExpanded.toggle()
+                        }
+                    } else {
+                        showProfiles = true
+                    }
                 } label: {
                     HStack(spacing: 8) {
                         // VPN4TV: the whole name at any text size, over up to
@@ -405,7 +652,7 @@ public struct VPN4TVHomeView: View {
                             .multilineTextAlignment(.center)
                         // Forward, not right: it turns with a right-to-left
                         // language (HIG, right to left).
-                        Image(systemName: "chevron.forward")
+                        Image(systemName: keysOpenInline ? (keysExpanded ? "chevron.up" : "chevron.down") : "chevron.forward")
                             .font(.footnote.bold())
                             .foregroundStyle(.secondary)
                             .accessibilityHidden(true)
@@ -417,12 +664,12 @@ public struct VPN4TVHomeView: View {
                 // 44 pt and more to tap (HIG, buttons), not the regular 34.
                 .controlSize(.large)
                 #endif
-                .accessibilityHint(Text("Opens the list of keys"))
+                .accessibilityHint(keysOpenInline && keysExpanded ? Text("Hides the list of keys") : Text("Opens the list of keys"))
                 .accessibilityIdentifier("vpn4tv.keys")
             } else if profilesLoaded {
                 // VPN4TV: as Android's "Подписка не настроена"; Connect opens
                 // onboarding then.
-                Text("No key added")
+                Text("No Key Added")
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
@@ -438,7 +685,7 @@ public struct VPN4TVHomeView: View {
                             } else {
                                 Image(systemName: "arrow.clockwise")
                             }
-                            Text("Update key")
+                            Text("Update Key")
                         }
                     }
                     .disabled(isUpdating)
@@ -451,12 +698,54 @@ public struct VPN4TVHomeView: View {
             if let sel = selectedProfile, sel.id != nil {
                 SubscriptionInfoView(info: subscriptionInfo, remoteURL: sel.remoteURL)
             }
+
+            // VPN4TV: the keys under the key's name and its expiry, with the
+            // servers beside Home: a tap on another selects it, its actions
+            // button updates, renames or deletes it, Paste adds one.
+            #if os(iOS)
+                if selectedProfile != nil, keysOpenInline, keysExpanded {
+                    VPN4TVProfilesView(inline: inlineKeyActions)
+                        .environmentObject(environments)
+                        .frame(maxWidth: 420)
+                        .transition(.opacity)
+                }
+            #endif
         }
     }
 
     private var canUpdateSelected: Bool {
         selectedProfile?.remoteURL?.isEmpty == false
     }
+
+    /// VPN4TV: the keys open under the key's name, not in a sheet: the
+    /// servers stand beside Home.
+    private var keysOpenInline: Bool {
+        serversBeside
+    }
+
+    #if os(iOS)
+        /// The keys under the key's name push Rename and the paste screen
+        /// here, in Home's navigation.
+        private var inlineKeyActions: VPN4TVProfilesView.InlineActions {
+            VPN4TVProfilesView.InlineActions { key in
+                renamingKey = key
+            } paste: { text in
+                pasteKeyText = text
+                pastingKey = true
+            }
+        }
+
+        /// A key renamed from the keys under the key's name, as the sheet
+        /// renames one; what failed is said on Home.
+        private func renameKey(_ key: Profile, to name: String) async {
+            do {
+                try await ProfileRemover.rename(key, to: name)
+                environments.profileUpdate.send()
+            } catch {
+                alert = AlertState(action: "rename profile", error: error)
+            }
+        }
+    #endif
 
     // MARK: - server selector
 
@@ -475,45 +764,62 @@ public struct VPN4TVHomeView: View {
     // The current server as a button that opens the server list, as on Android
     // (Home → ServersScreen). A menu Picker here was rebuilt with every group update
     // and threw the user back to the top while scrolling through it.
+    // VPN4TV: with the list beside Home, the server in use as text: the list
+    // is chosen from there.
     @ViewBuilder private var serverSelector: some View {
         if let group = serverGroup, !group.items.isEmpty {
-            Button {
-                showServers = true
-            } label: {
-                let label = serverLabel(group)
-                let delay = label.delay.flatMap { $0.urlTestDelay > 0 ? $0 : nil }
-                HStack(spacing: 8) {
-                    // VPN4TV: at the accessibility text sizes the delay goes
-                    // under the name, which keeps the width (HIG, typography ›
-                    // Dynamic Type: a stacked layout at large sizes).
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(spacing: 2) {
-                            serverName(label.title)
-                            if let delay {
-                                delayText(delay)
-                            }
-                        }
-                    } else {
-                        serverName(label.title)
-                        if let delay {
-                            Text(verbatim: "·")
-                                .foregroundStyle(.secondary)
-                                .accessibilityHidden(true)
-                            delayText(delay)
-                        }
+            if serversBeside {
+                serverLabelContent(group, opens: false)
+                    .font(.headline)
+                    .padding(.vertical, 8)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("vpn4tv.servers")
+            } else {
+                Button {
+                    showServers = true
+                } label: {
+                    serverLabelContent(group, opens: true)
+                }
+                .buttonStyle(.bordered)
+                #if os(iOS)
+                .controlSize(.large)
+                #endif
+                .accessibilityHint(Text("Opens the list of servers"))
+                .accessibilityIdentifier("vpn4tv.servers")
+            }
+        }
+    }
+
+    /// The server's name and delay; with the chevron when it opens the list.
+    private func serverLabelContent(_ group: OutboundGroup, opens: Bool) -> some View {
+        let label = serverLabel(group)
+        let delay = label.delay.flatMap { $0.urlTestDelay > 0 ? $0 : nil }
+        return HStack(spacing: 8) {
+            // VPN4TV: at the accessibility text sizes the delay goes
+            // under the name, which keeps the width (HIG, typography ›
+            // Dynamic Type: a stacked layout at large sizes).
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: 2) {
+                    serverName(label.title)
+                    if let delay {
+                        delayText(delay)
                     }
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.bold())
+                }
+            } else {
+                serverName(label.title)
+                if let delay {
+                    Text(verbatim: "·")
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
+                    delayText(delay)
                 }
             }
-            .buttonStyle(.bordered)
-            #if os(iOS)
-            .controlSize(.large)
-            #endif
-            .accessibilityHint(Text("Opens the list of servers"))
-            .accessibilityIdentifier("vpn4tv.servers")
+            if opens {
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.bold())
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
@@ -571,19 +877,7 @@ public struct VPN4TVHomeView: View {
                 .modifier(StatusKeyForTests(key: statusKey))
 
             Button {
-                // VPN4TV: with no subscription there is nothing to connect with:
-                // onboarding instead of an error.
-                if profilesLoaded, profiles.isEmpty, profile.status == .disconnected {
-                    showOnboarding = true
-                    return
-                }
-                // The press itself shows "Connecting…" and turns a second press
-                // away (toggle).
-                guard !isStarting else { return }
-                if profile.status == .disconnected {
-                    isStarting = true
-                }
-                Task { await toggle() }
+                pressConnect()
             } label: {
                 connectLabel
                     .font(.headline)
@@ -632,6 +926,10 @@ public struct VPN4TVHomeView: View {
                         .frame(maxWidth: 360)
                 #endif
                 TrafficTotals()
+                #if os(iOS)
+                    SiriStartTip()
+                        .frame(maxWidth: 420)
+                #endif
             }
         }
     }
@@ -735,29 +1033,140 @@ public struct VPN4TVHomeView: View {
         #endif
     }
 
-    private func toggle() async {
-        let stopping = profile.status.isConnectedStrict
+    /// Connect or Disconnect, pressed on Home, asked for by the icon's Connect
+    /// or by the log's (VPN4TVHomeRouter.Request.connect).
+    private func pressConnect() {
+        #if os(iOS)
+            // VPN4TV: nil while the VPN configuration does not exist yet.
+            let target = environments.extensionProfile
+        #else
+            let target: ExtensionProfile? = profile
+        #endif
+        // VPN4TV: with no subscription there is nothing to connect with:
+        // onboarding instead of an error.
+        if profilesLoaded, profiles.isEmpty, (target?.status ?? .disconnected) == .disconnected {
+            showOnboarding = true
+            return
+        }
+        guard let target else {
+            #if os(iOS)
+                // VPN4TV: the VPN permission at the first Connect, not at
+                // launch (HIG, privacy: ask when people first use what needs
+                // it): its screen, then the system's question.
+                showAllowVPN = true
+            #endif
+            return
+        }
+        // The press itself shows "Connecting…" and turns a second press
+        // away (toggle).
+        guard !isStarting else { return }
+        if target.status == .disconnected {
+            isStarting = true
+        }
+        Task { await toggle(target) }
+    }
+
+    #if os(iOS)
+        /// VPN4TV: the permission screen added the VPN configuration: Home
+        /// gets it (ExtensionEnvironments.reload), the screen closes, and the
+        /// Connect that asked for it goes on. From the configuration itself,
+        /// not `profile`: this runs in the closure the screen was built with,
+        /// before the configuration existed.
+        private func vpnAllowed() async {
+            await environments.reload()
+            showAllowVPN = false
+            guard let configured = environments.extensionProfile, configured.status == .disconnected, !isStarting else {
+                return
+            }
+            isStarting = true
+            await toggle(configured)
+        }
+    #endif
+
+    private func toggle(_ target: ExtensionProfile) async {
+        let stopping = target.status.isConnectedStrict
         do {
             if stopping {
-                try await profile.stop()
-            } else if profile.status == .disconnected {
+                try await target.stop()
+                #if os(iOS)
+                    if #available(iOS 17.0, *) {
+                        VPN4TVIntentDonations.disconnected()
+                    }
+                #endif
+            } else if target.status == .disconnected {
                 // The self-checks' fallbacks (FakeDNS, dns-ru) are cleared by
                 // ExtensionProfile.start, for every start the user asks for.
                 // VPN4TV: this start reads the config as it is now.
                 reloadWhenConnected = false
-                try await profile.start()
+                #if os(iOS)
+                    manualStartPending = true
+                #endif
+                try await target.start()
                 // From here the system's status drives the button; should it not
                 // move at all, the button must not stay blocked.
                 try? await Task.sleep(nanoseconds: 3 * NSEC_PER_SEC)
-                if profile.status == .disconnected {
+                if target.status == .disconnected {
                     isStarting = false
+                    #if os(iOS)
+                        // VPN4TV: the start came to nothing (VPN4TVHaptics);
+                        // one that went up and fell back was told already.
+                        if manualStartPending {
+                            haptic.play(.error)
+                        }
+                        manualStartPending = false
+                    #endif
                 }
             }
         } catch {
             isStarting = false
+            #if os(iOS)
+                // VPN4TV: a stop that failed, or a start that failed before
+                // the status told it (VPN4TVHaptics).
+                if stopping || manualStartPending {
+                    haptic.play(.error)
+                }
+                manualStartPending = false
+            #endif
             alert = AlertState(action: stopping ? "stop service" : "start service", error: error)
         }
     }
+
+    #if os(iOS)
+        /// VPN4TV: Connect brought the tunnel up: one more manual connect for
+        /// the Siri tip (VPN4TVSiriTip), and Start (StartServiceIntent) with this key
+        /// for the system's suggestions (iOS 17 and later).
+        private func manualConnectSucceeded() {
+            VPN4TVSiriTip.recordManualConnect()
+            if #available(iOS 17.0, *) {
+                VPN4TVIntentDonations.connected(key: selectedProfile)
+            }
+            // VPN4TV: felt as well as seen (VPN4TVHaptics), and one more
+            // connect that was of use for the rating request.
+            haptic.play(.success)
+            VPN4TVReviewRequest.recordConnect()
+            if VPN4TVReviewRequest.isDue() {
+                requestReviewSoon()
+            }
+        }
+
+        /// VPN4TV: the App Store rating request, not over the connect itself:
+        /// a moment after it, with the VPN still up, the app in front and
+        /// nothing else open over Home.
+        private func requestReviewSoon() {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 2 * NSEC_PER_SEC)
+                guard UIApplication.shared.applicationState == .active,
+                      environments.extensionProfile?.status == .connected,
+                      !showOnboarding, !showServers, !showProfiles, !showAllowVPN, alert == nil,
+                      VPN4TVReviewRequest.isDue()
+                else {
+                    return
+                }
+                VPN4TVReviewRequest.recordRequest()
+                reviewRequests &+= 1
+            }
+        }
+    #endif
 
     /// Keep the DNS probe fresh while the tunnel is down, so a connect need not
     /// wait for it. Never through the tunnel: there it would measure the VPN's
@@ -777,7 +1186,7 @@ public struct VPN4TVHomeView: View {
         } label: {
             // VPN4TV: wraps at large text sizes instead of shrinking and then
             // cutting the text (HIG, typography › Dynamic Type).
-            Label("Add key via Telegram →", systemImage: "paperplane.fill")
+            Label("Add Key via Telegram →", systemImage: "paperplane.fill")
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -786,11 +1195,196 @@ public struct VPN4TVHomeView: View {
         .buttonStyle(.bordered)
         .controlSize(.large)
         // The arrow is for the eye; VoiceOver would read it out.
-        .accessibilityLabel(Text("Add key via Telegram"))
+        .accessibilityLabel(Text("Add Key via Telegram"))
         .accessibilityIdentifier("vpn4tv.addKey")
     }
 
     // MARK: - actions
+
+    #if os(iOS)
+        /// VPN4TV: a key dropped on Home on the iPad, added as a pasted one:
+        /// Home then shows it, selected.
+        private func addDroppedKey(_ text: String) {
+            guard !addingDroppedKey else { return }
+            addingDroppedKey = true
+            Task {
+                do {
+                    try await VPN4TVKeyImport.add(text, environments: environments)
+                    haptic.play(.success)
+                    VPN4TVAccessibility.announce(String(localized: "Key added!"))
+                } catch {
+                    haptic.play(.error)
+                    alert = AlertState(action: "import profile", error: error)
+                }
+                addingDroppedKey = false
+            }
+        }
+    #endif
+
+    /// VPN4TV: the sheet a quick action, a widget or the menu bar asked for
+    /// (VPN4TVHomeRouter). One of Home's sheets is up at a time: another one
+    /// closes first. The server list only while connected, as Home's own
+    /// button: without the running core it would be empty; with the list
+    /// beside Home there is nothing to open (the menu bar's Test latency
+    /// starts its test there). Connect (the icon's, the log's, the menu
+    /// bar's, when the VPN cannot simply start) and Disconnect do what
+    /// pressing Home's button does; Update key what the bar's button does;
+    /// Keys… opens the keys under the key's name when the servers stand
+    /// beside Home; a Top Shelf card's server is connected to by Home itself
+    /// (connectToServer).
+    private func openRequestedSheet() {
+        guard let request = router.take() else { return }
+        switch request {
+        case .servers:
+            guard profile.status.isConnectedStrict, !showServers, !serversBeside else { return }
+        case .testLatency:
+            guard profile.status.isConnectedStrict, serverGroup != nil else { return }
+            latencyTestRequested = true
+            guard !serversBeside, !showServers else { return }
+        case .keys:
+            // Without a key the sheet, whose empty list has Add Key and Paste.
+            if keysOpenInline, selectedProfile != nil {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    keysExpanded = true
+                }
+                return
+            }
+            guard !showProfiles else { return }
+        case .addKey:
+            guard !showOnboarding else { return }
+        case .connect:
+            // Only a VPN that is off: Connect never turns a running one off.
+            guard (environments.extensionProfile?.status ?? .disconnected) == .disconnected, !isStarting else { return }
+        case .disconnect:
+            // Only a VPN that is on, as Home's button reads Disconnect.
+            if showsDisconnect, connectEnabled {
+                pressConnect()
+            }
+            return
+        case .updateKey:
+            if canUpdateSelected {
+                Task { await updateSubscription() }
+            }
+            return
+        case let .connectServer(tag):
+            // VPN4TV: no sheet: Home connects, or switches, itself.
+            connectToServer(tag)
+            return
+        }
+        #if os(iOS)
+            let another = showOnboarding || showServers || showProfiles || showAllowVPN
+            showAllowVPN = false
+        #else
+            let another = showOnboarding || showServers || showProfiles
+        #endif
+        showOnboarding = false
+        showServers = false
+        showProfiles = false
+        guard another else {
+            presentRequested(request)
+            return
+        }
+        // The closing sheet must be gone before the next one comes.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600 * NSEC_PER_MSEC)
+            presentRequested(request)
+        }
+    }
+
+    private func presentRequested(_ request: VPN4TVHomeRouter.Request) {
+        switch request {
+        case .servers, .testLatency:
+            showServers = true
+        case .keys:
+            showProfiles = true
+        case .addKey:
+            showOnboarding = true
+        case .connect:
+            // The key list read first (a cold launch by the icon's
+            // Connect): without a key Connect opens Add Key.
+            Task { @MainActor in
+                for _ in 0 ..< 30 where !profilesLoaded {
+                    try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
+                }
+                pressConnect()
+            }
+        case .disconnect, .updateKey, .connectServer:
+            break
+        }
+    }
+
+    /// VPN4TV: a card of Apple TV's Top Shelf (vpn4tv://connect?server=…):
+    /// only a server of the selected key as its configuration lists it, for
+    /// any app on the TV can open the link. The server list and the keys
+    /// close, so Home shows what happens. A VPN that is off connects as
+    /// Connect does, and once the tunnel is up the server is selected as the
+    /// server list selects it (the core keeps it for the next start); one
+    /// that is on only switches. A start that fails, a Disconnect or another
+    /// card meanwhile ends it.
+    private func connectToServer(_ tag: String) {
+        serverSwitch?.cancel()
+        serverSwitch = Task { @MainActor in
+            // The key list read first (a cold launch by the card).
+            for _ in 0 ..< 30 where !profilesLoaded {
+                try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
+            }
+            guard let key = selectedProfile,
+                  let servers = await VPN4TVTopShelf.servers(of: key), servers.contains(tag),
+                  !Task.isCancelled
+            else {
+                return
+            }
+            showServers = false
+            showProfiles = false
+            // A stop under way ends first.
+            for _ in 0 ..< 50 where profile.status == .disconnecting {
+                try? await Task.sleep(nanoseconds: 200 * NSEC_PER_MSEC)
+            }
+            // A start already under way is waited for.
+            if profile.status == .disconnected, !isStarting, !profile.isPreparing {
+                pressConnect()
+            }
+            guard await waitUntilConnected() else { return }
+            await selectServer(tag)
+        }
+    }
+
+    /// Until the tunnel is up; false when its start failed or was stopped,
+    /// another card came, or it took longer than any start does.
+    private func waitUntilConnected() async -> Bool {
+        let deadline = Date().addingTimeInterval(60)
+        while !profile.status.isConnectedStrict {
+            if Task.isCancelled || Date() > deadline {
+                return false
+            }
+            if profile.status == .disconnected || profile.status == .invalid, !isStarting, !profile.isPreparing {
+                return false
+            }
+            try? await Task.sleep(nanoseconds: 300 * NSEC_PER_MSEC)
+        }
+        return true
+    }
+
+    /// The server, in the selector Home switches with, once the running
+    /// core's groups have come (its command server answers by then).
+    private func selectServer(_ tag: String) async {
+        let deadline = Date().addingTimeInterval(15)
+        while !Task.isCancelled, profile.status.isConnectedStrict, Date() < deadline {
+            if let group = serverGroup, group.items.contains(where: { $0.tag == tag }) {
+                guard group.selected != tag else { return }
+                let groupTag = group.tag
+                do {
+                    try await Task.detached(priority: .userInitiated) {
+                        try CommandTarget.standaloneClient().selectOutbound(groupTag, outboundTag: tag)
+                    }.value
+                } catch {
+                    alert = AlertState(action: "select outbound", error: error)
+                }
+                return
+            }
+            try? await Task.sleep(nanoseconds: 300 * NSEC_PER_MSEC)
+        }
+    }
 
     private func updateSubscription() async {
         guard let sel = selectedProfile, !isUpdating else { return }
@@ -848,6 +1442,16 @@ public struct VPN4TVHomeView: View {
         await reload()
     }
 
+    /// VPN4TV: a key shared to VPN4TV from another app waits to be added
+    /// (the iPhone and the iPad).
+    private var sharedKeyWaiting: Bool {
+        #if os(iOS)
+            VPN4TVShareInbox.hasPending
+        #else
+            false
+        #endif
+    }
+
     private func loadSubscriptionInfo() async {
         guard let id = selectedProfile?.id else {
             subscriptionInfo = nil
@@ -873,12 +1477,22 @@ public struct VPN4TVHomeView: View {
             // the Mac it stayed true after onboarding).
             environments.emptyProfiles = list.isEmpty
             selectedProfileID = list.contains(where: { $0.id == selected }) ? selected : (list.first?.id ?? -1)
-            if list.isEmpty, !didAutoOnboard {
+            // VPN4TV: the widgets ask for a key when there is none, and show
+            // the server recorded for this key only.
+            VPN4TVWidgetState.recordKeys(count: list.count, selectedID: list.isEmpty ? nil : selectedProfileID)
+            // VPN4TV: not over a key shared from another app that the app
+            // is adding (VPN4TVShareInbox, MainView): the list gets it.
+            if list.isEmpty, !didAutoOnboard, !sharedKeyWaiting {
                 didAutoOnboard = true
                 showOnboarding = true
             }
         }
         await loadSubscriptionInfo()
+        // VPN4TV: the Top Shelf's row of servers follows the selected key,
+        // its update and its expiry (VPN4TVTopShelf; the TV only).
+        #if os(tvOS)
+            await VPN4TVTopShelf.refreshKey()
+        #endif
     }
 }
 
@@ -934,17 +1548,108 @@ private struct StatusKeyForTests: ViewModifier {
                 if isUpdating {
                     ProgressView()
                 } else {
-                    Label("Update key", systemImage: "arrow.clockwise")
+                    Label("Update Key", systemImage: "arrow.clockwise")
                 }
             }
             .disabled(isUpdating)
-            .help("Update key")
-            .accessibilityLabel(Text("Update key"))
+            .help("Update Key")
+            .accessibilityLabel(Text("Update Key"))
         }
     }
 #endif
 
 #if os(iOS)
+    /// VPN4TV: Home and the server list together, as the iPad and the iPhone
+    /// Duo's inner display have room for (VPN4TVHomeView). On iOS 27.1
+    /// ArrangementView's split (HIG, designing for iPhone Duo › arrangement
+    /// views: a layout of two views side by side translates to a split
+    /// arrangement; navigation stays around it, here the tab's stack): side
+    /// by side when the space is wider than tall, Home over the list when it
+    /// is taller, each sized around the fold of a partly open iPhone Duo, and
+    /// Home reads what is left of the fold in its own pane (Fold). Before iOS
+    /// 27.1, where there is no fold, a stack that does the same. A hairline
+    /// between the two.
+    private struct ServersBesideHome<Home: View, Servers: View>: View {
+        @ViewBuilder let home: () -> Home
+        @ViewBuilder let servers: () -> Servers
+
+        var body: some View {
+            if #available(iOS 27.1, *) {
+                ArrangementView {
+                    home()
+                } secondary: {
+                    ArrangedServers(content: servers)
+                }
+                .arrangementViewStyle(.split)
+            } else {
+                GeometryReader { proxy in
+                    stack(sideBySide: proxy.size.width >= proxy.size.height)
+                }
+            }
+        }
+
+        /// One layout for both directions from iOS 16, so a rotation keeps
+        /// the two views as they are (the list's search, order and scroll).
+        @ViewBuilder
+        private func stack(sideBySide: Bool) -> some View {
+            if #available(iOS 16.0, *) {
+                let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+                layout {
+                    panes(sideBySide: sideBySide)
+                }
+            } else if sideBySide {
+                HStack(spacing: 0) {
+                    panes(sideBySide: true)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    panes(sideBySide: false)
+                }
+            }
+        }
+
+        @ViewBuilder
+        private func panes(sideBySide: Bool) -> some View {
+            home()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            PaneSeparator(sideBySide: sideBySide)
+            servers()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// The list's pane in the arrangement, with the hairline on its side
+    /// that faces Home (the leading side, the top).
+    @available(iOS 27.1, *)
+    private struct ArrangedServers<Content: View>: View {
+        @Environment(\.splitArrangementAxis) private var axis
+        @ViewBuilder let content: () -> Content
+
+        var body: some View {
+            content()
+                .overlay(alignment: axis == .vertical ? .top : .leading) {
+                    if let axis {
+                        PaneSeparator(sideBySide: axis == .horizontal)
+                    }
+                }
+        }
+    }
+
+    /// A hairline in the separator colour: upright between panes side by
+    /// side, across between panes one over the other.
+    private struct PaneSeparator: View {
+        @Environment(\.displayScale) private var displayScale
+        let sideBySide: Bool
+
+        var body: some View {
+            let width = 1 / max(displayScale, 1)
+            Rectangle()
+                .fill(Color(uiColor: .separator))
+                .frame(width: sideBySide ? width : nil, height: sideBySide ? nil : width)
+                .accessibilityHidden(true)
+        }
+    }
+
     /// VPN4TV: counts the iPhone Duo's changes of pose (the hinge's status:
     /// closed, partly open, open; iOS 27.1), so Home reads the fold again as
     /// the device folds or opens; the angle alone moves nothing.
@@ -974,12 +1679,47 @@ private struct StatusKeyForTests: ViewModifier {
     private struct Fold {
         /// What content keeps clear of; at least `minimumGap` across.
         let frame: CGRect
+        /// The size of the reader it was read in.
+        let size: CGSize
 
         private static let minimumGap: CGFloat = 24
+        /// The least room a side needs to hold a part of Home.
+        private static let minimumSide: CGFloat = 200
 
         /// The fold runs from top to bottom: the two parts side by side.
         var splitsColumns: Bool {
             frame.height >= frame.width
+        }
+
+        /// The room before the fold and after it, across its line.
+        private var sides: (before: CGFloat, after: CGFloat) {
+            splitsColumns
+                ? (frame.minX, size.width - frame.maxX)
+                : (frame.minY, size.height - frame.maxY)
+        }
+
+        /// VPN4TV: the fold divides Home, each side holding a part of it, as
+        /// on the whole inner display. False when it only grazes an edge, as
+        /// it does at the end of Home's pane where the server list's pane
+        /// begins (ServersBesideHome): Home then keeps the usual layout,
+        /// clear of it (edgeInsets).
+        var dividesContent: Bool {
+            min(sides.before, sides.after) >= Self.minimumSide
+        }
+
+        /// What keeps the usual layout clear of a fold at an edge: the room
+        /// it takes from that edge; nothing for a fold that divides Home.
+        var edgeInsets: EdgeInsets {
+            guard !dividesContent else { return EdgeInsets() }
+            let (before, after) = sides
+            if splitsColumns {
+                return before < after
+                    ? EdgeInsets(top: 0, leading: frame.maxX, bottom: 0, trailing: 0)
+                    : EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: size.width - frame.minX)
+            }
+            return before < after
+                ? EdgeInsets(top: frame.maxY, leading: 0, bottom: 0, trailing: 0)
+                : EdgeInsets(top: 0, leading: 0, bottom: size.height - frame.minY, trailing: 0)
         }
 
         static func crossing(_ proxy: GeometryProxy) -> Fold? {
@@ -995,7 +1735,7 @@ private struct StatusKeyForTests: ViewModifier {
                 }
                 let crossing = area.intersection(bounds)
                 if !crossing.isNull, crossing.width > 0, crossing.height > 0 {
-                    return Fold(frame: crossing)
+                    return Fold(frame: crossing, size: proxy.size)
                 }
             }
             return nil

@@ -111,7 +111,7 @@ public class ProfileServer {
 
             let profile = try await ProfileManager.get(request!.profileID)
             guard let profile else {
-                throw NSError(domain: "ProfileServer", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Profile not found")])
+                throw NSError(domain: "ProfileServer", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Key not found")])
             }
             let content = LibboxProfileContent()
             content.name = profile.name

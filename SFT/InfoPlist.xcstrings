@@ -5,6 +5,12 @@
       "comment" : "NSApplicationServiceUsageDescription of sing-box:report-transfer (Info.plist, NSApplicationServices > Browses): the device picker of Export Report. Nested, so looked up by its English text, as UIApplicationShortcutItemTitle is.",
       "extractionState" : "manual",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar informes de fallos a otros dispositivos"
+          }
+        },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31,6 +37,42 @@
         }
       }
     },
+    "Import a VPN4TV key from other devices" : {
+      "comment" : "NSApplicationServiceUsageDescription of sing-box:profile (Info.plist, NSApplicationServices > Browses): the device picker of ImportProfileView (upstream's Import from iPhone or iPad; no screen of VPN4TV opens it now, the text is translated for when one does). Nested, so looked up by its English text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar una clave de VPN4TV desde otros dispositivos"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وارد کردن کلید VPN4TV از دستگاه‌های دیگر"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импорт ключа VPN4TV с других устройств"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从其他设备导入 VPN4TV 密钥"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從其他裝置匯入 VPN4TV 金鑰"
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription" : {
       "comment" : "Privacy - Local Network Usage Description",
       "extractionState" : "extracted_with_value",
@@ -39,6 +81,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "VPN4TV uses the local network to receive a key from another device on the same network and to send crash reports to it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV usa la red local para recibir una clave de otro dispositivo de la misma red y para enviarle informes de fallos."
           }
         },
         "fa" : {

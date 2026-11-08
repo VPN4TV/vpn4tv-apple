@@ -137,6 +137,10 @@ public struct NewProfileView: View {
                         } label: {
                             Label("Create", systemImage: "doc.fill.badge.plus")
                         }
+                        // VPN4TV: Return creates it from the iPad's keyboard
+                        // (nothing on the TV); the Mac's sheet gives its
+                        // confirming button Return itself.
+                        .vpn4tvReturnKey()
                     } else {
                         ProgressView()
                     }
@@ -148,7 +152,9 @@ public struct NewProfileView: View {
     #if os(macOS)
         private var macOSBody: some View {
             VStack(alignment: .leading, spacing: 0) {
-                Text(viewModel.isImport ? "Import Profile" : "New Profile")
+                // VPN4TV: a key is added here, from a link or a file, never a
+                // «profile» (HIG, writing: the app's own terms).
+                Text("Add Key")
                     .font(.headline)
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
@@ -200,7 +206,7 @@ public struct NewProfileView: View {
     #else
         private var iOSBody: some View {
             formContent
-                .navigationTitle("New Profile")
+                .navigationTitle("Add Key")
                 .disabled(viewModel.isSaving)
                 .alert($viewModel.alert)
                 .onChangeCompat(of: viewModel.createSucceeded) { newValue in

@@ -1,12 +1,14 @@
 import Library
 import SwiftUI
 
-// VPN4TV: the first launch, before the VPN configuration exists (after the data
-// notice): what the permission is for and one Continue button, in place of
-// upstream's bare "Install Network Extension". Continue, not "Allow VPN": the
-// screen before a system alert must not pass for the alert itself (HIG,
-// privacy › pre-alert screens). A refusal says so in the user's language, and
-// the button asks again. Home (and its onboarding) follows once it is allowed.
+// VPN4TV: before the VPN configuration exists: what the permission is for and
+// one Continue button, in place of upstream's bare "Install Network
+// Extension". Continue, not "Allow VPN": the screen before a system alert must
+// not pass for the alert itself (HIG, privacy › pre-alert screens). A refusal
+// says so in the user's language, and the button asks again. On the iPhone and
+// the iPad it opens over Home at the first Connect, which goes on once the VPN
+// is allowed (VPN4TVHomeView); on Apple TV and the Mac it is the first screen
+// after the data notice, and Home (with its onboarding) follows.
 @MainActor
 public struct VPN4TVAllowVPNView: View {
     @State private var installing = false
@@ -25,7 +27,7 @@ public struct VPN4TVAllowVPNView: View {
                     Spacer(minLength: 0)
                     // VPN4TV: the task, not the app's name (HIG, toolbars ›
                     // titles: no title that repeats the app's name).
-                    Text("VPN permission")
+                    Text("VPN Permission")
                         .font(.largeTitle.bold())
                         .multilineTextAlignment(.center)
                         // The screen's title for VoiceOver's headings.
@@ -49,6 +51,7 @@ public struct VPN4TVAllowVPNView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .disabled(installing)
+                    .vpn4tvReturnKey()
                     if let failure {
                         VStack(spacing: 6) {
                             // The app's red: the system's read 3.2:1 as text

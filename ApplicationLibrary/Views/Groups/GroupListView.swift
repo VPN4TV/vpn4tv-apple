@@ -9,7 +9,7 @@ public struct GroupListView: View {
     public var body: some View {
         VStack {
             if viewModel.isLoading {
-                Text("Loading...")
+                Text("Loading…")
             } else if !viewModel.groups.isEmpty {
                 ScrollView {
                     VStack {
@@ -19,7 +19,7 @@ public struct GroupListView: View {
                     }.padding()
                 }
             } else {
-                Text("Empty groups")
+                Text("No Groups")
             }
         }
         .environmentObject(viewModel)

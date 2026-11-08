@@ -18,7 +18,21 @@ public enum ProfileRemover {
 
     public static func remove(_ profile: Profile) async throws -> Outcome {
         guard let id = profile.id else { return Outcome(selectionChanged: false, remaining: (try? await ProfileManager.list().count) ?? 0) }
+        // VPN4TV: the suggestions the app donated for this key, and for its
+        // servers no other key has, go with it (iOS 17 and later); its
+        // servers are read before its config is deleted.
+        #if os(iOS)
+            var donatedServers: [String] = []
+            if #available(iOS 17.0, *) {
+                donatedServers = await VPN4TVIntentDonations.servers(of: profile)
+            }
+        #endif
         try await ProfileManager.delete(by: id)
+        #if os(iOS)
+            if #available(iOS 17.0, *) {
+                VPN4TVIntentDonations.keyDeleted(id: id, servers: donatedServers)
+            }
+        #endif
         if profile.type != .icloud, !profile.path.isEmpty {
             let configPath = FilePath.sharedDirectory.appendingPathComponent(profile.path).path
             await BlockingIO.run {

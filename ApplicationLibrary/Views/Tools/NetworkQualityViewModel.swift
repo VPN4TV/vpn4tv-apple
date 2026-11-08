@@ -218,7 +218,7 @@ public final class NetworkQualityViewModel: BaseViewModel, OutboundSelectable {
                 viewModel.runningTask = nil
                 viewModel.standaloneTest = nil
                 if let message {
-                    viewModel.alert = AlertState(errorTitle: String(localized: "Couldn't test the network"), message: message)
+                    viewModel.alert = AlertState(errorTitle: String(localized: "Couldn't Test the Network"), message: message)
                 }
             }
         }

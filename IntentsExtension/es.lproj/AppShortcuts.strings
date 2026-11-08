@@ -1,0 +1,20 @@
+/* VPN4TV: the App Shortcuts phrases (IntentsExtension/Intents.swift,
+   ServiceShortcuts) in this language. AppShortcuts.strings, not an
+   AppShortcuts.xcstrings catalog: Xcode takes the catalog only from iOS 17
+   and macOS 14, and these files from iOS 16 and macOS 13. Every phrase
+   keeps ${applicationName}. Spanish: the commands as people say them to
+   Siri (tú: «Activa…», «Conecta…»). */
+
+"Start ${applicationName}" = "Inicia ${applicationName}";
+"Turn on ${applicationName}" = "Activa ${applicationName}";
+"Connect ${applicationName}" = "Conecta ${applicationName}";
+"Stop ${applicationName}" = "Detén ${applicationName}";
+"Turn off ${applicationName}" = "Desactiva ${applicationName}";
+"Disconnect ${applicationName}" = "Desconecta ${applicationName}";
+"Restart ${applicationName}" = "Reinicia ${applicationName}";
+"Toggle ${applicationName}" = "Activa o desactiva ${applicationName}";
+"Update ${applicationName} key" = "Actualiza la clave de ${applicationName}";
+"Connect ${applicationName} to a server" = "Conecta ${applicationName} a un servidor";
+"Change ${applicationName} server" = "Cambia el servidor de ${applicationName}";
+"Is ${applicationName} running" = "Está activo ${applicationName}";
+"${applicationName} status" = "Estado de ${applicationName}";

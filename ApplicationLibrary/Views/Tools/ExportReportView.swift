@@ -35,7 +35,7 @@
                         } footer: {
                             // VPN4TV: our name, why the VPN may be in the way, and
                             // the way that needs no iPhone.
-                            Text("To send this report to your iPhone or iPad, open VPN4TV of the **same version** on it; if the device is not listed, turn the VPN off on both for a moment. Support can also get it with **Send to support** in Settings > Diagnostics.")
+                            Text("To send this report to your iPhone or iPad, open VPN4TV of the **same version** on it; if the device is not listed, turn the VPN off on both for a moment. Support can also get it with **Send to Support** in Settings › Diagnostics.")
                         }
 
                         DevicePicker(
@@ -64,7 +64,7 @@
                 } else {
                     VStack(spacing: 16) {
                         ProgressView()
-                        Text("Sending...")
+                        Text("Sending…")
                     }
                 }
             }

@@ -26,6 +26,20 @@ struct MainView: View {
     @State private var dataNoticeAccepted = VPN4TVDataNoticeView.shown
 
     var body: some View {
+        content
+            // VPN4TV: a card of the Top Shelf (TopShelfExtension): Home
+            // connects to its server, or switches to it (VPN4TVHomeView). Not
+            // before the data notice is accepted. The TV opens no other link:
+            // a key never comes by one.
+            .onOpenURL { url in
+                guard dataNoticeAccepted, let server = VPN4TVConnectLink.server(in: url) else { return }
+                selection = .dashboard
+                VPN4TVHomeRouter.shared.open(.connectServer(server))
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if dataNoticeAccepted {
             tabs
         } else {

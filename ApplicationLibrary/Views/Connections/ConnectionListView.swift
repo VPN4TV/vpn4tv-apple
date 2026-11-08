@@ -15,10 +15,10 @@ public struct ConnectionListView: View {
     public var body: some View {
         VStack {
             if viewModel.isLoading {
-                Text("Loading...")
+                Text("Loading…")
             } else {
                 if viewModel.connections.isEmpty {
-                    Text("Empty connections")
+                    Text("No Connections")
                 } else {
                     ScrollView {
                         LazyVStack {

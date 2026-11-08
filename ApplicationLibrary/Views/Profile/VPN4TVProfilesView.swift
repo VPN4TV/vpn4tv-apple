@@ -9,18 +9,83 @@ import SwiftUI
 // on tvOS from the menu of a long press. Renaming opens inside this sheet's
 // navigation, not as a second sheet over it (on the Mac, its own sheet).
 // Deleting takes its config, sidecars and kept state along (ProfileRemover).
+// On the iPhone and the iPad a key of one's own comes in from the sheet's bar,
+// as on Android: Paste (the system's paste button, no question about the
+// clipboard) adds a key at once, or opens the paste screen with what was not
+// one; Add opens the bot's onboarding. Text or a link dropped on the list is
+// added too (VPN4TVKeyImport). On the iPad and the iPhone Duo's inner display,
+// where the server list stands beside Home, the same rows stand under the
+// key's name instead of a sheet (inline): the same actions, Paste under the
+// rows, Rename and the paste screen pushed by Home in its own navigation
+// (InlineActions); Home's own button adds a key from the bot and takes drops.
 @MainActor
 public struct VPN4TVProfilesView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
+    #if os(iOS)
+        /// VPN4TV: what the rows under the key's name ask of Home, which
+        /// pushes Rename and the paste screen in its own navigation, where
+        /// they stay while Home lays itself out again (a rotation, a fold).
+        public struct InlineActions {
+            let rename: (Profile) -> Void
+            let paste: (String) -> Void
+
+            public init(rename: @escaping (Profile) -> Void, paste: @escaping (String) -> Void) {
+                self.rename = rename
+                self.paste = paste
+            }
+        }
+
+        /// Under the key's name on Home, not in a sheet.
+        private let inlineActions: InlineActions?
+    #endif
     @State private var profiles: [Profile] = []
     @State private var selectedID: Int64 = -1
     @State private var updatingID: Int64?
     @State private var renaming: Profile?
     @State private var alert: AlertState?
+    #if os(iOS)
+        /// VPN4TV: the list was read once: before that, an empty list says
+        /// nothing (no empty state that flashes while the sheet opens).
+        @State private var loaded = false
+        /// VPN4TV: the ways to a key, inside this sheet: the empty list's
+        /// buttons and the bar's.
+        @State private var addingKey = false
+        @State private var pastingKey = false
+        /// What the paste screen opens with: what the bar's Paste found that
+        /// was not a key.
+        @State private var pasteText = ""
+        /// A dropped or pasted key is being added.
+        @State private var adding = false
+        /// VPN4TV: another key chosen, felt (VPN4TVHaptics).
+        @State private var haptic = VPN4TVHapticTrigger()
+    #endif
 
-    public init() {}
+    public init() {
+        #if os(iOS)
+            inlineActions = nil
+        #endif
+    }
+
+    #if os(iOS)
+        /// The rows under the key's name on Home, not the sheet.
+        public init(inline actions: InlineActions) {
+            inlineActions = actions
+        }
+    #endif
 
     public var body: some View {
+        #if os(iOS)
+            if inlineActions != nil {
+                inlineBody
+            } else {
+                sheetBody
+            }
+        #else
+            sheetBody
+        #endif
+    }
+
+    private var sheetBody: some View {
         content
             .navigationTitle("Keys")
             .alert($alert)
@@ -43,15 +108,224 @@ public struct VPN4TVProfilesView: View {
         #endif
             .task { await reload() }
             .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
+        #if os(iOS)
+            // VPN4TV: Add Key and Paste key from the empty list open inside
+            // this sheet (HIG, sheets: one at a time); a key added there
+            // comes back here, into the list.
+            .pushDestination(isPresented: $addingKey) {
+                VPN4TVOnboardingView()
+                    .environmentObject(environments)
+            }
+            .pushDestination(isPresented: $pastingKey) {
+                PasteImportView(text: pasteText, onImported: { pastingKey = false })
+                    .environmentObject(environments)
+            }
+            .vpn4tvHaptics(haptic)
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if loaded, !profiles.isEmpty {
+                        pasteButton
+                        Button {
+                            addingKey = true
+                        } label: {
+                            Label("Add Key", systemImage: "plus")
+                        }
+                        .disabled(adding)
+                    }
+                }
+            }
+            .vpn4tvKeyDrop(isBusy: adding) { text in
+                addKey(text)
+            }
+            .vpn4tvAddingKey(adding)
+        #endif
     }
+
+    #if os(iOS)
+        /// VPN4TV: the rows under the key's name on Home, where the servers
+        /// stand beside it (VPN4TVHomeView): the sheet's rows and actions in
+        /// a rounded group like a list's section, without a list of their own
+        /// (Home scrolls), and Paste under them. Rename and the paste screen
+        /// are Home's to push (InlineActions), Back returns to Home.
+        private var inlineBody: some View {
+            VStack(spacing: 0) {
+                ForEach(Array(profiles.enumerated()), id: \.element.mustID) { index, profile in
+                    if index > 0 {
+                        Divider()
+                            .padding(.leading, 44)
+                    }
+                    inlineRow(profile)
+                }
+                if loaded, !profiles.isEmpty {
+                    Divider()
+                    inlineFooter
+                }
+            }
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .alert($alert)
+            .vpn4tvHaptics(haptic)
+            .task { await reload() }
+            .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
+        }
+
+        /// A key: a tap selects it, the actions button and the long press
+        /// update, rename or delete it, as in the sheet.
+        private func inlineRow(_ profile: Profile) -> some View {
+            HStack(spacing: 4) {
+                Button {
+                    select(profile)
+                } label: {
+                    rowLabel(profile)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.plain)
+                // The tick is for the eye; VoiceOver hears «selected».
+                .accessibilityAddTraits(profile.id == selectedID ? .isSelected : [])
+                actionsButton(profile)
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 4)
+            .frame(minHeight: 44)
+            .contextMenu { menuItems(profile) }
+            // VPN4TV: the row's key for Siri with Apple Intelligence (iOS
+            // 18.4 and later), as the sheet's.
+            .modifier(VPN4TVEntityAnnotation.key(profile.mustID))
+        }
+
+        /// Paste (a key of one's own, as the sheet's bar has it) and, while
+        /// one is being added, «Добавление ключа…».
+        private var inlineFooter: some View {
+            HStack(spacing: 12) {
+                if #available(iOS 16.0, *) {
+                    PasteButton(supportedContentTypes: VPN4TVKeyItems.types) { providers in
+                        Task { @MainActor in
+                            if let text = await VPN4TVShareInbox.text(from: providers) {
+                                pasted(text)
+                            }
+                        }
+                    }
+                    .disabled(adding)
+                } else {
+                    Button {
+                        showPasteScreen("")
+                    } label: {
+                        Label("Paste Key", systemImage: "doc.on.clipboard")
+                    }
+                    .disabled(adding)
+                }
+                if adding {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Adding the key…")
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+
+        /// VPN4TV: the system's paste button from iOS 16 (no question about
+        /// reading the clipboard; its own title, «Вставить»), dimmed by the
+        /// system while the clipboard holds no text or link; before iOS 16 the
+        /// paste screen, where the field takes a paste.
+        @ViewBuilder private var pasteButton: some View {
+            if #available(iOS 16.0, *) {
+                PasteButton(supportedContentTypes: VPN4TVKeyItems.types) { providers in
+                    Task { @MainActor in
+                        if let text = await VPN4TVShareInbox.text(from: providers) {
+                            pasted(text)
+                        }
+                    }
+                }
+                .labelStyle(.iconOnly)
+                .disabled(adding)
+            } else {
+                Button {
+                    pasteText = ""
+                    pastingKey = true
+                } label: {
+                    Label("Paste Key", systemImage: "doc.on.clipboard")
+                }
+                .disabled(adding)
+            }
+        }
+
+        /// A key from the clipboard (also inside a copied message:
+        /// VPN4TVShareInbox.keyText) is added at once; anything else opens
+        /// the paste screen with it, which says what is wrong with it.
+        private func pasted(_ text: String) {
+            let key = VPN4TVShareInbox.keyText(in: text).text
+            switch ManualImporter.preview(key) {
+            case .servers, .link:
+                addKey(key)
+            case .empty, .notAKey:
+                showPasteScreen(text)
+            }
+        }
+
+        /// The paste screen with `text`: in this sheet, or Home's to push.
+        private func showPasteScreen(_ text: String) {
+            if let inlineActions {
+                inlineActions.paste(text)
+            } else {
+                pasteText = text
+                pastingKey = true
+            }
+        }
+
+        /// A dropped or pasted key, added as the paste screen adds one; the
+        /// list then shows it, selected.
+        private func addKey(_ text: String) {
+            guard !adding else { return }
+            adding = true
+            Task {
+                do {
+                    try await VPN4TVKeyImport.add(text, environments: environments)
+                    haptic.play(.success)
+                    VPN4TVAccessibility.announce(String(localized: "Key added!"))
+                } catch {
+                    haptic.play(.error)
+                    alert = AlertState(action: "import profile", error: error)
+                }
+                adding = false
+                await reload()
+            }
+        }
+    #endif
 
     @ViewBuilder private var content: some View {
         if profiles.isEmpty {
-            Text("No keys yet. Add a key via Telegram on the home screen.")
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #if os(iOS)
+                // VPN4TV: the next step as buttons, not a pointer to Home
+                // (HIG, writing: an empty screen says what to do and gives the
+                // button to do it): the bot's code, or a key of one's own.
+                if loaded {
+                    VPN4TVEmptyState("No Keys Yet", systemImage: "key", description: "Add a key via the Telegram bot or paste one you already have.") {
+                        Button("Add Key") {
+                            addingKey = true
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        Button("Paste Key") {
+                            pasteText = ""
+                            pastingKey = true
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                    }
+                } else {
+                    Color.clear
+                }
+            #else
+                Text("No keys yet. Add a key via Telegram on the home screen.")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #endif
         } else {
             #if os(tvOS)
                 // Buttons in a row of a tvOS List do not take the focus one by
@@ -88,6 +362,11 @@ public struct VPN4TVProfilesView: View {
                                 actionsButton(profile)
                             #endif
                         }
+                        #if os(iOS)
+                        // VPN4TV: the row's key for Siri with Apple
+                        // Intelligence (iOS 18.4 and later).
+                        .modifier(VPN4TVEntityAnnotation.key(profile.mustID))
+                        #endif
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button {
                                 confirmDelete(profile)
@@ -98,7 +377,7 @@ public struct VPN4TVProfilesView: View {
                             Button {
                                 renaming = profile
                             } label: {
-                                Label("Rename", systemImage: "pencil")
+                                Label("Rename…", systemImage: "pencil")
                             }
                         }
                         .contextMenu { menuItems(profile) }
@@ -173,19 +452,31 @@ public struct VPN4TVProfilesView: View {
             Button {
                 update(profile)
             } label: {
-                Label("Update key", systemImage: "arrow.clockwise")
+                Label("Update Key", systemImage: "arrow.clockwise")
             }
         }
         Button {
-            renaming = profile
+            startRename(profile)
         } label: {
-            Label("Rename", systemImage: "pencil")
+            Label("Rename…", systemImage: "pencil")
         }
         Button(role: .destructive) {
             confirmDelete(profile)
         } label: {
             Label("Delete", systemImage: "trash")
         }
+    }
+
+    /// Rename: pushed in this sheet, or by Home for the rows under the key's
+    /// name (InlineActions).
+    private func startRename(_ profile: Profile) {
+        #if os(iOS)
+            if let inlineActions {
+                inlineActions.rename(profile)
+                return
+            }
+        #endif
+        renaming = profile
     }
 
     private func canUpdate(_ profile: Profile) -> Bool {
@@ -204,12 +495,18 @@ public struct VPN4TVProfilesView: View {
         let selected = await SharedPreferences.selectedProfileID.get()
         profiles = list
         selectedID = list.contains(where: { $0.id == selected }) ? selected : (list.first?.id ?? -1)
+        #if os(iOS)
+            loaded = true
+        #endif
     }
 
     /// As the Home picker did: the stored selection, then the tunnel.
     private func select(_ profile: Profile) {
         guard let id = profile.id, id != selectedID else { return }
         selectedID = id
+        #if os(iOS)
+            haptic.play(.selection)
+        #endif
         Task {
             await SharedPreferences.selectedProfileID.set(id)
             environments.selectedProfileUpdate.send()
@@ -293,8 +590,8 @@ public struct VPN4TVProfilesView: View {
 // before iOS 16). iPhone and iPad: Back on the left, Save on the right as the
 // bar's confirm button (HIG, sheets › iOS: the next step of a sheet); tvOS:
 // Save in the content, the remote's Back to leave; the Mac: its own sheet with
-// Cancel.
-private struct RenameProfileView: View {
+// Cancel. Home pushes it too, for the keys under the key's name.
+struct RenameProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var saving = false
@@ -343,13 +640,15 @@ private struct RenameProfileView: View {
                 }
             #endif
         }
-        .navigationTitle("Rename")
+        .navigationTitle("Rename Key")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     saveButton
                         .disabled(!canSave)
+                        // VPN4TV: Return saves from a keyboard (HIG, keyboards).
+                        .vpn4tvReturnKey()
                 }
             }
         #elseif os(macOS)

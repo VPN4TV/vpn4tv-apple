@@ -76,6 +76,11 @@ public enum ProfileUpdateTask {
                 success = false
             }
         }
+        // VPN4TV: the Top Shelf's row follows a key updated in the
+        // background too (VPN4TVTopShelf; the TV only).
+        #if os(tvOS)
+            await VPN4TVTopShelf.refreshKey()
+        #endif
         return success
     }
 }

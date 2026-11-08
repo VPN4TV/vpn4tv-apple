@@ -1,5 +1,6 @@
 import Combine
 import Foundation
+import Libbox
 import SwiftUI
 #if canImport(UIKit)
     import UIKit
@@ -50,47 +51,47 @@ public struct AlertState: Equatable {
     /// none: init(action:error:) gives them the general title.
     private static func localizedFailure(_ action: String) -> String? {
         switch action {
-        case "start service": return String(localized: "Couldn't connect")
-        case "stop service": return String(localized: "Couldn't disconnect")
-        case "reload service": return String(localized: "Couldn't apply the change to the VPN")
-        case "restart service": return String(localized: "Couldn't restart the VPN")
-        case "save tunnel settings": return String(localized: "Couldn't save the settings")
-        case "update subscription", "update remote profile": return String(localized: "Couldn't update the key")
-        case "install network extension": return String(localized: "Couldn't allow the VPN")
-        case "import profile", "import profile from URL", "create profile": return String(localized: "Couldn't add the key")
-        case "parse remote profile import link": return String(localized: "Couldn't open the link")
-        case "read imported profile file": return String(localized: "Couldn't read the file")
-        case "delete profile": return String(localized: "Couldn't delete the key")
-        case "rename profile": return String(localized: "Couldn't rename the key")
-        case "select outbound": return String(localized: "Couldn't select the server")
-        case "run URL test": return String(localized: "Couldn't test the servers")
-        case "reset on-demand rules": return String(localized: "Couldn't reset the rules")
-        case "update on-demand rules": return String(localized: "Couldn't change auto-connect")
-        case "prepare log file": return String(localized: "Couldn't prepare the log")
-        case "save crash report", "save OOM report": return String(localized: "Couldn't save the report")
-        case "export crash reports", "export OOM report": return String(localized: "Couldn't share the report")
-        case "connect to device": return String(localized: "Couldn't connect to the device")
-        case "export report": return String(localized: "Couldn't send the report")
-        case "stop service before destroying working directory", "destroy working directory": return String(localized: "Couldn't clear core data")
-        case "open working directory in Files": return String(localized: "Couldn't open in Files")
-        case "notify Files app about working directory changes": return String(localized: "Couldn't update the folder in Files")
+        case "start service": return String(localized: "Couldn't Connect")
+        case "stop service": return String(localized: "Couldn't Disconnect")
+        case "reload service": return String(localized: "Couldn't Apply the Change to the VPN")
+        case "restart service": return String(localized: "Couldn't Restart the VPN")
+        case "save tunnel settings": return String(localized: "Couldn't Save the Settings")
+        case "update subscription", "update remote profile": return String(localized: "Couldn't Update the Key")
+        case "install network extension": return String(localized: "Couldn't Allow the VPN")
+        case "import profile", "import profile from URL", "create profile": return String(localized: "Couldn't Add the Key")
+        case "parse remote profile import link": return String(localized: "Couldn't Open the Link")
+        case "read imported profile file": return String(localized: "Couldn't Read the File")
+        case "delete profile": return String(localized: "Couldn't Delete the Key")
+        case "rename profile": return String(localized: "Couldn't Rename the Key")
+        case "select outbound": return String(localized: "Couldn't Select the Server")
+        case "run URL test": return String(localized: "Couldn't Test the Servers")
+        case "reset on-demand rules": return String(localized: "Couldn't Reset the Rules")
+        case "update on-demand rules": return String(localized: "Couldn't Change Auto-Connect")
+        case "prepare log file": return String(localized: "Couldn't Prepare the Log")
+        case "save crash report", "save OOM report": return String(localized: "Couldn't Save the Report")
+        case "export crash reports", "export OOM report": return String(localized: "Couldn't Share the Report")
+        case "connect to device": return String(localized: "Couldn't Connect to the Device")
+        case "export report": return String(localized: "Couldn't Send the Report")
+        case "stop service before destroying working directory", "destroy working directory": return String(localized: "Couldn't Clear Core Data")
+        case "open working directory in Files": return String(localized: "Couldn't Open in Files")
+        case "notify Files app about working directory changes": return String(localized: "Couldn't Update the Folder in Files")
         // The Mac's own: the Connections and Groups pages, the log's Save,
         // the key list, updates, Settings › App (the helper service's install
         // and uninstall come through MacAppView's actionName).
-        case "close all connections": return String(localized: "Couldn't close the connections")
-        case "close connection": return String(localized: "Couldn't close the connection")
-        case "update group expansion": return String(localized: "Couldn't collapse or expand the group")
-        case "load profile list": return String(localized: "Couldn't load the key list")
-        case "export log file": return String(localized: "Couldn't save the log")
-        case "check for update": return String(localized: "Couldn't check for updates")
-        case "install update": return String(localized: "Couldn't install the update")
-        case "install system extension": return String(localized: "Couldn't install the system extension")
-        case "update system extension": return String(localized: "Couldn't update the system extension")
-        case "uninstall system extension": return String(localized: "Couldn't uninstall the system extension")
-        case "install helper service": return String(localized: "Couldn't install the helper service")
-        case "update helper service": return String(localized: "Couldn't update the helper service")
-        case "uninstall helper service": return String(localized: "Couldn't uninstall the helper service")
-        case "update login items": return String(localized: "Couldn't change start at login")
+        case "close all connections": return String(localized: "Couldn't Close the Connections")
+        case "close connection": return String(localized: "Couldn't Close the Connection")
+        case "update group expansion": return String(localized: "Couldn't Collapse or Expand the Group")
+        case "load profile list": return String(localized: "Couldn't Load the Key List")
+        case "export log file": return String(localized: "Couldn't Save the Log")
+        case "check for update": return String(localized: "Couldn't Check for Updates")
+        case "install update": return String(localized: "Couldn't Install the Update")
+        case "install system extension": return String(localized: "Couldn't Install the System Extension")
+        case "update system extension": return String(localized: "Couldn't Update the System Extension")
+        case "uninstall system extension": return String(localized: "Couldn't Uninstall the System Extension")
+        case "install helper service": return String(localized: "Couldn't Install the Helper Service")
+        case "update helper service": return String(localized: "Couldn't Update the Helper Service")
+        case "uninstall helper service": return String(localized: "Couldn't Uninstall the Helper Service")
+        case "update login items": return String(localized: "Couldn't Change Start at Login")
         default: return nil
         }
     }
@@ -155,9 +156,9 @@ public struct AlertState: Equatable {
             primaryButton = .default(String(localized: "Copy")) {
                 Self.copyErrorMessage(copied)
             }
-            secondaryButton = .default(String(localized: "Ok"), action: dismiss)
+            secondaryButton = .default(String(localized: "OK"), action: dismiss)
         } else {
-            primaryButton = .default(String(localized: "Ok"), action: dismiss)
+            primaryButton = .default(String(localized: "OK"), action: dismiss)
             secondaryButton = nil
         }
         onDismiss = nil
@@ -166,7 +167,7 @@ public struct AlertState: Equatable {
     public init(title: String, message: String, dismissButton: ButtonState? = nil) {
         self.title = title
         self.message = message
-        primaryButton = dismissButton ?? .default(String(localized: "Ok"))
+        primaryButton = dismissButton ?? .default(String(localized: "OK"))
         secondaryButton = nil
         onDismiss = nil
     }
@@ -212,7 +213,7 @@ public extension View {
                 Button(role: alertState.primaryButton?.role) {
                     alertState.primaryButton?.action?()
                 } label: {
-                    Text(alertState.primaryButton?.label ?? "Ok")
+                    Text(alertState.primaryButton?.label ?? "OK")
                 }
                 Button(role: secondary.role) {
                     secondary.action?()
@@ -275,6 +276,16 @@ public class ExtensionEnvironments: ObservableObject {
     /// Shortcuts), once per connection: not again after a reload (reasserting).
     private var statusObservation: AnyCancellable?
     private var selfCheckedConnection: Date?
+    #if os(iOS)
+        /// VPN4TV: the widgets follow the tunnel's status while the app runs
+        /// (VPN4TVWidgetState); the tunnel reloads them itself when it starts
+        /// or stops.
+        private var widgetStatusObservation: AnyCancellable?
+    #elseif os(tvOS)
+        /// VPN4TV: the Top Shelf's row says whether the VPN is on
+        /// (VPN4TVTopShelf).
+        private var topShelfStatusObservation: AnyCancellable?
+    #endif
 
     /// A dropped session gets this many silent reconnect attempts before the
     /// failure is surfaced. The counter resets once a connection survives
@@ -327,6 +338,17 @@ public class ExtensionEnvironments: ObservableObject {
                 }
             }
             .store(in: &cancellables)
+        #if os(iOS) || os(tvOS)
+            // VPN4TV: the server the widgets and the quick actions show (the
+            // Top Shelf on the TV), from the running core's groups.
+            commandClient.$groups
+                .sink { [weak self] groups in
+                    Task { @MainActor [weak self] in
+                        self?.recordServer(groups)
+                    }
+                }
+                .store(in: &cancellables)
+        #endif
         #if canImport(UIKit)
             NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
                 .sink { [weak self] _ in
@@ -449,7 +471,52 @@ public class ExtensionEnvironments: ObservableObject {
                     self?.runSelfChecks()
                 }
             }
+        #if os(iOS)
+            widgetStatusObservation = profile?.$status
+                .removeDuplicates()
+                .sink { _ in
+                    VPN4TVWidgetState.reloadWidgets()
+                }
+        #elseif os(tvOS)
+            topShelfStatusObservation = profile?.$status
+                .removeDuplicates()
+                .sink { status in
+                    Task { @MainActor in
+                        VPN4TVTopShelf.recordStatus(status)
+                    }
+                }
+        #endif
     }
+
+    #if os(iOS) || os(tvOS)
+        /// VPN4TV: the server of this device's tunnel, as Home names it
+        /// (VPN4TVHomeView.serverGroup, serverLabel): not a remote device's,
+        /// and only while the tunnel is up, whose groups these are. The
+        /// widgets' record on the iPhone and the iPad, the Top Shelf's on the
+        /// TV (each does nothing on the other).
+        private func recordServer(_ groups: [LibboxOutboundGroup]?) {
+            guard let groups, !groups.isEmpty, remoteServer == nil,
+                  extensionProfile?.status.isConnectedStrict == true
+            else {
+                return
+            }
+            guard let selector = groups.first(where: { $0.type == "selector" && $0.selectable })
+                ?? groups.first(where: { $0.selectable }),
+                !selector.selected.isEmpty
+            else {
+                return
+            }
+            var pick: String?
+            if selector.selected == VPN4TVWidgetState.autoTag,
+               let auto = groups.first(where: { $0.tag == VPN4TVWidgetState.autoTag }),
+               !auto.selected.isEmpty
+            {
+                pick = auto.selected
+            }
+            VPN4TVWidgetState.recordServer(selected: selector.selected, autoPick: pick)
+            VPN4TVTopShelf.recordServer(selected: selector.selected, autoPick: pick)
+        }
+    #endif
 
     private func runSelfChecks() {
         guard let profile = extensionProfile, profile.status == .connected else { return }

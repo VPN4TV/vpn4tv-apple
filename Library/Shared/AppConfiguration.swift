@@ -70,6 +70,12 @@ public enum AppConfiguration {
         "\(packageName).widget.ServiceToggle"
     }
 
+    /// VPN4TV: the status widget of the iPhone and the iPad (Home Screen, Lock
+    /// Screen, StandBy): WidgetExtension/StatusWidget.swift has the same kind.
+    public static var widgetStatusKind: String {
+        "\(packageName).widget.Status"
+    }
+
     public static var profileUTType: String {
         "\(packageName).profile"
     }

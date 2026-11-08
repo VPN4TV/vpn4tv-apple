@@ -45,13 +45,47 @@ public enum ReportUploader {
         let oom: Bool
     }
 
+    // MARK: - The person's choice
+
+    private static let automaticUploadsKey = "vpn4tv.reports.automaticUploads"
+
+    /// VPN4TV: Settings › Data and privacy › «Отправлять отчёты о сбоях» on
+    /// the iPhone and the iPad (App Review 5.1.1(ii): a way to withdraw
+    /// consent), on unless turned off. Off: the crash, OOM, exit-unclean and
+    /// hang reports stay on the device (Settings › Diagnostics lists the
+    /// ones kept) and nothing goes by itself; Send to support (sendUserReport)
+    /// works as before. In the App Group's defaults, which the tunnel
+    /// extension reads before each upload, from any thread, the watchdog's
+    /// too (no database, no Swift concurrency). Apple TV and the Mac have no
+    /// switch: on, and nothing is read there.
+    public static var automaticUploadsEnabled: Bool {
+        get {
+            #if os(iOS)
+                UserDefaults(suiteName: FilePath.groupName)?.object(forKey: automaticUploadsKey) as? Bool ?? true
+            #else
+                true
+            #endif
+        }
+        set {
+            #if os(iOS)
+                UserDefaults(suiteName: FilePath.groupName)?.set(newValue, forKey: automaticUploadsKey)
+            #endif
+        }
+    }
+
     // MARK: - Crash, OOM and exit-unclean reports
 
     /// Sends what is not sent yet: crash and OOM reports, then the
     /// exit-unclean reports of sessions the extension did not end. Blocking,
     /// off the main thread; app and extension may run it at the same time
-    /// (each report is claimed with a file first).
+    /// (each report is claimed with a file first). Nothing while the person
+    /// has turned automatic reports off (automaticUploadsEnabled): they stay
+    /// where they are, and go if it is turned on again within their 30 days.
     public static func uploadPending() {
+        guard automaticUploadsEnabled else {
+            logger.info("automatic reports are off (Settings › Data and privacy): nothing sent")
+            return
+        }
         CrashUpload.readCoreVersion()
         let fm = FileManager.default
         let crashes = reports(in: CrashReportArchive.crashReportsDirectory, oom: false)
