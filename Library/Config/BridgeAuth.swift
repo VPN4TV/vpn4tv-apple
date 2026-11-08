@@ -100,8 +100,9 @@ enum BridgeAuth {
         root["inbounds"] = inbounds
         // VPN4TV: warnings only, also for sidecars written with "debug" before:
         // its output goes to the extension's stdout, which nothing reads, at
-        // the cost of formatting every line in a 50 MB process.
-        root["log"] = ["loglevel": "warning"]
+        // the cost of formatting every line in a 50 MB process. Release builds
+        // also drop the access log, a line per site (LogPrivacy).
+        root["log"] = LogPrivacy.xrayLog()
         return serialize(root) ?? json
     }
 

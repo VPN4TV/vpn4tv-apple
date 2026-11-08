@@ -420,6 +420,9 @@ public class ExtensionProfile: ObservableObject {
         // VPN4TV: the cache file, where the core remembers the chosen server,
         // also in configs saved before the generator always wrote it.
         configContent = ConfigTransforms.ensureCacheFile(configContent)
+        // VPN4TV: the log level of this build (warn in release, LogPrivacy),
+        // also in configs saved with info before.
+        configContent = LogPrivacy.applyCoreLevel(configContent)
         // VPN4TV: and without the pinned mixed stack, which includeAllNetworks refuses.
         configContent = ConfigTransforms.dropMixedStack(configContent)
         // VPN4TV: strip FakeDNS when the user disabled it or the post-connect

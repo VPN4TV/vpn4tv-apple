@@ -497,7 +497,7 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         guard let message else {
             return
         }
-        Self.logger.debug("\(message, privacy: .public)")
+        Self.logger.debug("\(LogPrivacy.redactCoreLine(message), privacy: .public)")
     }
 
     func reset() {

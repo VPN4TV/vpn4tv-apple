@@ -40,7 +40,7 @@ enum TrustTunnelBridge {
         _ = VTTrustTunnelClient.setSystemDnsServers([systemDnsDeadEnd])
         VTTrustTunnelClient.setLogHandler({ level, line in
             // 0 error, 1 warn: the rest is per-connection noise.
-            if level <= 1 { logger.warning("\(line, privacy: .public)") }
+            if level <= 1 { logger.warning("\(LogPrivacy.redactLinks(LogPrivacy.redactCoreLine(line)), privacy: .public)") }
         }, level: 1)
         do {
             for (index, entry) in endpoints.enumerated() {

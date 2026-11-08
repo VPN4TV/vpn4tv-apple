@@ -366,6 +366,13 @@ public class CommandClient: ObservableObject {
     private class clientHandler: NSObject, LibboxCommandClientHandlerProtocol {
         private let commandClient: CommandClient
         private let connectionToken: UInt64
+        /// VPN4TV: the level of the core's config (LogPrivacy.coreLevel: warn in
+        /// release builds). The core hands a log reader every line it makes with
+        /// the configured level beside them (setDefaultLogLevel), and the reader
+        /// cuts: lines below it never reach the log screen or its Share. Nothing
+        /// is cut until the stream has said it.
+        private let levelLock = NSLock()
+        private var coreLogLevel = Int.max
 
         init(_ commandClient: CommandClient, connectionToken: UInt64) {
             self.commandClient = commandClient
@@ -402,6 +409,9 @@ public class CommandClient: ObservableObject {
         }
 
         func setDefaultLogLevel(_ level: Int32) {
+            levelLock.lock()
+            coreLogLevel = Int(level)
+            levelLock.unlock()
             DispatchQueue.main.async { [self] in
                 guard isActiveConnection() else { return }
                 commandClient.defaultLogLevel = Int(level)
@@ -424,9 +434,15 @@ public class CommandClient: ObservableObject {
             // Collect new logs, stamped with the time they came (LogEntry.date)
             var newLogs: [LogEntry] = []
             let received = Date()
+            levelLock.lock()
+            let cut = coreLogLevel
+            levelLock.unlock()
             while messageList.hasNext() {
                 let logEntry = messageList.next()!
-                newLogs.append(LogEntry(level: Int(logEntry.level), message: logEntry.message, date: received))
+                // Levels: 0 panic … 3 warn, 4 info, 5 debug, 6 trace.
+                if Int(logEntry.level) > cut { continue }
+                // VPN4TV: without the site the line is about (LogPrivacy).
+                newLogs.append(LogEntry(level: Int(logEntry.level), message: LogPrivacy.redactCoreLine(logEntry.message), date: received))
             }
 
             DispatchQueue.main.async { [self] in

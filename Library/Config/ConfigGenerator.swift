@@ -123,7 +123,7 @@ public enum ConfigGenerator {
         }
 
         var config: [String: Any] = [
-            "log": ["level": "info", "timestamp": true],
+            "log": ["level": LogPrivacy.coreLevel(), "timestamp": true],
             "dns": buildDns(procs),
             "inbounds": [[
                 "type": "tun", "tag": "tun-in",
@@ -426,7 +426,7 @@ enum XrayConfigGenerator {
         }
         outbounds.append(["tag": "direct", "protocol": "freedom"])
         let config: [String: Any] = [
-            "log": ["loglevel": "warning"],
+            "log": LogPrivacy.xrayLog(),
             "inbounds": inbounds, "outbounds": outbounds,
             "routing": ["domainStrategy": "AsIs", "rules": rules],
         ]
