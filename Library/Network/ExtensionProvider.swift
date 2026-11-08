@@ -56,9 +56,22 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// of requests is one reload, with the newest options; every request it
     /// served gets its answer.
     private var servedReload: (upTo: Int, answer: Data?) = (0, nil)
+    /// VPN4TV: includeAllNetworks for the core, which picks its stack by it:
+    /// the flag of the configuration the system started this session with,
+    /// which is the one the system enforces. Read at the start and kept for the
+    /// session's reloads. The saved start options can lag behind it (a Tunnel
+    /// switch saved while the VPN was off, the system extension's own copy of
+    /// them), so whatever order the app saves in, the two agree. Nil where a
+    /// configuration has no such flag (tvOS): the start option there.
+    private var sessionIncludeAllNetworks: Bool?
     /// How long a stop waits for a start or reload under way to let go. One
     /// stuck in the core must not hold the stop; its watchdog deals with it.
-    private static let stopWait: TimeInterval = 5
+    static let stopWait: TimeInterval = 5
+    /// VPN4TV: the longest a whole stop takes: stopWait, then closing the core
+    /// and the bridges, and the system's own delay in reporting the tunnel
+    /// down. The app's restart() waits this long for it (ExtensionProfile),
+    /// from this one constant, so the two cannot drift apart.
+    static let stopDuration: TimeInterval = stopWait + 5
 
     public struct OverridePreferences {
         public var includeAllNetworks: Bool = false
@@ -82,7 +95,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         try ApplicationLocale.apply(options["locale"] as? String)
         tunnelOptions = options
         overridePreferences = OverridePreferences(
-            includeAllNetworks: (options["includeAllNetworks"] as? NSNumber)?.boolValue ?? false,
+            includeAllNetworks: sessionIncludeAllNetworks ?? (options["includeAllNetworks"] as? NSNumber)?.boolValue ?? false,
             systemProxyEnabled: (options["systemProxyEnabled"] as? NSNumber)?.boolValue ?? true,
             autoRouteUseSubRangesByDefault: (options["autoRouteUseSubRangesByDefault"] as? NSNumber)?.boolValue ?? false,
             excludeAPNsRoute: (options["excludeAPNsRoute"] as? NSNumber)?.boolValue ?? false
@@ -253,6 +266,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             }
         #endif
 
+        #if !os(tvOS)
+            sessionIncludeAllNetworks = protocolConfiguration.includeAllNetworks
+        #endif
         let effectiveOptions = try resolveStartOptions(startOptions)
         try applyStartOptions(effectiveOptions)
         if effectiveOptions["configContent"] == nil {

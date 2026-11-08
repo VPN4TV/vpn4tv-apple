@@ -34,7 +34,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اشتراک فعلی VPN4TV"
+            "value" : "کلید فعلی VPN4TV"
           }
         },
         "ru" : {
@@ -46,13 +46,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "获取当前 VPN4TV 订阅"
+            "value" : "获取当前 VPN4TV 密钥"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取得目前的 VPN4TV 訂閱"
+            "value" : "取得目前的 VPN4TV 金鑰"
           }
         }
       }
@@ -118,7 +118,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اشتراک"
+            "value" : "کلید"
           }
         },
         "ru" : {
@@ -130,13 +130,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅"
+            "value" : "密钥"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱"
+            "value" : "金鑰"
           }
         }
       }
@@ -175,7 +175,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اشتراکی تنظیم نشده است."
+            "value" : "کلیدی تنظیم نشده است."
           }
         },
         "ru" : {
@@ -187,13 +187,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未设置订阅。"
+            "value" : "尚未设置密钥。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚未設定訂閱。"
+            "value" : "尚未設定金鑰。"
           }
         }
       }
@@ -232,7 +232,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هیچ سروری در اشتراک یافت نشد."
+            "value" : "هیچ سروری در کلید یافت نشد."
           }
         },
         "ru" : {
@@ -244,13 +244,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅中未找到服务器。"
+            "value" : "密钥中未找到服务器。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱中找不到伺服器。"
+            "value" : "金鑰中找不到伺服器。"
           }
         }
       }
@@ -572,7 +572,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "لینک اشتراک معتبر نیست."
+            "value" : "لینک کلید معتبر نیست."
           }
         },
         "ru" : {
@@ -584,13 +584,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅链接无效。"
+            "value" : "密钥链接无效。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱連結無效。"
+            "value" : "金鑰連結無效。"
           }
         }
       }
@@ -601,7 +601,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "سرور اشتراک با کد HTTP %lld پاسخ داد."
+            "value" : "سرور کلید با کد HTTP %lld پاسخ داد."
           }
         },
         "ru" : {
@@ -613,13 +613,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅服务器返回了 HTTP %lld。"
+            "value" : "密钥服务器返回了 HTTP %lld。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱伺服器回應了 HTTP %lld。"
+            "value" : "金鑰伺服器回應了 HTTP %lld。"
           }
         }
       }
@@ -629,7 +629,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "این اشتراک لینکی برای به‌روزرسانی ندارد."
+            "value" : "این کلید لینکی برای به‌روزرسانی ندارد."
           }
         },
         "ru" : {
@@ -641,13 +641,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此订阅没有可用于更新的链接。"
+            "value" : "此密钥没有可用于更新的链接。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此訂閱沒有可用於更新的連結。"
+            "value" : "此金鑰沒有可用於更新的連結。"
           }
         }
       }
@@ -713,7 +713,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "به‌روزرسانی اشتراک"
+            "value" : "به‌روزرسانی کلید"
           }
         },
         "ru" : {
@@ -725,13 +725,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新订阅"
+            "value" : "更新密钥"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新訂閱"
+            "value" : "更新金鑰"
           }
         }
       }
@@ -741,7 +741,7 @@
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "به‌روزرسانی اشتراک VPN4TV"
+            "value" : "به‌روزرسانی کلید VPN4TV"
           }
         },
         "ru" : {
@@ -753,13 +753,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新 VPN4TV 订阅"
+            "value" : "更新 VPN4TV 密钥"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新 VPN4TV 訂閱"
+            "value" : "更新 VPN4TV 金鑰"
           }
         }
       }

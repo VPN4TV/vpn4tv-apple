@@ -598,20 +598,16 @@ public struct VPN4TVHomeView: View {
             // VPN4TV: Connect is the screen's main action, in the brand colour;
             // Disconnect is a plain button, not red: HIG keeps red for actions
             // that destroy data. One style with a tint, not two styles, so the
-            // button keeps its identity and the TV's focus when it flips. On the
+            // button keeps its identity when it flips: the TV's focus, the
+            // Mac's keyboard focus and VoiceOver cursor stay on it. On the
             // iPhone and the iPad Disconnect is the system's fifth gray under
             // the text colour (16.7:1 light, 13.9:1 dark): white on the middle
             // gray read 3.3:1, under the 4.5:1 its 17 pt text needs. The Mac's
-            // prominent style draws its label white whatever the label asks
-            // (white on a light gray there): Disconnect is the bordered style,
-            // the system's light gray under the text colour (13.0:1 light,
-            // 9.9:1 dark, measured on a rendering on macOS 26).
-            #if os(macOS)
-            .modifier(MacConnectButtonStyle(disconnect: showsDisconnect))
-            #else
+            // prominent style draws its label white whatever the label asks:
+            // there Disconnect is a gray dark enough for white (5.1:1 light and
+            // dark, measured on a rendering on macOS 26).
             .buttonStyle(.borderedProminent)
             .tint(showsDisconnect ? Self.disconnectTint : Color.vpn4tvBrand)
-            #endif
             .controlSize(.large)
             .disabled(!connectEnabled)
             .accessibilityIdentifier("vpn4tv.connect")
@@ -731,15 +727,13 @@ public struct VPN4TVHomeView: View {
         }
     }
 
-    #if !os(macOS)
-        private static var disconnectTint: Color {
-            #if os(iOS)
-                Color.vpn4tvDisconnectFill
-            #else
-                Color.gray
-            #endif
-        }
-    #endif
+    private static var disconnectTint: Color {
+        #if os(tvOS)
+            Color.gray
+        #else
+            Color.vpn4tvDisconnectFill
+        #endif
+    }
 
     private func toggle() async {
         let stopping = profile.status.isConnectedStrict
@@ -902,25 +896,6 @@ private struct StatusKeyForTests: ViewModifier {
         }
     }
 }
-
-#if os(macOS)
-    /// VPN4TV: the Mac's Connect and Disconnect (VPN4TVHomeView.connectSection):
-    /// Connect prominent in the brand purple; Disconnect the plain bordered
-    /// style without a tint, the bordered style's tint colours its label.
-    private struct MacConnectButtonStyle: ViewModifier {
-        let disconnect: Bool
-
-        func body(content: Content) -> some View {
-            if disconnect {
-                content.buttonStyle(.bordered)
-            } else {
-                content
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.vpn4tvBrand)
-            }
-        }
-    }
-#endif
 
 #if !os(tvOS)
     /// VPN4TV: Update key in the navigation bar (the iPhone, the iPad) or the

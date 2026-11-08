@@ -85,7 +85,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>VPN4TV uses the camera to scan the QR code of a key.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VPN4TV uses the local network to pass a key from this device to an Apple TV on the same network and to receive its crash reports.</string>
+	<string>VPN4TV uses the local network only when a key link or a test server you enter is on your local network.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.$(BASE_PACKAGE_IDENTIFIER)</key>

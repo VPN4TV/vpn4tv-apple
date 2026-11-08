@@ -41,6 +41,12 @@ public extension Color {
         /// (229 light, 44 dark) under a label in the text colour, 16.7:1 and
         /// 13.9:1; white on the system gray it had read 3.3:1.
         static let vpn4tvDisconnectFill = Color(uiColor: .systemGray5)
+    #elseif os(macOS)
+        /// Disconnect's fill on the Mac, where the prominent style draws its
+        /// label white whatever the label asks: a gray dark enough for white,
+        /// 5.1:1 in both appearances (on a rendering on macOS 26 the style
+        /// fills with the tint as it is); Increase Contrast darker, 7.5:1.
+        static let vpn4tvDisconnectFill = adaptiveColor(light: 0x6E6E73, dark: 0x6E6E73, lightHighContrast: 0x545458, darkHighContrast: 0x545458)
     #endif
 }
 

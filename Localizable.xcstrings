@@ -460,19 +460,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在添加订阅…"
+            "value": "正在添加密钥…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在新增訂閱…"
+            "value": "正在新增金鑰…"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "در حال افزودن اشتراک…"
+            "value": "در حال افزودن کلید…"
           }
         }
       }
@@ -2636,19 +2636,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法删除订阅"
+            "value": "无法删除密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法刪除訂閱"
+            "value": "無法刪除金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "حذف اشتراک ممکن نشد"
+            "value": "حذف کلید ممکن نشد"
           }
         }
       }
@@ -2694,19 +2694,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法重命名订阅"
+            "value": "无法重命名密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "無法重新命名訂閱"
+            "value": "無法重新命名金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "تغییر نام اشتراک ممکن نشد"
+            "value": "تغییر نام کلید ممکن نشد"
           }
         }
       }
@@ -4943,35 +4943,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "外部地址"
-          }
-        }
-      }
-    },
-    "Failed to %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "失败：%@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "失敗：%@"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ناموفق: %@"
           }
         }
       }
@@ -8386,19 +8357,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未设置订阅"
+            "value": "尚未设置密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未設定訂閱"
+            "value": "尚未設定金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "اشتراکی تنظیم نشده است"
+            "value": "کلیدی تنظیم نشده است"
           }
         }
       }
@@ -8415,19 +8386,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未设置订阅。"
+            "value": "尚未设置密钥。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未設定訂閱。"
+            "value": "尚未設定金鑰。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "اشتراکی تنظیم نشده است."
+            "value": "کلیدی تنظیم نشده است."
           }
         }
       }
@@ -8444,19 +8415,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有订阅。请在主屏幕通过 Telegram 添加密钥。"
+            "value": "还没有密钥。请在主屏幕通过 Telegram 添加密钥。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "還沒有訂閱。請在主畫面透過 Telegram 新增金鑰。"
+            "value": "還沒有金鑰。請在主畫面透過 Telegram 新增金鑰。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "هنوز اشتراکی نیست. در صفحه اصلی از طریق تلگرام کلید اضافه کنید."
+            "value": "هنوز کلیدی نیست. در صفحه اصلی از طریق تلگرام کلید اضافه کنید."
           }
         }
       }
@@ -10811,34 +10782,6 @@
         }
       }
     },
-    "Service is Running": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سرویس در حال اجراست"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Служба работает"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服务正在运行"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "服務正在運行"
-          }
-        }
-      }
-    },
     "Services": {
       "localizations": {
         "fa": {
@@ -11788,34 +11731,6 @@
         }
       }
     },
-    "Stop Service and Continue": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "سرویس را متوقف کن و ادامه بده"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Остановить службу и продолжить"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停止服务并继续"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停止服務並繼續"
-          }
-        }
-      }
-    },
     "Stop Sharing": {
       "localizations": {
         "fa": {
@@ -11996,19 +11911,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "订阅已添加！"
+            "value": "密钥已添加！"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "訂閱已新增！"
+            "value": "金鑰已新增！"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "اشتراک اضافه شد!"
+            "value": "کلید اضافه شد!"
           }
         }
       }
@@ -12025,19 +11940,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "订阅"
+            "value": "密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "訂閱"
+            "value": "金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "اشتراک‌ها"
+            "value": "کلیدها"
           }
         }
       }
@@ -12437,34 +12352,6 @@
         }
       }
     },
-    "The service must be stopped before destroying the working directory.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قبل از پاک‌سازی پوشه کاری باید سرویس را متوقف کنید."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перед очисткой рабочего каталога необходимо остановить службу."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "必须先停止服务才能清理工作目录。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "必須先停止服務才能清理工作目錄。"
-          }
-        }
-      }
-    },
     "The sing-box service requires Helper Service to provide process lookup functionality, which supports `process_name` and `process_path` routing rules.": {
       "localizations": {
         "fa": {
@@ -12505,19 +12392,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "订阅链接无效。"
+            "value": "密钥链接无效。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "訂閱連結無效。"
+            "value": "金鑰連結無效。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "لینک اشتراک معتبر نیست."
+            "value": "لینک کلید معتبر نیست."
           }
         }
       }
@@ -12732,19 +12619,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此订阅没有可用于更新的链接。"
+            "value": "此密钥没有可用于更新的链接。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此訂閱沒有可用於更新的連結。"
+            "value": "此金鑰沒有可用於更新的連結。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "این اشتراک لینکی برای به‌روزرسانی ندارد."
+            "value": "این کلید لینکی برای به‌روزرسانی ندارد."
           }
         }
       }
@@ -14347,19 +14234,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加 VPN4TV 订阅"
+            "value": "添加 VPN4TV 密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增 VPN4TV 訂閱"
+            "value": "新增 VPN4TV 金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "افزودن اشتراک VPN4TV"
+            "value": "افزودن کلید VPN4TV"
           }
         }
       }
@@ -14531,19 +14418,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "订阅中未找到服务器。"
+            "value": "密钥中未找到服务器。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "訂閱中找不到伺服器。"
+            "value": "金鑰中找不到伺服器。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "هیچ سروری در اشتراک یافت نشد."
+            "value": "هیچ سروری در کلید یافت نشد."
           }
         }
       }
@@ -14705,19 +14592,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下载订阅…"
+            "value": "正在下载密钥…"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下載訂閱…"
+            "value": "正在下載金鑰…"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "در حال دریافت اشتراک…"
+            "value": "در حال دریافت کلید…"
           }
         }
       }
@@ -14734,19 +14621,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下载订阅…第 %lld 次，共 %lld 次"
+            "value": "正在下载密钥…第 %lld 次，共 %lld 次"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在下載訂閱…第 %lld 次，共 %lld 次"
+            "value": "正在下載金鑰…第 %lld 次，共 %lld 次"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "در حال دریافت اشتراک… تلاش %lld از %lld"
+            "value": "در حال دریافت کلید… تلاش %lld از %lld"
           }
         }
       }
@@ -14763,19 +14650,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "订阅服务器返回了 HTTP %lld。"
+            "value": "密钥服务器返回了 HTTP %lld。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "訂閱伺服器回應了 HTTP %lld。"
+            "value": "金鑰伺服器回應了 HTTP %lld。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "سرور اشتراک با کد HTTP %lld پاسخ داد."
+            "value": "سرور کلید با کد HTTP %lld پاسخ داد."
           }
         }
       }
@@ -14821,19 +14708,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "配置没有订阅链接"
+            "value": "密钥没有链接"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定檔沒有訂閱連結"
+            "value": "金鑰沒有連結"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پروفایل نشانی اشتراک ندارد"
+            "value": "کلید لینکی ندارد"
           }
         }
       }
@@ -15111,19 +14998,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴订阅链接（https://…）或密钥（vless:// / vmess:// / trojan:// / ss://）。支持多行。"
+            "value": "粘贴密钥链接（https://…）或服务器密钥（vless:// / vmess:// / trojan:// / ss://）。支持多行。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "貼上訂閱連結（https://…）或金鑰（vless:// / vmess:// / trojan:// / ss://）。支援多行。"
+            "value": "貼上金鑰連結（https://…）或伺服器金鑰（vless:// / vmess:// / trojan:// / ss://）。支援多行。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "پیوند اشتراک (https://…) یا کلید (vless:// / vmess:// / trojan:// / ss://) را بچسبانید. چند خط مجاز است."
+            "value": "پیوند کلید (https://…) یا کلید سرور (vless:// / vmess:// / trojan:// / ss://) را بچسبانید. چند خط مجاز است."
           }
         }
       }
@@ -15140,19 +15027,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴密钥或订阅链接"
+            "value": "粘贴密钥或其链接"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "貼上金鑰或訂閱連結"
+            "value": "貼上金鑰或其連結"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "کلید یا پیوند اشتراک را بچسبانید"
+            "value": "کلید یا پیوند آن را بچسبانید"
           }
         }
       }
@@ -15169,19 +15056,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在同一 Wi-Fi 的手机上打开此地址并粘贴密钥或订阅。"
+            "value": "在连接同一 Wi-Fi 的手机上打开此地址，然后粘贴您的密钥或其链接。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在同一 Wi-Fi 的手機上開啟此位址並貼上金鑰或訂閱。"
+            "value": "在連接同一 Wi-Fi 的手機上開啟此位址，然後貼上您的金鑰或其連結。"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "در تلفنی که به همان Wi-Fi متصل است این نشانی را باز کنید و کلید یا اشتراک را بچسبانید."
+            "value": "در تلفنی که به همان Wi-Fi متصل است، این نشانی را باز کنید و کلید یا پیوند آن را بچسبانید."
           }
         }
       }
@@ -15691,19 +15578,19 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加订阅"
+            "value": "添加密钥"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "新增訂閱"
+            "value": "新增金鑰"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "افزودن اشتراک"
+            "value": "افزودن کلید"
           }
         }
       }
@@ -18275,6 +18162,470 @@
           "stringUnit": {
             "state": "translated",
             "value": "اتصال به سرور راه دور %@ ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't close the connections": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось закрыть подключения"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法关闭连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法關閉連接"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بستن اتصال‌ها ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't close the connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось закрыть подключение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法关闭此连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法關閉此連接"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بستن اتصال ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't collapse or expand the group": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось свернуть или развернуть группу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法折叠或展开分组"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法收合或展開分組"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز یا بسته کردن گروه ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't load the key list": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось загрузить список ключей"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载密钥列表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法載入金鑰列表"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بارگیری فهرست کلیدها ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't save the log": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить журнал"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存日志"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法儲存日誌"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیرهٔ فایل گزارش ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't check for updates": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить обновления"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查更新"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی به‌روزرسانی ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't install the update": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось установить обновление"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安装更新"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法安裝更新"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصب به‌روزرسانی ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't install the system extension": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось установить системное расширение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安装系统扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法安裝系統擴展"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصب افزونه سیستم ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't update the system extension": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось обновить системное расширение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新系统扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更新系統擴展"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی افزونه سیستم ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't uninstall the system extension": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить системное расширение"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法卸载系统扩展"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法卸載系統擴展"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف افزونه سیستم ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't install the helper service": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось установить вспомогательную службу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法安装辅助服务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法安裝輔助服務"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نصب سرویس کمکی ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't update the helper service": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось обновить вспомогательную службу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更新辅助服务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更新輔助服務"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی سرویس کمکی ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't uninstall the helper service": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить вспомогательную службу"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法卸载辅助服务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法卸載輔助服務"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف سرویس کمکی ممکن نشد"
+          }
+        }
+      }
+    },
+    "Couldn't change start at login": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось изменить запуск при входе"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法更改开机启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法更改開機啟動"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغییر «اجرا هنگام ورود» ممکن نشد"
+          }
+        }
+      }
+    },
+    "The VPN is disconnected first. The core's cache and the crash and memory reports not sent yet are deleted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала VPN будет отключён. Будут удалены кэш ядра и ещё не отправленные отчёты о сбоях и нехватке памяти."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 将先断开连接。将删除核心的缓存以及尚未发送的崩溃报告和内存报告。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 將先斷開連接。將刪除核心的快取以及尚未傳送的當機報告和記憶體報告。"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابتدا VPN قطع می‌شود. حافظهٔ موقت هسته و گزارش‌های خرابی و حافظه که هنوز ارسال نشده‌اند حذف می‌شوند."
+          }
+        }
+      }
+    },
+    "Disconnect VPN and Clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить VPN и очистить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "断开 VPN 并清理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斷開 VPN 並清理"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قطع VPN و پاک‌سازی"
           }
         }
       }

@@ -42,27 +42,12 @@ public struct AlertState: Equatable {
         }
     }
 
-    /// The message of an action without a title of its own (localizedFailure):
-    /// «Не удалось: <the action>» over the error, under «Ошибка».
-    private static func formatErrorMessage(action: String, description: String) -> String {
-        let actionLine: String
-        if action.isEmpty {
-            actionLine = String(localized: "The operation failed")
-        } else {
-            actionLine = String(format: String(localized: "Failed to %@"), action)
-        }
-        if description.isEmpty {
-            return actionLine
-        }
-        return "\(actionLine)\n\(description)"
-    }
-
     /// VPN4TV: what failed, as the alert's title, for every action a person
-    /// can reach on the iPhone, the iPad and the Apple TV (HIG, alerts: a
-    /// title that says what happened, short; here «Не удалось …»), so the
-    /// message is only the reason. Upstream's actions that only the Mac, a
+    /// can reach on the iPhone, the iPad, the Apple TV and the Mac (HIG,
+    /// alerts: a title that says what happened, short; here «Не удалось …»),
+    /// so the message is only the reason. Upstream's actions that only a
     /// jailbreak or a debug build reach, or no screen of VPN4TV any more, have
-    /// none: «Ошибка» over the action and the error, as before.
+    /// none: init(action:error:) gives them the general title.
     private static func localizedFailure(_ action: String) -> String? {
         switch action {
         case "start service": return String(localized: "Couldn't connect")
@@ -89,6 +74,23 @@ public struct AlertState: Equatable {
         case "stop service before destroying working directory", "destroy working directory": return String(localized: "Couldn't clear core data")
         case "open working directory in Files": return String(localized: "Couldn't open in Files")
         case "notify Files app about working directory changes": return String(localized: "Couldn't update the folder in Files")
+        // The Mac's own: the Connections and Groups pages, the log's Save,
+        // the key list, updates, Settings › App (the helper service's install
+        // and uninstall come through MacAppView's actionName).
+        case "close all connections": return String(localized: "Couldn't close the connections")
+        case "close connection": return String(localized: "Couldn't close the connection")
+        case "update group expansion": return String(localized: "Couldn't collapse or expand the group")
+        case "load profile list": return String(localized: "Couldn't load the key list")
+        case "export log file": return String(localized: "Couldn't save the log")
+        case "check for update": return String(localized: "Couldn't check for updates")
+        case "install update": return String(localized: "Couldn't install the update")
+        case "install system extension": return String(localized: "Couldn't install the system extension")
+        case "update system extension": return String(localized: "Couldn't update the system extension")
+        case "uninstall system extension": return String(localized: "Couldn't uninstall the system extension")
+        case "install helper service": return String(localized: "Couldn't install the helper service")
+        case "update helper service": return String(localized: "Couldn't update the helper service")
+        case "uninstall helper service": return String(localized: "Couldn't uninstall the helper service")
+        case "update login items": return String(localized: "Couldn't change start at login")
         default: return nil
         }
     }
@@ -112,16 +114,22 @@ public struct AlertState: Equatable {
         #endif
     }
 
-    /// An action's failure: its title when it has one (localizedFailure),
-    /// with the error as the message, else «Ошибка» over the action and the
-    /// error.
+    /// An action's failure: its title (localizedFailure) over the error. One
+    /// without a title of its own gets the general «Не удалось выполнить
+    /// действие»: the action's English name never reaches the screen, only
+    /// what Copy takes, for support.
     public init(action: String, error: Error, dismiss: (() -> Void)? = nil) {
         let normalizedAction = action.trimmingCharacters(in: .whitespacesAndNewlines)
         let description = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         if let failure = Self.localizedFailure(normalizedAction) {
             self.init(errorTitle: failure, message: description, dismiss: dismiss)
         } else {
-            self.init(errorMessage: Self.formatErrorMessage(action: normalizedAction, description: description), dismiss: dismiss)
+            self.init(
+                errorTitle: String(localized: "The operation failed"),
+                message: description,
+                copiedDetail: normalizedAction.isEmpty ? nil : normalizedAction,
+                dismiss: dismiss
+            )
         }
     }
 
@@ -133,10 +141,17 @@ public struct AlertState: Equatable {
     /// what to do (HIG, alerts), either may be all there is. Copy takes both,
     /// the title first, so support gets the whole text.
     public init(errorTitle: String, message: String, dismiss: (() -> Void)? = nil) {
+        self.init(errorTitle: errorTitle, message: message, copiedDetail: nil, dismiss: dismiss)
+    }
+
+    /// `copiedDetail`: for support only, in what Copy takes after the title,
+    /// in brackets, never on screen.
+    private init(errorTitle: String, message: String, copiedDetail: String?, dismiss: (() -> Void)?) {
         title = errorTitle
         self.message = message
         if Self.supportsErrorCopy {
-            let copied = message.isEmpty ? errorTitle : "\(errorTitle)\n\(message)"
+            let head = copiedDetail.map { "\(errorTitle) (\($0))" } ?? errorTitle
+            let copied = message.isEmpty ? head : "\(head)\n\(message)"
             primaryButton = .default(String(localized: "Copy")) {
                 Self.copyErrorMessage(copied)
             }

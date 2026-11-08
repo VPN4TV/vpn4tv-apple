@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Export crash reports to other devices" : {
+      "comment" : "NSApplicationServiceUsageDescription of sing-box:report-transfer (Info.plist, NSApplicationServices > Browses): the device picker of Export Report. Nested, so looked up by its English text, as UIApplicationShortcutItemTitle is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ارسال گزارش‌های خرابی به دستگاه‌های دیگر"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправка отчётов о сбоях на другие устройства"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将崩溃报告发送到其他设备"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將當機報告傳送到其他裝置"
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription" : {
       "comment" : "Privacy - Local Network Usage Description",
       "extractionState" : "extracted_with_value",

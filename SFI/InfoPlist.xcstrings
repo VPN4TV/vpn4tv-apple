@@ -44,31 +44,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "VPN4TV uses the local network to pass a key from this device to an Apple TV on the same network and to receive its crash reports."
+            "value" : "VPN4TV uses the local network only when a key link or a test server you enter is on your local network."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN4TV از شبکهٔ محلی استفاده می‌کند تا کلید را از این دستگاه به Apple TV در همان شبکه بفرستد و گزارش‌های خرابی آن را دریافت کند."
+            "value" : "VPN4TV تنها زمانی از شبکهٔ محلی استفاده می‌کند که پیوند کلید یا سرور آزمایشی که وارد کرده‌اید در شبکهٔ محلی شما باشد."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN4TV использует локальную сеть, чтобы передавать ключ с этого устройства на Apple TV в той же сети и принимать отчёты о сбоях от Apple TV."
+            "value" : "VPN4TV обращается к локальной сети, только если ссылка на ключ или сервер для проверки, которые вы указали, находятся в вашей локальной сети."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN4TV 使用本地网络将密钥从此设备传送到同一网络中的 Apple TV，并接收其崩溃报告。"
+            "value" : "仅当您输入的密钥链接或测试服务器位于您的本地网络中时，VPN4TV 才会使用本地网络。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN4TV 使用區域網路將金鑰從此裝置傳送到同一網路中的 Apple TV，並接收其當機報告。"
+            "value" : "僅當您輸入的金鑰連結或測試伺服器位於您的區域網路中時，VPN4TV 才會使用區域網路。"
           }
         }
       }

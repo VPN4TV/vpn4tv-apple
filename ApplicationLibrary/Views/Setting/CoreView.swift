@@ -204,10 +204,12 @@ public struct CoreView: View {
             }
         #endif
         if environments.extensionProfile?.status.isConnected == true {
+            // VPN4TV: the same question as without the VPN (the dialog above),
+            // with what comes first: the VPN goes off, then the same data.
             alert = AlertState(
-                title: String(localized: "Service is Running"),
-                message: String(localized: "The service must be stopped before destroying the working directory."),
-                primaryButton: .destructive(String(localized: "Stop Service and Continue")) { [self] in
+                title: String(localized: "Clear core data?"),
+                message: String(localized: "The VPN is disconnected first. The core's cache and the crash and memory reports not sent yet are deleted."),
+                primaryButton: .destructive(String(localized: "Disconnect VPN and Clear")) { [self] in
                     Task {
                         await stopServiceAndDestroy()
                     }

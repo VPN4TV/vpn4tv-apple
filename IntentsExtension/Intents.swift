@@ -88,12 +88,19 @@ struct StartServiceIntent: AppIntent {
             await SharedPreferences.selectedProfileID.set(key.mustID)
             profileChanged = true
         }
-        if await extensionProfile.status == .connected {
+        let status = await extensionProfile.status
+        if status == .connected {
             if !profileChanged {
                 return .result(value: true)
             }
             try await extensionProfile.reloadService()
-        } else if await extensionProfile.status.isConnected {
+        } else if status == .connecting || status == .reasserting, !profileChanged {
+            // VPN4TV: already on its way up (a start, a reload, a change of
+            // network) with the key asked for: done, silently. A restart would
+            // only stop it, and a start under way can hold the stop for long.
+            return .result(value: true)
+        } else if status.isConnected {
+            // Disconnecting, or another key: down first, then up.
             try await extensionProfile.restart()
         } else {
             try await extensionProfile.start()

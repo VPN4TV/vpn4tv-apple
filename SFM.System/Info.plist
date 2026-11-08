@@ -113,7 +113,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VPN4TV uses the local network so that devices on your network, such as printers and media servers, stay reachable while the VPN is on.</string>
+	<string>VPN4TV uses the local network only when a key link or a test server you enter is on your local network.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access is required to scan QR codes for importing profiles.</string>
 	<key>NSLocationUsageDescription</key>

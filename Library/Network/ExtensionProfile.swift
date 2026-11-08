@@ -250,21 +250,24 @@ public class ExtensionProfile: ObservableObject {
 
         /// VPN4TV: a Tunnel switch changed while the tunnel is down. A start by
         /// the system (Control Center, on-demand, Shortcuts) runs the saved
-        /// configuration and the saved start options (includeAllNetworks is in
-        /// them), and only a start from the app wrote the switches there: both
-        /// get them now. Only for a configuration in place and stopped: one
-        /// the user removed in Settings › VPN (invalid) is not saved back, which
-        /// would install it again behind the system's question; whether it is
-        /// the enabled one and its on-demand stay as they are.
+        /// configuration, whose flags the extension follows (includeAllNetworks
+        /// for the core too, ExtensionProvider.sessionIncludeAllNetworks), with
+        /// the saved start options, and only a start from the app wrote the
+        /// switches there: both get them now. The options first, as in start():
+        /// once the configuration is saved the system may start the tunnel by
+        /// itself, from them. Only for a configuration in place and stopped:
+        /// one the user removed in Settings › VPN (invalid) is not saved back,
+        /// which would install it again behind the system's question; whether
+        /// it is the enabled one and its on-demand stay as they are.
         public func saveTunnelSettings() async throws {
             guard !isMock, let manager else { return }
+            await refreshStartOptionsSnapshot()
             await loadManager()
             guard manager.connection.status == .disconnected, let protocolConfiguration = manager.protocolConfiguration else {
                 return
             }
             await Self.applyTunnelSettings(to: protocolConfiguration)
             try await manager.saveToPreferences()
-            await refreshStartOptionsSnapshot()
         }
     #endif
 
@@ -615,19 +618,22 @@ public class ExtensionProfile: ObservableObject {
 
     public func restart() async throws {
         try await stop()
-        var waitSeconds = 0
         // VPN4TV: the live status of the connection stop() has just stopped
         // (the manager's, reloaded by loadManager), not the published one:
         // only register()'s observer updates that, and Shortcuts
         // (IntentsExtension) never registers, so there it kept the status from
         // before the stop, and a start or restart from a shortcut stopped the
-        // VPN and then gave up. A mock has no manager: its own status.
+        // VPN and then gave up. A mock has no manager: its own status. Waited
+        // for as long as the extension's stop may take (a start or reload
+        // under way holds it up to its stopWait, then the core and the bridges
+        // close), and looked at once more after the last wait before giving up:
+        // a restart that gives up leaves the VPN off.
+        let deadline = ProcessInfo.processInfo.systemUptime + ExtensionProvider.stopDuration
         while (manager?.connection.status ?? status) != .disconnected {
-            try await Task.sleep(nanoseconds: NSEC_PER_SEC)
-            waitSeconds += 1
-            if waitSeconds >= 5 {
+            if ProcessInfo.processInfo.systemUptime >= deadline {
                 throw NSError(domain: "ExtensionProfile", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Restart service timeout")])
             }
+            try await Task.sleep(nanoseconds: 500 * NSEC_PER_MSEC)
         }
         try await start()
     }
