@@ -166,4 +166,13 @@ final class ProxyParserTests: XCTestCase {
         XCTAssertEqual(ProxyParser.parseSubscription("vless://uuid@host:443?security=reality#A\ntt://?\(payload)#DE11T").map(\.tag), ["A", "DE11T"])
         XCTAssertEqual(ProxyParser.parseSubscription("vless://uuid@?security=reality#A\ntt://?\(payload)#DE11T").map(\.tag), ["DE11T"])
     }
+
+    func testXraysUdp443VisionIsPlainVisionForTheCore() {
+        // Support chat 2026-11-17: another service's key failed with «unsupported flow: xtls-rprx-vision-udp443».
+        XCTAssertEqual(ProxyParser.coreFlow("xtls-rprx-vision-udp443"), "xtls-rprx-vision")
+        XCTAssertEqual(ProxyParser.coreFlow("xtls-rprx-vision"), "xtls-rprx-vision")
+        XCTAssertEqual(ProxyParser.coreFlow(""), "")
+        let proxy = ProxyParser.parse("vless://11111111-2222-3333-4444-555555555555@example.com:443?security=reality&sni=www.apple.com&fp=chrome&pbk=PUBKEY&sid=ab12&flow=xtls-rprx-vision-udp443&type=tcp#Z")
+        XCTAssertEqual(proxy?.outbound["flow"] as? String, "xtls-rprx-vision")
+    }
 }

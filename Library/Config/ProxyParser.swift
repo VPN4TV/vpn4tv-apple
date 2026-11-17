@@ -113,6 +113,14 @@ public enum ProxyParser {
     ]
 
     /// False for a proxy whose uTLS fingerprint the core does not know (see knownFingerprints).
+    /// The flow for the core's VLESS, which takes "" and "xtls-rprx-vision" only. "xtls-rprx-vision-udp443" is
+    /// Xray's client-side form of the same Vision: Xray sends the server plain "xtls-rprx-vision" and only stops
+    /// rejecting UDP to port 443 (QUIC) inside the tunnel, which the core never rejects. Other services' keys carry it
+    /// (support chat 2026-11-17: «unsupported flow: xtls-rprx-vision-udp443»). As Android ProxyParser.coreFlow.
+    static func coreFlow(_ flow: String) -> String {
+        flow == "xtls-rprx-vision-udp443" ? "xtls-rprx-vision" : flow
+    }
+
     static func knownFingerprint(_ proxy: ProxyConfig) -> Bool {
         guard let tls = proxy.outbound["tls"] as? [String: Any],
               let utls = tls["utls"] as? [String: Any],
@@ -201,7 +209,7 @@ public enum ProxyParser {
             "type": "vless", "tag": name, "server": host, "server_port": port,
             "uuid": uuid, "packet_encoding": "xudp",
         ]
-        if !flow.isEmpty { ob["flow"] = flow }
+        if !flow.isEmpty { ob["flow"] = coreFlow(flow) }
         if security == "tls" || security == "reality" {
             var tls: [String: Any] = ["enabled": true, "server_name": sni]
             if let alpn { tls["alpn"] = alpn }
@@ -621,7 +629,7 @@ public enum ProxyParser {
                 var sb: [String: Any] = ["type": proto, "tag": tag, "server": server, "server_port": port]
                 if proto == "vless" {
                     sb["uuid"] = uuid
-                    if !flow.isEmpty { sb["flow"] = flow }
+                    if !flow.isEmpty { sb["flow"] = coreFlow(flow) }
                     sb["packet_encoding"] = "xudp"
                 } else {
                     sb["uuid"] = uuid
