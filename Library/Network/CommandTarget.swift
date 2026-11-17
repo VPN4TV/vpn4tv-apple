@@ -23,4 +23,23 @@ public enum CommandTarget {
     public static func ownedStandaloneClient() throws -> LibboxCommandClient {
         LibboxNewStandaloneCommandClient()!
     }
+
+    /// VPN4TV: the server picked by hand. Selects `tag` in `group` and, when
+    /// that changes the pick (`previous`: the server picked before, nil when
+    /// unknown), closes the connections already open. The core leaves an open
+    /// connection on the server it was opened through, so after a switch a
+    /// browser went on through the old server (support chat 2026-11-17:
+    /// Gemini kept seeing the old server's country). Apps reconnect through
+    /// the new one. As Android ServersScreen.selectServer. Blocks: call it
+    /// off the main thread.
+    public static func selectServer(_ client: LibboxCommandClient, group: String, tag: String, previous: String?) throws {
+        try client.selectOutbound(group, outboundTag: tag)
+        if previous != tag {
+            do {
+                try client.closeConnections()
+            } catch {
+                NSLog("VPN4TV: open connections not closed after the switch: \(error.localizedDescription)")
+            }
+        }
+    }
 }

@@ -473,10 +473,12 @@ public class StatusBarController: NSObject, NSMenuDelegate {
               let groupTag = info["groupTag"],
               let outboundTag = info["outboundTag"]
         else { return }
+        // VPN4TV: the checked item is the current pick; a real switch also closes the open connections.
+        let previous: String? = sender.state == .on ? outboundTag : nil
 
         Task {
             do {
-                try await LibboxNewStandaloneCommandClient()!.selectOutbound(groupTag, outboundTag: outboundTag)
+                try CommandTarget.selectServer(LibboxNewStandaloneCommandClient()!, group: groupTag, tag: outboundTag, previous: previous)
             } catch {
                 showAlert(String(localized: "Couldn't Select the Server"), error: error)
             }

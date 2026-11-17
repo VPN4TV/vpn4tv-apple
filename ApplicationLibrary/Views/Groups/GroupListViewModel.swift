@@ -71,21 +71,24 @@ public class GroupListViewModel: BaseViewModel {
     /// VPN4TV: `onSelected` runs once the core has taken the choice (the
     /// server list tells the system then: VPN4TVIntentDonations).
     public func selectOutbound(groupTag: String, outboundTag: String, onSelected: (() -> Void)? = nil) {
+        var previous: String?
         if let index = groups.firstIndex(where: { $0.tag == groupTag }) {
+            previous = groups[index].selected
             groups[index].selected = outboundTag
         }
         pendingSelections[groupTag] = outboundTag
 
         Task {
-            if await doSelectOutbound(groupTag: groupTag, outboundTag: outboundTag) {
+            if await doSelectOutbound(groupTag: groupTag, outboundTag: outboundTag, previous: previous) {
                 onSelected?()
             }
         }
     }
 
-    private nonisolated func doSelectOutbound(groupTag: String, outboundTag: String) async -> Bool {
+    /// VPN4TV: a real switch also closes the open connections (CommandTarget.selectServer).
+    private nonisolated func doSelectOutbound(groupTag: String, outboundTag: String, previous: String?) async -> Bool {
         do {
-            try await CommandTarget.standaloneClient().selectOutbound(groupTag, outboundTag: outboundTag)
+            try CommandTarget.selectServer(CommandTarget.standaloneClient(), group: groupTag, tag: outboundTag, previous: previous)
             return true
         } catch {
             await MainActor.run {

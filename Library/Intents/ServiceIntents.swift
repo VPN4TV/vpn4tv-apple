@@ -281,6 +281,8 @@
         @MainActor
         public static func select(_ tag: String, in list: List, profile: ExtensionProfile) async throws {
             let started = ProcessInfo.processInfo.systemUptime
+            // The pick so far (recorded on iOS only; nil elsewhere): a real switch closes the open connections.
+            let previous = VPN4TVWidgetState.currentServer()?.selected
             switch profile.liveStatus {
             case .connected, .reasserting:
                 break
@@ -297,7 +299,7 @@
                 try await profile.start()
                 try await waitConnected(profile, since: ProcessInfo.processInfo.systemUptime, startedHere: true)
             }
-            try await selectOutbound(group: list.group, tag: tag)
+            try await selectOutbound(group: list.group, tag: tag, previous: previous)
             VPN4TVWidgetState.recordServer(selected: tag, autoPick: nil)
         }
 
@@ -320,7 +322,7 @@
 
         /// The server list's switch, retried while the core's command server
         /// comes up after a start.
-        private static func selectOutbound(group: String, tag: String) async throws {
+        private static func selectOutbound(group: String, tag: String, previous: String?) async throws {
             let deadline = ProcessInfo.processInfo.systemUptime + selectWait
             while true {
                 do {
@@ -328,7 +330,7 @@
                         guard let client = LibboxNewStandaloneCommandClient() else {
                             throw VPN4TVIntentError.error(String(localized: "The VPN session is unavailable."))
                         }
-                        try client.selectOutbound(group, outboundTag: tag)
+                        try CommandTarget.selectServer(client, group: group, tag: tag, previous: previous)
                     }.value
                     return
                 } catch {

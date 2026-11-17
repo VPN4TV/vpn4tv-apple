@@ -1373,9 +1373,10 @@ public struct VPN4TVHomeView: View {
             if let group = serverGroup, group.items.contains(where: { $0.tag == tag }) {
                 guard group.selected != tag else { return }
                 let groupTag = group.tag
+                let previous = group.selected
                 do {
                     try await Task.detached(priority: .userInitiated) {
-                        try CommandTarget.standaloneClient().selectOutbound(groupTag, outboundTag: tag)
+                        try CommandTarget.selectServer(CommandTarget.standaloneClient(), group: groupTag, tag: tag, previous: previous)
                     }.value
                 } catch {
                     alert = AlertState(action: "select outbound", error: error)
