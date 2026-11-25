@@ -210,13 +210,23 @@ public enum ConfigGenerator {
         return outbound.str("server") == BridgePorts.socksHost && (type == "socks" || type == "vless")
     }
 
-    /// True when root (a generated config) can send DNS through one of our bridges.
-    /// Remote DNS then goes over TCP: olcRTC carries nothing else, and over Outline,
-    /// AmneziaWG and xray the bridge's TCP path is the one known to work.
-    /// ConfigUpgrade checks it on saved configs (ConfigTransforms no longer puts
-    /// a UDP server into dns-remote).
+    /// True when root (a generated config) can send DNS through one of our bridges,
+    /// or through a proxy that carries no UDP at all (carriesNoUdp). Remote DNS then
+    /// goes over TCP: olcRTC and naive carry nothing else (the core refuses UDP for a
+    /// chosen naive server, 2026-11-25), and over Outline, AmneziaWG and xray the
+    /// bridge's TCP path is the one known to work. ConfigUpgrade checks it on saved
+    /// configs (ConfigTransforms no longer puts a UDP server into dns-remote). As
+    /// Android's dnsOverTcp.
     static func dnsOverTcp(_ root: [String: Any]) -> Bool {
-        (root["outbounds"] as? [[String: Any]] ?? []).contains(where: isBridgeOutbound)
+        (root["outbounds"] as? [[String: Any]] ?? []).contains { isBridgeOutbound($0) || carriesNoUdp($0) }
+    }
+
+    /// outbound is a proxy sing-box cannot send UDP through (carriesUdp): naive
+    /// without UDP over TCP (our naive servers are Caddy's forwardproxy, which does
+    /// not speak it), http, the socks outbound to olcRTC. Groups, direct and the
+    /// like are not proxies. As Android's carriesNoUdp.
+    static func carriesNoUdp(_ outbound: [String: Any]) -> Bool {
+        !["selector", "urltest", "direct", "block", "dns"].contains(outbound.str("type")) && !carriesUdp(outbound)
     }
 
     /// The TCP form of a DNS server type, for DNS that must not go over UDP: plain
@@ -260,7 +270,7 @@ public enum ConfigGenerator {
         // with the real address, because no bridge carried UDP. Where a bridge can
         // be picked, the remote server is asked over TCP (see dnsOverTcp).
         let allBridged = proxies.allSatisfy(isBridged)
-        let overTcp = proxies.contains(where: reachesBridge)
+        let overTcp = proxies.contains { reachesBridge($0) || carriesNoUdp($0.outbound) }
         let dns = ProxyParser.lastDns
 
         func parseDnsUrl(_ url: String) -> (String, String) {

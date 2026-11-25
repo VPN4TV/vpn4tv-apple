@@ -399,6 +399,27 @@ final class ConfigGeneratorTests: XCTestCase {
                                 outbound: ["type": "vless", "tag": "VL", "server": "192.0.2.60", "server_port": 443,
                                            "uuid": "a3482e88-686a-4a58-8126-99c9df64b7bf", "packet_encoding": "xudp"])
         XCTAssertFalse(ConfigGenerator.dnsOverTcp(try generate(vless)))
+        // naive carries no UDP (our naive servers are Caddy, without UDP over TCP):
+        // chosen by hand it leaves a UDP DNS server without an answer.
+        let naive = ProxyConfig(tag: "AL11N", type: "naive", server: "n.example.net", serverPort: 443,
+                                outbound: ["type": "naive", "tag": "AL11N", "server": "n.example.net", "server_port": 443,
+                                           "username": "u", "password": "p",
+                                           "tls": ["enabled": true, "server_name": "n.example.net"]])
+        XCTAssertTrue(ConfigGenerator.dnsOverTcp(try generate(naive)))
+        XCTAssertTrue(ConfigGenerator.dnsOverTcp(try generate(vless, naive)))
+    }
+
+    func testAProxyWithoutUdpIsOneThatCannotCarryItNotAGroup() {
+        XCTAssertTrue(ConfigGenerator.carriesNoUdp(["type": "naive"]))
+        XCTAssertFalse(ConfigGenerator.carriesNoUdp(["type": "naive", "udp_over_tcp": ["enabled": true]]))
+        XCTAssertTrue(ConfigGenerator.carriesNoUdp(["type": "http"]))
+        XCTAssertTrue(ConfigGenerator.carriesNoUdp(["type": "socks", "network": "tcp"]))
+        for type in ["vless", "hysteria2", "trojan", "shadowsocks", "socks"] {
+            XCTAssertFalse(ConfigGenerator.carriesNoUdp(["type": type]), type)
+        }
+        for type in ["selector", "urltest", "direct", "block", "dns"] {
+            XCTAssertFalse(ConfigGenerator.carriesNoUdp(["type": type]), type)
+        }
     }
 
     func testTcpDnsTypes() {
