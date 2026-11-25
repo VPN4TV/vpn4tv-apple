@@ -30,7 +30,7 @@ enum BridgeAuth {
         return id
     }()
 
-    private static func randomHex(_ count: Int) -> String {
+    static func randomHex(_ count: Int) -> String {
         var bytes = [UInt8](repeating: 0, count: count)
         if SecRandomCopyBytes(kSecRandomDefault, count, &bytes) != errSecSuccess {
             bytes = (0 ..< count).map { _ in UInt8.random(in: .min ... .max) }

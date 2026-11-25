@@ -1,5 +1,6 @@
 @testable import Library
 import Foundation
+import Network
 import XCTest
 
 /// Port of OutlineDynamicKeysTest.kt.
@@ -147,6 +148,99 @@ final class OutlineDynamicKeysTests: XCTestCase {
         XCTAssertNil(OutlineDynamicKeys.withoutServers(["a", "b", "plain"], config: config))
         let foreign = #"{"outbounds":[{"type":"socks","tag":"a","server":"127.0.0.1","server_port":43890}]}"#
         XCTAssertEqual(OutlineDynamicKeys.withoutServers(["a"], config: foreign), foreign)
+    }
+
+    // MARK: the fetch after the start, through the core's entry
+
+    func testTheEntryGoesInWithItsUserAndARuleAheadOfAllOthersToSelect() throws {
+        let config = """
+        {"inbounds":[{"type":"tun","tag":"tun-in"}],
+         "outbounds":[
+            {"type":"selector","tag":"select","outbounds":["auto","a"],"default":"auto"},
+            {"type":"urltest","tag":"auto","outbounds":["a"]},
+            {"type":"direct","tag":"a"}],
+         "route":{"rules":[{"action":"sniff"},{"protocol":"dns","action":"hijack-dns"}],"final":"select"}}
+        """
+        let entry = OutlineDynamicKeys.Entry(port: 50123, username: "u", password: "p")
+        let root = jsonObject(try XCTUnwrap(OutlineDynamicKeys.withEntry(entry, config: config)))
+        let inbounds = root.objects("inbounds")
+        XCTAssertEqual(inbounds.map { $0["tag"] as? String }, ["tun-in", "vpn4tv-outline-key"])
+        XCTAssertEqual(inbounds[1]["type"] as? String, "socks")
+        XCTAssertEqual(inbounds[1]["listen"] as? String, BridgePorts.socksHost)
+        XCTAssertEqual(inbounds[1]["listen_port"] as? Int, 50123)
+        XCTAssertEqual(inbounds[1]["users"] as? [[String: String]], [["username": "u", "password": "p"]])
+        let rules = (root["route"] as? [String: Any])?["rules"] as? [[String: Any]] ?? []
+        XCTAssertEqual(rules.count, 3)
+        XCTAssertEqual(rules[0]["inbound"] as? [String], ["vpn4tv-outline-key"])
+        XCTAssertEqual(rules[0]["action"] as? String, "route")
+        XCTAssertEqual(rules[0]["outbound"] as? String, "select")
+        XCTAssertEqual(rules[1]["action"] as? String, "sniff")
+        // Not our groups: no entry, no fetch after the start.
+        XCTAssertNil(OutlineDynamicKeys.withEntry(entry, config: #"{"outbounds":[{"type":"direct","tag":"direct"}]}"#))
+    }
+
+    func testAFreshEntryHasAFreePortAPairOfItsOwnAndASessionThatNeverGoesAround() throws {
+        let a = try XCTUnwrap(OutlineDynamicKeys.Entry.fresh())
+        let b = try XCTUnwrap(OutlineDynamicKeys.Entry.fresh())
+        XCTAssertNotEqual(a.password, b.password)
+        XCTAssertNotEqual(a.username, b.username)
+        XCTAssertEqual(a.password.count, 48)
+        // Free: a listener can take it.
+        let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(socket) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = UInt16(a.port).bigEndian
+        address.sin_addr.s_addr = inet_addr(BridgePorts.socksHost)
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(socket, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        XCTAssertEqual(bound, 0)
+        if #available(macOS 14.0, *) {
+            let proxies = a.session().configuration.proxyConfigurations
+            XCTAssertEqual(proxies.count, 1)
+            XCTAssertEqual(proxies.first?.allowFailover, false)
+        }
+    }
+
+    func testTheFetchAfterTheStartTakesOnlyItsPortsAndLeavesTheOthersAsTheyAre() async throws {
+        let sidecar = """
+        {"endpoints":[
+            {"dynamicUrl":"ssconf://a.example/k","url":"ss://a@1.1.1.1:1#a","port":43890},
+            {"dynamicUrl":"ssconf://b.example/k","port":43891}
+        ]}
+        """
+        let asked = Limits()
+        let resolution = await OutlineDynamicKeys.resolve(
+            sidecar, onlyPorts: [43891], waitWithEarlier: 20, waitWithoutEarlier: 20,
+            fetch: { url, seconds in
+                await asked.add(url, seconds)
+                return Fetch(url: "ss://b@2.2.2.2:2#b", error: nil)
+            },
+            cache: nil
+        )
+        let all = await asked.all
+        XCTAssertEqual(all, ["ssconf://b.example/k": 20])
+        XCTAssertEqual(resolution.outcomes.map(\.port), [43891])
+        XCTAssertEqual(resolution.outcomes.map(\.state), [.fetched])
+        XCTAssertEqual(resolution.outcomes.map(\.changed), [true])
+        let urls = jsonObject(resolution.sidecar).objects("endpoints").map { $0["url"] as? String }
+        XCTAssertEqual(urls, ["ss://a@1.1.1.1:1#a", "ss://b@2.2.2.2:2#b"])
+    }
+
+    func testTheFetchAfterTheStartReplacesTheOutcomesOfItsPortsAndSaysSo() {
+        typealias O = OutlineDynamicKeys.Outcome
+        let old = [
+            O(host: "a.example", port: 43890, state: .kept, reason: "x", changed: false),
+            O(host: "b.example", port: 43891, state: .none, reason: "x", changed: false),
+        ]
+        let new = [O(host: "b.example", port: 43891, state: .fetched, reason: nil, changed: true)]
+        XCTAssertEqual(OutlineDynamicKeys.merged(old, with: new), [old[0], new[0]])
+        XCTAssertEqual(OutlineDynamicKeys.line(new[0], again: true),
+                       "outline key from b.example (port 43891), again after the start: fetched, a new one")
+        XCTAssertEqual(OutlineDynamicKeys.line(old[0], again: true),
+                       "outline key from a.example (port 43890), again after the start: not fetched (x), the last one that worked is used")
     }
 }
 

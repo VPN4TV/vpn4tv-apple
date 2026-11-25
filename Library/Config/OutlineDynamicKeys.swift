@@ -1,4 +1,5 @@
 import Foundation
+import Network
 
 /// Outline dynamic access keys (ssconf://).
 ///
@@ -22,11 +23,29 @@ import Foundation
 /// the start stops with the reason). As Android OutlineDynamicKeys and
 /// OutlineKeyCheck. The link itself is the key: it never goes to a log, only
 /// its host.
+///
+/// The keys that did not come are fetched again 5 and 20 s after the start,
+/// through the core and out through the server in use, where a key host blocked
+/// on the user's network is often reachable (Android does it through its tun).
+/// The extension's own connections do not ride its tunnel, so the core gets a
+/// SOCKS5 entry on loopback for the session (`Entry`) with a password of its
+/// own: without one any process on the device could go out through our server
+/// and learn its address, the leak BridgeAuth closed for the bridges. The
+/// fetch goes there through the system's proxy settings, which carry a password
+/// from macOS 14, iOS 17 and tvOS 17; older systems go without it.
 public enum OutlineDynamicKeys {
     /// How long a start waits for a key when the last one that worked is there to fall back on.
     static let waitWithEarlier: TimeInterval = 6
     /// How long it waits when there is none (the start watchdog allows 45 s).
     static let waitWithoutEarlier: TimeInterval = 20
+    /// The pauses before the fetches after the start (at 5 and at 20 s): the
+    /// first lets "auto" test its servers. As Android and the desktop client.
+    static let againPauses: [TimeInterval] = [5, 15]
+    /// Whether this system can fetch through the core's entry (`Entry.session`).
+    static var canFetchAgain: Bool {
+        if #available(macOS 14.0, iOS 17.0, tvOS 17.0, *) { return true }
+        return false
+    }
     private static let cachePrefix = "vpn4tv.outlineKey."
 
     public enum State: String, Sendable {
@@ -90,11 +109,28 @@ public enum OutlineDynamicKeys {
     /// `waitWithoutEarlier` when none is. Never throws: a key that does not
     /// come keeps the cached one.
     public static func resolve(_ outlineJSON: String) async -> Resolution {
-        await resolve(outlineJSON, waitWithEarlier: waitWithEarlier, waitWithoutEarlier: waitWithoutEarlier, fetch: fetchKey, cache: store)
+        await resolve(
+            outlineJSON, waitWithEarlier: waitWithEarlier, waitWithoutEarlier: waitWithoutEarlier,
+            fetch: { await fetchKey($0, $1, session: .shared) }, cache: store
+        )
+    }
+
+    /// The keys of the endpoints on `onlyPorts` again, after the start, through
+    /// the core's `Entry`, each waited for `waitWithoutEarlier`. The other
+    /// endpoints stay as they are in `outlineJSON`.
+    @available(macOS 14.0, iOS 17.0, tvOS 17.0, *)
+    static func resolveAgain(_ outlineJSON: String, onlyPorts: Set<Int>, through entry: Entry) async -> Resolution {
+        let session = entry.session()
+        defer { session.finishTasksAndInvalidate() }
+        return await resolve(
+            outlineJSON, onlyPorts: onlyPorts, waitWithEarlier: waitWithoutEarlier, waitWithoutEarlier: waitWithoutEarlier,
+            fetch: { await fetchKey($0, $1, session: session) }, cache: store
+        )
     }
 
     static func resolve(
         _ outlineJSON: String,
+        onlyPorts: Set<Int>? = nil,
         waitWithEarlier: TimeInterval,
         waitWithoutEarlier: TimeInterval,
         fetch: @escaping @Sendable (String, TimeInterval) async -> Fetch,
@@ -115,6 +151,7 @@ public enum OutlineDynamicKeys {
         }
         let jobs = endpoints.indices.compactMap { index -> Job? in
             guard let dynamicURL = endpoints[index]["dynamicUrl"] as? String, !dynamicURL.isEmpty else { return nil }
+            if let onlyPorts, !onlyPorts.contains((endpoints[index]["port"] as? Int) ?? 0) { return nil }
             let own = ((endpoints[index]["url"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
             let previous = cache?.string(forKey: cachePrefix + dynamicURL) ?? own
             return Job(index: index, dynamicURL: dynamicURL, previous: previous)
@@ -182,12 +219,12 @@ public enum OutlineDynamicKeys {
         }
     }
 
-    private static func fetchKey(_ urlString: String, _ seconds: TimeInterval) async -> Fetch {
+    static func fetchKey(_ urlString: String, _ seconds: TimeInterval, session: URLSession) async -> Fetch {
         guard let url = URL(string: urlString) else { return Fetch(url: nil, error: "not a link") }
         var request = URLRequest(url: url)
         request.timeoutInterval = seconds
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
                 return Fetch(url: nil, error: "HTTP \(http.statusCode)")
             }
@@ -241,9 +278,9 @@ public enum OutlineDynamicKeys {
         return out
     }
 
-    /// The line support reads for one key.
-    static func line(_ outcome: Outcome) -> String {
-        let head = "outline key from \(outcome.host) (port \(outcome.port))"
+    /// The line support reads for one key; `again`: the fetch after the start.
+    static func line(_ outcome: Outcome, again: Bool = false) -> String {
+        let head = "outline key from \(outcome.host) (port \(outcome.port))" + (again ? ", again after the start" : "")
         switch outcome.state {
         case .fetched:
             return "\(head): fetched" + (outcome.changed ? ", a new one" : "")
@@ -290,6 +327,91 @@ public enum OutlineDynamicKeys {
         if alive == 0 { return nil }
         root["outbounds"] = outbounds
         return BridgeAuth.serialize(root) ?? config
+    }
+
+    /// What the bridge runs with now: `old` with the outcomes of a fetch after
+    /// the start in place of those of the same ports.
+    static func merged(_ old: [Outcome], with new: [Outcome]) -> [Outcome] {
+        let byPort = Dictionary(new.map { ($0.port, $0) }, uniquingKeysWith: { $1 })
+        return old.map { byPort[$0.port] ?? $0 }
+    }
+
+    /// The core's SOCKS5 entry for the fetch after the start: on loopback, on
+    /// a port free when it is drawn, with a user and password of its own per
+    /// start. Nobody else knows them, so it is no way out for other processes.
+    struct Entry: Sendable, Equatable {
+        static let tag = "vpn4tv-outline-key"
+        let port: Int
+        let username: String
+        let password: String
+
+        /// Nil when no port could be had.
+        static func fresh() -> Entry? {
+            guard let port = freeLoopbackPort() else { return nil }
+            return Entry(port: port, username: BridgeAuth.randomHex(8), password: BridgeAuth.randomHex(24))
+        }
+
+        /// A session whose every connection goes through the entry and never
+        /// around it.
+        @available(macOS 14.0, iOS 17.0, tvOS 17.0, *)
+        func session() -> URLSession {
+            var proxy = ProxyConfiguration(socksv5Proxy: .hostPort(
+                host: NWEndpoint.Host(BridgePorts.socksHost),
+                port: NWEndpoint.Port(integerLiteral: UInt16(clamping: port))
+            ))
+            proxy.applyCredential(username: username, password: password)
+            proxy.allowFailover = false
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.proxyConfigurations = [proxy]
+            return URLSession(configuration: configuration)
+        }
+    }
+
+    /// The config with `entry` in: a socks inbound with its user, and a rule
+    /// ahead of all the others that sends what comes in there to "select", the
+    /// server in use, so neither Russia direct nor any other rule takes it out
+    /// past the servers. Nil when the config has no "select" group of ours.
+    static func withEntry(_ entry: Entry, config: String) -> String? {
+        guard var root = JSON.object(config),
+              let outbounds = root["outbounds"] as? [[String: Any]],
+              outbounds.contains(where: { $0.str("tag") == "select" && $0.str("type") == "selector" })
+        else { return nil }
+        var inbounds = root["inbounds"] as? [[String: Any]] ?? []
+        inbounds.append([
+            "type": "socks",
+            "tag": Entry.tag,
+            "listen": BridgePorts.socksHost,
+            "listen_port": entry.port,
+            "users": [["username": entry.username, "password": entry.password]],
+        ])
+        root["inbounds"] = inbounds
+        var route = root["route"] as? [String: Any] ?? [:]
+        var rules = route["rules"] as? [Any] ?? []
+        rules.insert(["inbound": [Entry.tag], "action": "route", "outbound": "select"], at: 0)
+        route["rules"] = rules
+        root["route"] = route
+        return BridgeAuth.serialize(root)
+    }
+
+    /// A loopback port nothing listens on now: the system's pick for a socket
+    /// bound to port 0, which the core binds next.
+    static func freeLoopbackPort() -> Int? {
+        let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
+        guard socket >= 0 else { return nil }
+        defer { close(socket) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = 0
+        address.sin_addr.s_addr = inet_addr(BridgePorts.socksHost)
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(socket, $0, length) == 0 && getsockname(socket, $0, &length) == 0
+            }
+        }
+        let port = Int(UInt16(bigEndian: address.sin_port))
+        return bound && port > 0 ? port : nil
     }
 
     /// SIP002, the shape the outline bridge already takes.

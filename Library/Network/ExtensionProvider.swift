@@ -30,6 +30,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     private var lockedStopping = false
     private var reloadTickets = 0
     private var pendingReload: (ticket: Int, options: [String: NSObject])?
+    /// VPN4TV: the fetch of the Outline keys after the start (fetchOutlineKeysAgain).
+    private var lockedOutlineAgain: Task<Void, Never>?
 
     public var tunnelOptions: [String: NSObject]? {
         get { locked { lockedTunnelOptions } }
@@ -438,6 +440,62 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
     }
 
+    /// VPN4TV: the Outline keys that did not come before this start, fetched
+    /// again 5 and 20 s after it, out through the server in use: the core's
+    /// entry for it (OutlineDynamicKeys.Entry) takes the fetch there. A key
+    /// that comes goes to the Outline bridge, restarted with it; a server that
+    /// had no key and has one now comes back to the groups by a reload. As
+    /// Android BoxService.fetchOutlineKeysAgain, which goes through its tun.
+    /// `leftOut`: the ports of the servers this start took out of the groups.
+    private func fetchOutlineKeysAgain(through entry: OutlineDynamicKeys.Entry?, ports: Set<Int>, leftOut: Set<Int>) {
+        guard !ports.isEmpty else { return }
+        guard #available(macOS 14.0, iOS 17.0, tvOS 17.0, *) else {
+            writeLog(3, "WARN outline keys are not fetched again after the start on this system: that needs macOS 14, iOS 17 or tvOS 17")
+            return
+        }
+        guard let entry else {
+            writeLog(3, "WARN outline keys are not fetched again after the start: the core has no entry for it")
+            return
+        }
+        let task = Task { [weak self] in
+            var left = ports
+            for pause in OutlineDynamicKeys.againPauses {
+                try? await Task.sleep(nanoseconds: UInt64(pause * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                let again = await BridgeOrchestrator.fetchOutlineAgain(ports: left, through: entry)
+                guard !Task.isCancelled, let self else { return }
+                for outcome in again.outcomes {
+                    let warn = outcome.state != .fetched
+                    self.writeLog(warn ? 3 : 4, (warn ? "WARN " : "INFO ") + OutlineDynamicKeys.line(outcome, again: true))
+                }
+                if let error = again.restartError {
+                    self.writeLog(3, "WARN outline bridge did not restart with the keys fetched after the start: \(error)")
+                    return
+                }
+                // Measured against what this start left out, not against the
+                // bridge's record, which a fetch of an earlier start may have
+                // brought up to date while this one was starting.
+                if again.applied, again.outcomes.contains(where: { $0.state == .fetched && leftOut.contains($0.port) }) {
+                    self.writeLog(4, "INFO reloading: servers that had no Outline key have one now")
+                    // A task of its own: the reload's start cancels this one.
+                    Task { [weak self] in try? await self?.reloadService() }
+                    return
+                }
+                left.subtract(again.outcomes.filter { $0.state == .fetched }.map(\.port))
+                if left.isEmpty { return }
+            }
+        }
+        locked { lockedOutlineAgain = task }
+    }
+
+    private func cancelOutlineKeysAgain() {
+        let task: Task<Void, Never>? = locked {
+            defer { lockedOutlineAgain = nil }
+            return lockedOutlineAgain
+        }
+        task?.cancel()
+    }
+
     /// VPN4TV: the step the start or reload under way is at, for its watchdog's report.
     private func setPhase(_ phase: String) {
         lifecycle?.phase = phase
@@ -504,6 +562,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
         }
         let startOptions = tunnelOptions
+        // VPN4TV: the keys a fetch after the last start brings are not for this one.
+        cancelOutlineKeysAgain()
 
         // VPN4TV: bring the embedded bridges (xray/outline/wireproxy/olcrtc) in
         // line with the profile BEFORE the sing-box service starts, so its
@@ -559,6 +619,19 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             BridgeOrchestrator.optionOlcrtc, BridgeOrchestrator.optionTrustTunnel,
         ].map { startOptions?[$0] as? String })
         let base = BridgePortBase.applyToSingbox(BridgeAuth.applyToSingbox(servedContent), served: served)
+        // VPN4TV: the keys that did not come are fetched again after the start
+        // through the core's own entry (OutlineDynamicKeys.Entry), drawn right
+        // before each start of the core so that its port is still free then.
+        let againPorts = Set(outlineKeys.filter { $0.state != .fetched }.map(\.port))
+        var fetchEntry: OutlineDynamicKeys.Entry?
+        func withFetchEntry(_ content: String) -> String {
+            fetchEntry = nil
+            guard !againPorts.isEmpty, OutlineDynamicKeys.canFetchAgain, let entry = OutlineDynamicKeys.Entry.fresh(),
+                  let with = OutlineDynamicKeys.withEntry(entry, config: content)
+            else { return content }
+            fetchEntry = entry
+            return with
+        }
         setPhase(stage + "russia-direct")
         var routed = await russiaDirect.prepare(base, startOptions: startOptions)
         do {
@@ -566,7 +639,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             // VPN4TV: the core's start is the last part of the start or reload,
             // under the watchdog that covers all of it (startTunnel, reload).
             setPhase(stage + "service")
-            try await startOrReloadService(routed.content, options)
+            try await startOrReloadService(withFetchEntry(routed.content), options)
         } catch let error as StartAbandoned {
             russiaDirect.onStopped()
             throw error
@@ -583,7 +656,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             Self.logger.warning("start with Russia direct failed, retrying without it: \(error.localizedDescription, privacy: .public)")
             do {
                 setPhase(stage + "service:without-russia-direct")
-                try await startOrReloadService(fallback, options)
+                try await startOrReloadService(withFetchEntry(fallback), options)
             } catch let retryError as StartAbandoned {
                 russiaDirect.onStopped()
                 throw retryError
@@ -600,6 +673,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         logRussiaDirect(routed)
         logOutlineKeys(outlineKeys, left: deadOutline)
+        fetchOutlineKeysAgain(
+            through: fetchEntry, ports: againPorts,
+            leftOut: Set(outlineKeys.filter { $0.state == .none }.map(\.port))
+        )
         russiaDirect.onRunning(routed) { [weak self] in
             guard let self else { return false }
             return self.commandServer != nil && !self.stopping
@@ -630,6 +707,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     #endif
 
     func stopService() {
+        cancelOutlineKeysAgain()
         do {
             try commandServer?.closeService()
         } catch {

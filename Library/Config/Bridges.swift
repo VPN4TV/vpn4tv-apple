@@ -145,6 +145,9 @@ enum BridgeOrchestrator {
     /// started with (the last fetch; a reload that keeps the bridge fetches
     /// nothing and keeps these). Empty without dynamic keys.
     private static var outlineKeys: [OutlineDynamicKeys.Outcome] = []
+    /// VPN4TV: the sidecar the running Outline bridge was started from, its
+    /// dynamic keys filled in (before the credentials and this install's ports).
+    private static var outlineResolved: String?
 
     static var outlineOutcomes: [OutlineDynamicKeys.Outcome] {
         lock.lock(); defer { lock.unlock() }
@@ -186,6 +189,7 @@ enum BridgeOrchestrator {
         lock.lock(); defer { lock.unlock() }
         generation += 1
         outlineKeys = []
+        outlineResolved = nil
         stopAllLocked()
     }
 
@@ -215,18 +219,79 @@ enum BridgeOrchestrator {
             guard let config = wanted[kind] else {
                 stop(kind)
                 running[kind] = nil
+                if kind == .outline { outlineResolved = nil }
                 continue
             }
             do {
                 // Not recorded when it did not start, so the next sync tries again.
                 running[kind] = try start(kind, config, resolvedOutline: resolvedOutline) ? config : nil
+                if kind == .outline { outlineResolved = running[kind] == nil ? nil : (resolvedOutline ?? config) }
             } catch {
                 // VPN4TV: only this one is down (a start replaces the bridge of
                 // its kind); the others stay as they are.
                 running[kind] = nil
+                if kind == .outline { outlineResolved = nil }
                 throw error
             }
         }
+    }
+
+    /// VPN4TV: what a fetch after the start made of the keys: its outcomes,
+    /// whether they went to the running Outline bridge (`applied`: not when
+    /// the bridges changed or stopped meanwhile), and why the bridge did not
+    /// restart with the keys that came.
+    struct OutlineAgain: Sendable {
+        var outcomes: [OutlineDynamicKeys.Outcome] = []
+        var applied = false
+        var restartError: String?
+    }
+
+    /// VPN4TV: the Outline keys of `ports` that did not come before the start,
+    /// fetched again through the core's `entry`. Keys that come go to the
+    /// running Outline bridge, restarted with them, unless the bridges changed
+    /// or stopped while they were fetched: then they are not for the bridges
+    /// running now (they are in the cache for the next start all the same).
+    /// As Android BoxService.fetchOutlineKeysAgain / restartOutline.
+    @available(macOS 14.0, iOS 17.0, tvOS 17.0, *)
+    static func fetchOutlineAgain(ports: Set<Int>, through entry: OutlineDynamicKeys.Entry) async -> OutlineAgain {
+        let (raw, resolved, generation): (String?, String?, Int) = {
+            lock.lock(); defer { lock.unlock() }
+            return (running[.outline], outlineResolved, self.generation)
+        }()
+        guard let raw, let resolved else { return OutlineAgain() }
+        let resolution = await OutlineDynamicKeys.resolveAgain(resolved, onlyPorts: ports, through: entry)
+        var again = OutlineAgain(outcomes: resolution.outcomes)
+        do {
+            again.applied = try await BlockingIO.run {
+                try restartOutline(raw: raw, from: resolved, to: resolution.sidecar, outcomes: resolution.outcomes, generation: generation)
+            }
+        } catch {
+            again.restartError = error.localizedDescription
+        }
+        return again
+    }
+
+    /// False when the bridges changed or stopped since the fetch began. The
+    /// bridge restarts only when a key differs from the one it runs with.
+    private static func restartOutline(
+        raw: String, from resolved: String, to updated: String, outcomes: [OutlineDynamicKeys.Outcome], generation: Int
+    ) throws -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard generation == self.generation, running[.outline] == raw, outlineResolved == resolved else { return false }
+        if updated != resolved {
+            do {
+                running[.outline] = try start(.outline, raw, resolvedOutline: updated) ? raw : nil
+                outlineResolved = running[.outline] == nil ? nil : updated
+            } catch {
+                // A failed start leaves no Outline bridge: its servers are refused,
+                // as before the fetch, until the next start or reload.
+                running[.outline] = nil
+                outlineResolved = nil
+                throw error
+            }
+        }
+        outlineKeys = OutlineDynamicKeys.merged(outlineKeys, with: outcomes)
+        return true
     }
 
     /// A start replaces a running bridge of the same kind. False when there was
@@ -264,5 +329,6 @@ enum BridgeOrchestrator {
     private static func stopAllLocked() {
         for kind in Kind.allCases { stop(kind) }
         running.removeAll()
+        outlineResolved = nil
     }
 }
