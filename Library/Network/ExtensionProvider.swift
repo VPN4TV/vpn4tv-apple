@@ -418,6 +418,26 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         commandServer?.writeMessage(prepared.warn ? 3 : 4, message: (prepared.warn ? "WARN " : "INFO ") + line)
     }
 
+    /// VPN4TV: a line for support per Outline dynamic key, after the start (a
+    /// start clears the core's log), and which servers were taken out.
+    private func logOutlineKeys(_ outcomes: [OutlineDynamicKeys.Outcome], left dead: Set<String>) {
+        for outcome in outcomes {
+            let line = OutlineDynamicKeys.line(outcome)
+            let warn = outcome.state != .fetched
+            if warn {
+                Self.logger.warning("\(line, privacy: .public)")
+            } else {
+                Self.logger.info("\(line, privacy: .public)")
+            }
+            commandServer?.writeMessage(warn ? 3 : 4, message: (warn ? "WARN " : "INFO ") + line)
+        }
+        if !dead.isEmpty {
+            let line = "servers without an Outline key, out of the groups for this session: \(dead.sorted().joined(separator: ", "))"
+            Self.logger.warning("\(line, privacy: .public)")
+            commandServer?.writeMessage(3, message: "WARN " + line)
+        }
+    }
+
     /// VPN4TV: the step the start or reload under way is at, for its watchdog's report.
     private func setPhase(_ phase: String) {
         lifecycle?.phase = phase
@@ -508,6 +528,25 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         try checkStop()
 
+        // VPN4TV: a server whose Outline key never came has no bridge, and
+        // every connection through it is refused (support case 2026-11-24).
+        // It goes out of "select" and "auto" for this session; with no other
+        // server the start stops with the reason instead of "Connected" with
+        // nothing working (OutlineDynamicKeys.withoutServers).
+        let outlineKeys = BridgeOrchestrator.outlineOutcomes
+        let deadOutline = OutlineDynamicKeys.deadTags(config: configContent, outcomes: outlineKeys)
+        guard let servedContent = OutlineDynamicKeys.withoutServers(deadOutline, config: configContent) else {
+            for outcome in outlineKeys {
+                writeLog(outcome.state == .fetched ? 4 : 3, (outcome.state == .fetched ? "INFO " : "WARN ") + OutlineDynamicKeys.line(outcome))
+            }
+            let details = outlineKeys.filter { $0.state == .none }.map { "\($0.host): \($0.reason ?? "")" }.joined(separator: "; ")
+            throw ExtensionStartupError(
+                // The extension bundles no strings of its own; Library's carry this one.
+                String(localized: "Couldn’t get the Outline key: the site that gives it out can’t be reached from your network or answered with an error. Ask the key’s provider for a regular key that starts with ss://.", bundle: Bundle(for: ExtensionProvider.self))
+                    + (details.isEmpty ? "" : "\n\n" + details)
+            )
+        }
+
         let options = LibboxOverrideOptions()
         // The bridges require the BridgeAuth pair; it goes into the config in
         // memory only, never into the stored profile. That is the base, the
@@ -519,7 +558,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             BridgeOrchestrator.optionXray, BridgeOrchestrator.optionOutline, BridgeOrchestrator.optionWireproxy,
             BridgeOrchestrator.optionOlcrtc, BridgeOrchestrator.optionTrustTunnel,
         ].map { startOptions?[$0] as? String })
-        let base = BridgePortBase.applyToSingbox(BridgeAuth.applyToSingbox(configContent), served: served)
+        let base = BridgePortBase.applyToSingbox(BridgeAuth.applyToSingbox(servedContent), served: served)
         setPhase(stage + "russia-direct")
         var routed = await russiaDirect.prepare(base, startOptions: startOptions)
         do {
@@ -560,6 +599,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             )
         }
         logRussiaDirect(routed)
+        logOutlineKeys(outlineKeys, left: deadOutline)
         russiaDirect.onRunning(routed) { [weak self] in
             guard let self else { return false }
             return self.commandServer != nil && !self.stopping

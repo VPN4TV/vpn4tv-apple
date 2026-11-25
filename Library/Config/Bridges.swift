@@ -141,6 +141,15 @@ enum BridgeOrchestrator {
     /// VPN4TV: bumped by stopAll(). A sync that was waiting on an Outline key
     /// while the tunnel stopped starts nothing afterwards.
     private static var generation = 0
+    /// VPN4TV: what became of the Outline dynamic keys the running bridge was
+    /// started with (the last fetch; a reload that keeps the bridge fetches
+    /// nothing and keeps these). Empty without dynamic keys.
+    private static var outlineKeys: [OutlineDynamicKeys.Outcome] = []
+
+    static var outlineOutcomes: [OutlineDynamicKeys.Outcome] {
+        lock.lock(); defer { lock.unlock() }
+        return outlineKeys
+    }
 
     /// VPN4TV: `phase` hears which step runs, for the start watchdog's report.
     static func sync(
@@ -156,21 +165,27 @@ enum BridgeOrchestrator {
         // when the host is blocked. Only for a changed config: a reload that
         // keeps the bridge running costs no fetch.
         var resolvedOutline: String?
+        var outlineKeys: [OutlineDynamicKeys.Outcome]?
         if let outline = wanted[.outline], outline != runningConfig(.outline) {
             phase?("bridges:outline-key")
-            resolvedOutline = await OutlineDynamicKeys.resolve(outline)
+            let resolution = await OutlineDynamicKeys.resolve(outline)
+            resolvedOutline = resolution.sidecar
+            outlineKeys = resolution.outcomes
+        } else if wanted[.outline] == nil {
+            outlineKeys = []
         }
         phase?("bridges:start")
         // VPN4TV: the LibboxStart* calls block: on BlockingIO's queue, not on
         // the Swift concurrency pool.
         try await BlockingIO.run {
-            try apply(wanted, resolvedOutline: resolvedOutline, generation: generation)
+            try apply(wanted, resolvedOutline: resolvedOutline, outlineKeys: outlineKeys, generation: generation)
         }
     }
 
     static func stopAll() {
         lock.lock(); defer { lock.unlock() }
         generation += 1
+        outlineKeys = []
         stopAllLocked()
     }
 
@@ -184,12 +199,17 @@ enum BridgeOrchestrator {
         return running[kind]
     }
 
-    private static func apply(_ wanted: [Kind: String], resolvedOutline: String?, generation: Int) throws {
+    private static func apply(
+        _ wanted: [Kind: String], resolvedOutline: String?, outlineKeys: [OutlineDynamicKeys.Outcome]?, generation: Int
+    ) throws {
         lock.lock(); defer { lock.unlock() }
         guard generation == self.generation else {
             throw NSError(domain: "BridgeOrchestrator", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "the bridges were stopped meanwhile",
             ])
+        }
+        if let outlineKeys {
+            self.outlineKeys = outlineKeys
         }
         for kind in Kind.allCases where wanted[kind] != running[kind] {
             guard let config = wanted[kind] else {

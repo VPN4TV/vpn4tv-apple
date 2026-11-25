@@ -24529,6 +24529,40 @@
           }
         }
       }
+    },
+    "Couldn’t get the Outline key: the site that gives it out can’t be reached from your network or answered with an error. Ask the key’s provider for a regular key that starts with ss://.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось получить ключ Outline: сайт, который его выдаёт, недоступен из вашей сети или ответил ошибкой. Попросите у поставщика ключа обычный ключ, начинающийся с ss://."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید Outline دریافت نشد: سایتی که آن را می‌دهد از شبکهٔ شما در دسترس نیست یا با خطا پاسخ داد. از ارائه‌دهندهٔ کلید یک کلید معمولی بخواهید که با ss:// شروع شود."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法获取 Outline 密钥：提供该密钥的网站在您的网络中无法访问，或返回了错误。请向密钥提供方索取以 ss:// 开头的普通密钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法取得 Outline 金鑰：提供該金鑰的網站在您的網路中無法存取，或回傳了錯誤。請向金鑰提供者索取以 ss:// 開頭的一般金鑰。"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo obtener la clave de Outline: el sitio que la entrega no es accesible desde tu red o respondió con un error. Pide a tu proveedor una clave normal que empiece por ss://."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
