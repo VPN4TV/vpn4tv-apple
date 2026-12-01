@@ -19,6 +19,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// VPN4TV: the session marker with the memory figures, and the bridges'
     /// own logs into the core's (SessionMarker, BridgeLogPump).
     private let session = SessionMarker.shared
+    /// VPN4TV: the session's warnings and errors on the storage (RunJournal).
+    private let journal = RunJournal.shared
     private let bridgeLogs = BridgeLogPump()
 
     // VPN4TV: what the core's threads read (openTun, includeAllNetworks) while a
@@ -32,6 +34,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     private var pendingReload: (ticket: Int, options: [String: NSObject])?
     /// VPN4TV: the fetch of the Outline keys after the start (fetchOutlineKeysAgain).
     private var lockedOutlineAgain: Task<Void, Never>?
+    /// VPN4TV: the ports of the bridges the running config dials (BridgeCheck), for Send to support.
+    private var lockedBridgePorts: [Int] = []
 
     public var tunnelOptions: [String: NSObject]? {
         get { locked { lockedTunnelOptions } }
@@ -196,10 +200,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             #endif
             // VPN4TV: a start that failed ended in order: no exit-unclean
             // report for it (a hang has its own).
+            journal.end("the start failed: \(LogPrivacy.redactLinks(error.localizedDescription))")
             session.end()
             reloadSystemSurfaces()
             throw error
         } catch {
+            journal.end("the start failed: \(LogPrivacy.redactLinks(error.localizedDescription))")
             session.end()
             reloadSystemSurfaces()
             throw error
@@ -325,6 +331,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             session.begin(directory: URL(fileURLWithPath: workingPath), bridges: CrashUpload.bridges(effectiveOptions)) { [weak self] level, line in
                 self?.writeLog(level, line)
             }
+            // The core's kept lines exist once the command server below does.
+            journal.begin(directory: URL(fileURLWithPath: workingPath)) { [weak self] in
+                (kept: self?.commandServer?.keptLines() ?? "", xray: LibboxXrayProblems())
+            }
         }
 
         // VPN4TV: Russia direct. Its crash guard keeps its marks next to the
@@ -378,6 +388,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // bridges' logs from now on, and the reports of earlier sessions.
         session.setPhase("running")
         session.logMemoryNow()
+        journal.started()
         bridgeLogs.start { [weak self] level, line in
             self?.writeLog(level, line)
         }
@@ -619,6 +630,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             BridgeOrchestrator.optionOlcrtc, BridgeOrchestrator.optionTrustTunnel,
         ].map { startOptions?[$0] as? String })
         let base = BridgePortBase.applyToSingbox(BridgeAuth.applyToSingbox(servedContent), served: served)
+        let bridgePorts = BridgeCheck.portsOf(base)
+        locked { lockedBridgePorts = bridgePorts }
         // VPN4TV: the keys that did not come are fetched again after the start
         // through the core's own entry (OutlineDynamicKeys.Entry), drawn right
         // before each start of the core so that its port is still free then.
@@ -790,6 +803,30 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         return "The new configuration did not start, nor did the previous one; the VPN is off.\n\(error.localizedDescription)".data(using: .utf8)
     }
 
+    /// VPN4TV: the stop's reason in words, for the session's record.
+    static func describe(_ reason: NEProviderStopReason) -> String {
+        switch reason {
+        case .none: return "no reason given"
+        case .userInitiated: return "the user"
+        case .providerFailed: return "the extension failed"
+        case .noNetworkAvailable: return "no network"
+        case .unrecoverableNetworkChange: return "a network change"
+        case .providerDisabled: return "the extension disabled"
+        case .authenticationCanceled: return "authentication canceled"
+        case .configurationFailed: return "the configuration failed"
+        case .idleTimeout: return "idle timeout"
+        case .configurationDisabled: return "the configuration disabled"
+        case .configurationRemoved: return "the configuration removed"
+        case .superceded: return "another VPN took over"
+        case .userLogout: return "the user logged out"
+        case .userSwitch: return "the user switched"
+        case .connectionFailed: return "the connection failed"
+        case .sleep: return "the device went to sleep"
+        case .appUpdate: return "an app update"
+        default: return "reason \(reason.rawValue)"
+        }
+    }
+
     override open func stopTunnel(with reason: NEProviderStopReason) async {
         writeMessage("(packet-tunnel) stopping, reason: \(reason)")
         // VPN4TV: a start or reload under way gives up at its next step; the
@@ -801,6 +838,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             if ownsGate { lifecycleGate.release() }
         }
         stopService()
+        // VPN4TV: the record's last write, while the core's kept lines are still there.
+        journal.end("stopped (\(Self.describe(reason)))")
         if let server = commandServer {
             try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
             server.close()
@@ -826,6 +865,14 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     }
 
     override open func handleAppMessage(_ messageData: Data) async -> Data? {
+        // VPN4TV: Send to support asks for xray's lines and a check of the
+        // bridges' ports, which only this process can give (SupportState).
+        if messageData == SupportState.request {
+            let ports = locked { lockedBridgePorts }
+            return await BlockingIO.run {
+                SupportState.encode(SupportState.lines(bridgePorts: ports, base: BridgePortBase.current, xray: LibboxXrayProblems()))
+            }
+        }
         let options: [String: NSObject]
         do {
             options = try ExtensionStartOptions.decode(messageData)

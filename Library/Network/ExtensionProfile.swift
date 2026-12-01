@@ -349,6 +349,30 @@ public class ExtensionProfile: ObservableObject {
         }
     }
 
+    /// VPN4TV: the running extension's lines for Send to support
+    /// (SupportState): xray's warnings and errors and a check of the bridges'
+    /// ports. Empty when the extension does not run or does not answer within
+    /// SupportState.answerWait.
+    public func supportState() async -> [String] {
+        guard !isMock, let session = connection as? NETunnelProviderSession else { return [] }
+        let gate = ResumeGate()
+        return await withCheckedContinuation { continuation in
+            let timeout = DispatchWorkItem {
+                if gate.open() { continuation.resume(returning: []) }
+            }
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + SupportState.answerWait, execute: timeout)
+            do {
+                try session.sendProviderMessage(SupportState.request) { response in
+                    timeout.cancel()
+                    if gate.open() { continuation.resume(returning: SupportState.decode(response)) }
+                }
+            } catch {
+                timeout.cancel()
+                if gate.open() { continuation.resume(returning: []) }
+            }
+        }
+    }
+
     /// VPN4TV: how much network building the start options may cost.
     private enum PrepareMode {
         /// A start from the app: an expired subscription is refreshed, the DNS

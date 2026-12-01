@@ -176,8 +176,20 @@ public struct SendToSupportButton: View {
         let lines = client.logBuffer.entries.suffix(1000).map(\.message)
         let hwid = await HwidService.get()
         let tunnel = Self.describe(status)
+        // VPN4TV: xray's lines and the bridges' check come from the running
+        // extension; the previous session from the storage (RunJournal).
+        let tunnelUp = status?.isConnected == true
+        let state: [String]
+        if tunnelUp, let profile = environments.extensionProfile {
+            state = await profile.supportState()
+        } else {
+            state = []
+        }
         let code = await BlockingIO.run {
-            ReportUploader.sendUserReport(logLines: lines, hwid: hwid, tunnel: tunnel)
+            ReportUploader.sendUserReport(
+                logLines: lines, hwid: hwid, tunnel: tunnel, state: state,
+                previousSession: RunJournal.previousSession(in: FilePath.workingDirectory, tunnelUp: tunnelUp)
+            )
         }
         if let code {
             #if os(iOS)

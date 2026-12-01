@@ -22,8 +22,10 @@ import os
 // - exit-unclean: the session marker of an extension that ended without a
 //   stop (SessionMarker);
 // - user-report (Send to support): the last lines of the log, with keys,
-//   passwords, UUIDs, link paths and the device ID taken out, and the newest
-//   report of the last 7 days as above.
+//   passwords, UUIDs, link paths and the device ID taken out; app.txt, as
+//   Android's: the running extension's xray lines and bridge check
+//   (SupportState) and the previous session from the storage (RunJournal),
+//   scrubbed the same way; and the newest report of the last 7 days as above.
 // Never configuration.json (the profile with its keys), connections.json or
 // an OOM report's go.log (the destinations of the traffic), its binary pprof
 // profiles or cmdline: those stay on the device (Settings > Diagnostics).
@@ -301,7 +303,10 @@ public enum ReportUploader {
     /// and the newest report of the last 7 days, under a short code the user
     /// gives to support (in X-Report and in the body). The code once the
     /// receiver took it, else nil. Blocking, off the main thread.
-    public static func sendUserReport(logLines: [String], hwid: String?, tunnel: String) -> String? {
+    public static func sendUserReport(
+        logLines: [String], hwid: String?, tunnel: String,
+        state: [String] = [], previousSession: [String] = []
+    ) -> String? {
         CrashUpload.readCoreVersion()
         let code = String((0 ..< 6).map { _ in codeAlphabet.randomElement()! })
         var extra: [String: Any] = ["code": code, "tunnel": tunnel, "logLines": logLines.count]
@@ -320,6 +325,9 @@ public enum ReportUploader {
                 "coreVersion": CrashUpload.coreVersion,
                 "crashedAt": iso(Date()),
             ]))
+        if let app = appText(state: state, previousSession: previousSession, hwid: hwid) {
+            body += part("app.txt", app)
+        }
         var log = logLines.compactMap { scrub($0, hwid: hwid) }.joined(separator: "\n")
         if log.utf8.count > 400_000 {
             log = String(log.suffix(400_000))
@@ -344,6 +352,19 @@ public enum ReportUploader {
         }
         let bridges = (extra["session"] as? [String: Any])?["bridges"] as? String
         return CrashUpload.uploadAndWait(body, kind: "user-report", report: code, bridges: bridges) ? code : nil
+    }
+
+    /// app.txt, as Android's: the running extension's lines (xray's, the
+    /// bridges' check), then the previous session as the storage kept it
+    /// (RunJournal), under its header. Nil when there is neither.
+    static func appText(state: [String], previousSession: [String], hwid: String?) -> String? {
+        var lines = state.compactMap { scrub($0, hwid: hwid) }
+        let previous = previousSession.compactMap { scrub($0, hwid: hwid) }
+        if !previous.isEmpty {
+            lines.append(RunJournal.header)
+            lines += previous
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
     }
 
     /// Without 0/O and 1/I: read off a TV screen.
