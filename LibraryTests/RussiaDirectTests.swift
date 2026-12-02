@@ -456,3 +456,28 @@ final class RussiaDirectTests: XCTestCase {
         XCTAssertNotNil(RussiaDirectLists.dnsRuServer.range(of: #"^\d+\.\d+\.\d+\.\d+$"#, options: .regularExpression))
     }
 }
+
+/// The crash guard's mark carries the device's boot time: a mark from before a restart does not count.
+final class RussiaDirectGuardMarkTests: XCTestCase {
+    func testMarkCarriesTheBootTime() {
+        let mark = RussiaDirectRuntime.mark("140:abc", bootedAt: 1_796_201_881)
+        XCTAssertEqual(mark, "140:abc|1796201881")
+        let read = RussiaDirectRuntime.readMark(mark)
+        XCTAssertEqual(read.key, "140:abc")
+        XCTAssertEqual(read.bootedAt, 1_796_201_881)
+    }
+
+    func testOlderMarkIsTheKeyAlone() {
+        let read = RussiaDirectRuntime.readMark("140:abc")
+        XCTAssertEqual(read.key, "140:abc")
+        XCTAssertNil(read.bootedAt)
+        XCTAssertEqual(RussiaDirectRuntime.mark("140:abc", bootedAt: nil), "140:abc")
+    }
+
+    func testRestartIsMoreThanAMinuteBetweenBoots() {
+        XCTAssertFalse(RussiaDirectRuntime.deviceRestarted(since: 1_796_201_881, now: 1_796_201_884))
+        XCTAssertTrue(RussiaDirectRuntime.deviceRestarted(since: 1_796_201_881, now: 1_796_202_881))
+        XCTAssertFalse(RussiaDirectRuntime.deviceRestarted(since: 1_796_201_881, now: nil))
+        XCTAssertNotNil(RussiaDirectRuntime.bootTime())
+    }
+}

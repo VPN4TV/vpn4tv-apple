@@ -22,7 +22,10 @@ import os
 ///   never returned): that session goes without it, and after two such
 ///   sessions in a row it stays off until the app version or the lists
 ///   change. A start the watchdog gave up on counts at once: the extension may
-///   live on, and its own mark would not count.
+///   live on, and its own mark would not count. A mark from before the device
+///   restarted does not count (Android report BSVV84, 2026-12-02: a TV
+///   restarted by its user a minute after a start whose servers did not
+///   answer lost the block for the next start).
 /// - Before a config with the block reaches the core it goes once through
 ///   Libbox's checkConfig, cached by app version and the parts the block
 ///   touches. That catches what box.New refuses (an old DNS rule field the
@@ -272,6 +275,34 @@ public final class RussiaDirectRuntime: @unchecked Sendable {
         }
     }
 
+    /// The crash guard's mark: the key it is for and when the device booted ("140:ab12|1796201881").
+    static func mark(_ key: String, bootedAt: Int?) -> String {
+        guard let bootedAt else { return key }
+        return "\(key)|\(bootedAt)"
+    }
+
+    /// A mark's key and boot time; an older build's mark is the key alone.
+    static func readMark(_ mark: String) -> (key: String, bootedAt: Int?) {
+        guard let bar = mark.lastIndex(of: "|") else { return (mark, nil) }
+        return (String(mark[..<bar]), Int(mark[mark.index(after: bar)...]))
+    }
+
+    /// When the device booted, in seconds since 1970 (kern.boottime: kept right when the clock is set, unlike
+    /// the uptime, which stops while the device sleeps).
+    static func bootTime() -> Int? {
+        var boot = timeval()
+        var size = MemoryLayout<timeval>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
+        guard sysctl(&mib, 2, &boot, &size, nil, 0) == 0, boot.tv_sec > 0 else { return nil }
+        return Int(boot.tv_sec)
+    }
+
+    /// The device booted again between two [bootTime]s: they differ by more than a minute.
+    static func deviceRestarted(since then: Int, now: Int?) -> Bool {
+        guard let now else { return false }
+        return abs(now - then) > 60
+    }
+
     /// Consumes a mark an earlier start left. Nil: the block may go in.
     private func admit() -> String? {
         lock.lock()
@@ -280,9 +311,15 @@ public final class RussiaDirectRuntime: @unchecked Sendable {
         var state = readGuard()
         let key = guardKey
         var strikes = state.strikesFor == key ? state.strikes : 0
-        if let pending = state.pending, !armedHere {
+        if let mark = state.pending, !armedHere {
+            let (pending, bootedAt) = Self.readMark(mark)
+            // A restart of the whole device ends any process; it says nothing about the block.
+            let restarted = bootedAt.map { Self.deviceRestarted(since: $0, now: Self.bootTime()) } ?? false
+            if restarted, pending == key {
+                logger.info("crash guard: the last start with it ended with the device's restart, not counted")
+            }
             // An older version's mark says nothing about this one.
-            let counts = pending == key
+            let counts = pending == key && !restarted
             if counts { strikes += 1 }
             state.pending = nil
             state.strikes = strikes
@@ -305,7 +342,7 @@ public final class RussiaDirectRuntime: @unchecked Sendable {
         // A reload while armed: the mark is on disk already, only the 30 s start over.
         if !armedHere {
             var state = readGuard()
-            state.pending = guardKey
+            state.pending = Self.mark(guardKey, bootedAt: Self.bootTime())
             writeGuard(state)
         }
         armedHere = true
