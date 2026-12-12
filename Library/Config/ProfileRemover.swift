@@ -43,6 +43,7 @@ public enum ProfileRemover {
                     ConfigGenerator.wireproxySidecarPath(configPath),
                     ConfigGenerator.olcrtcSidecarPath(configPath),
                     ConfigGenerator.ttSidecarPath(configPath),
+                    ServersOrder.recordPath(configPath),
                 ] where FileManager.default.fileExists(atPath: path) {
                     try? FileManager.default.removeItem(atPath: path)
                 }

@@ -1,5 +1,6 @@
 import Foundation
 import Libbox
+import NetworkExtension
 
 // VPN4TV: re-fetch an existing remote subscription and regenerate its sing-box
 // config through ProxyParser + ConfigGenerator (the same path onboarding uses).
@@ -49,6 +50,19 @@ public enum SubscriptionUpdater {
         return try await inFlight.run(id) { try await perform(profile, attempts: attempts, onAttempt: onAttempt) }
     }
 
+    /// The profile's tunnel is up or on its way up: it runs, or is about to be
+    /// given, the stored files.
+    private static func tunnelRuns(_ profile: Profile) async -> Bool {
+        guard let id = profile.id, await SharedPreferences.selectedProfileID.get() == id else { return false }
+        guard let tunnel = try? await ExtensionProfile.load() else { return false }
+        switch await MainActor.run { tunnel.liveStatus } {
+        case .connecting, .connected, .reasserting:
+            return true
+        default:
+            return false
+        }
+    }
+
     private static func perform(_ profile: Profile, attempts: Int, onAttempt: ((Int) async -> Void)?) async throws -> Result {
         guard let remoteURL = profile.remoteURL, !remoteURL.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -1,
@@ -70,18 +84,19 @@ public enum SubscriptionUpdater {
         let absPath = FilePath.sharedDirectory.appendingPathComponent(profile.path).path
         // A reload drops every connection, and the head asks for an update every
         // hour, most of which bring nothing new: report whether anything changed.
-        let changed = try await BlockingIO.run {
-            let oldConfig = try? String(contentsOfFile: absPath, encoding: .utf8)
-            let old = ConfigGenerator.readSidecars(configPath: absPath)
-            let changed = oldConfig != generated.singbox
-                || old.xray != generated.xrayJSON || old.outline != generated.outlineJSON
-                || old.wireproxy != generated.wireproxyJSON || old.olcrtc != generated.olcrtcJSON
-                || old.tt != generated.ttJSON
-            if changed {
-                try ConfigGenerator.writeAll(configPath: absPath, generated)
-            }
-            return changed
+        // The same servers in another order (the head ranks the keys of long
+        // subscriptions every few hours) are no change for a tunnel that runs:
+        // the files stay as they are until a refresh finds the tunnel down or
+        // brings a real change (ServersOrder).
+        let servers = try ServersOrder.serversMark(proxies)
+        let running = await tunnelRuns(profile)
+        let stored = try await BlockingIO.run {
+            try ServersOrder.store(generated, servers: servers, configPath: absPath, running: running)
         }
+        if stored.reordered {
+            NSLog("VPN4TV: key refresh: the same servers in another order, the running tunnel keeps its own")
+        }
+        let changed = stored.changed
 
         // Russia direct as our server has it for this subscription: from a
         // successful answer only; a change reloads the running tunnel even when
