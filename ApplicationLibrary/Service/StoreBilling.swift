@@ -78,6 +78,8 @@ public final class StoreBilling: ObservableObject {
     }
 
     private weak var environments: ExtensionEnvironments?
+    /// The way to the head; a test puts its own head here.
+    var post: StoreKeys.Post = StoreKeys.post
     private var updatesTask: Task<Void, Never>?
     private var storefrontTask: Task<Void, Never>?
     private var restoring = false
@@ -248,7 +250,8 @@ public final class StoreBilling: ObservableObject {
             signedTransaction: result.jwsRepresentation,
             productID: transaction.productID,
             accountToken: token.uuidString,
-            bundleID: Bundle.main.bundleIdentifier ?? ""
+            bundleID: Bundle.main.bundleIdentifier ?? "",
+            post: post
         )
         if case let .key(key) = outcome {
             await StoreKeys.remember(key, productID: transaction.productID)
