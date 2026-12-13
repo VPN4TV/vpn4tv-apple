@@ -1,0 +1,170 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : "https://vpn4tv.com/privacy.html"
+      }
+    ]
+  },
+  "identifier" : "7E570001",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storeKitErrorsEnabled" : false,
+    "_storefront" : "USA",
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "7E570100",
+      "localizations" : [
+        {
+          "customAppName" : null,
+          "locale" : "en_US",
+          "name" : "VPN4TV"
+        },
+        {
+          "customAppName" : null,
+          "locale" : "ru",
+          "name" : "VPN4TV"
+        }
+      ],
+      "name" : "VPN4TV",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "1.99",
+          "familyShareable" : false,
+          "groupNumber" : 4,
+          "internalID" : "7E570111",
+          "introductoryOffer" : {
+            "internalID" : "7E570121",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "VPN key for 3 devices",
+              "displayName" : "VPN4TV: week",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Ключ VPN на 3 устройства",
+              "displayName" : "VPN4TV: неделя",
+              "locale" : "ru"
+            }
+          ],
+          "productID" : "vpn4tv_premium_p1w",
+          "recurringSubscriptionPeriod" : "P1W",
+          "referenceName" : "VPN4TV week",
+          "subscriptionGroupID" : "7E570100",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "7E570112",
+          "introductoryOffer" : {
+            "internalID" : "7E570122",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "VPN key for 3 devices",
+              "displayName" : "VPN4TV: month",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Ключ VPN на 3 устройства",
+              "displayName" : "VPN4TV: месяц",
+              "locale" : "ru"
+            }
+          ],
+          "productID" : "vpn4tv_premium_p1m",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "VPN4TV month",
+          "subscriptionGroupID" : "7E570100",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "25.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "7E570113",
+          "introductoryOffer" : {
+            "internalID" : "7E570123",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "VPN key for 6 devices",
+              "displayName" : "VPN4TV: 6 months",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Ключ VPN на 6 устройств",
+              "displayName" : "VPN4TV: полгода",
+              "locale" : "ru"
+            }
+          ],
+          "productID" : "vpn4tv_premium_p6m",
+          "recurringSubscriptionPeriod" : "P6M",
+          "referenceName" : "VPN4TV 6 months",
+          "subscriptionGroupID" : "7E570100",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [],
+          "displayPrice" : "43.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "7E570114",
+          "introductoryOffer" : {
+            "internalID" : "7E570124",
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P3D"
+          },
+          "localizations" : [
+            {
+              "description" : "VPN key for 6 devices",
+              "displayName" : "VPN4TV: year",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Ключ VPN на 6 устройств",
+              "displayName" : "VPN4TV: год",
+              "locale" : "ru"
+            }
+          ],
+          "productID" : "vpn4tv_premium_p1y",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "VPN4TV year",
+          "subscriptionGroupID" : "7E570100",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -27,6 +27,8 @@ public struct VPN4TVHomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var environments: ExtensionEnvironments
     @EnvironmentObject private var profile: ExtensionProfile
+    /// VPN4TV: App Store purchases (the add button's wording, the listener).
+    @ObservedObject private var billing = StoreBilling.shared
     /// VPN4TV: this window's router (MainView's), else the shared one.
     @Environment(\.vpn4tvHomeRouter) private var windowRouter
     @StateObject private var groupModel = GroupListViewModel()
@@ -178,6 +180,9 @@ public struct VPN4TVHomeView: View {
                 refreshSubscriptionIfStale()
             }
             refreshDnsProbe()
+            // VPN4TV: the App Store's news of this account's subscription to
+            // the head, and its key back on a new device (StoreBilling).
+            billing.start(environments: environments)
         }
         .onChangeCompat(of: scenePhase) { phase in
             if phase == .active {
@@ -1186,7 +1191,15 @@ public struct VPN4TVHomeView: View {
         } label: {
             // VPN4TV: wraps at large text sizes instead of shrinking and then
             // cutting the text (HIG, typography › Dynamic Type).
-            Label("Add Key via Telegram →", systemImage: "paperplane.fill")
+            // VPN4TV: where the key is bought in the app nothing says «via
+            // Telegram» (Android: link_add_key).
+            Group {
+                if billing.buysInStore {
+                    Label("Buy or Add a Key →", systemImage: "key.fill")
+                } else {
+                    Label("Add Key via Telegram →", systemImage: "paperplane.fill")
+                }
+            }
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -1195,7 +1208,7 @@ public struct VPN4TVHomeView: View {
         .buttonStyle(.bordered)
         .controlSize(.large)
         // The arrow is for the eye; VoiceOver would read it out.
-        .accessibilityLabel(Text("Add Key via Telegram"))
+        .accessibilityLabel(billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key via Telegram"))
         .accessibilityIdentifier("vpn4tv.addKey")
     }
 
