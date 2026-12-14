@@ -32,6 +32,10 @@ public struct SubscriptionFetchResult {
     /// Nil unless the answer was a 200 with its headers: nothing to go by,
     /// keep what is stored.
     public var ruDirect: RuDirectHeaders?
+    /// `x-vpn4tv-gen` of a 200: the generation this key was made for (GenerationWatch).
+    public var generation: Int64?
+    /// Whether the answer was a 200 with its headers, so that a missing number means «none».
+    public var hasHeaders = false
 }
 
 public enum SubscriptionInfo {
@@ -91,7 +95,9 @@ public enum SubscriptionInfo {
             ruDirect: response.status == 200 ? RuDirectHeaders(
                 off: header("x-vpn4tv-ru-direct")?.trimmingCharacters(in: .whitespaces) == "0",
                 extra: parseNameList(header("x-vpn4tv-ru-vpn"))
-            ) : nil
+            ) : nil,
+            generation: response.status == 200 ? GenerationWatch.number(header("x-vpn4tv-gen")) : nil,
+            hasHeaders: response.status == 200
         )
     }
 
@@ -174,12 +180,30 @@ public enum SubscriptionInfo {
         return changed
     }
 
+    // MARK: - The key server's generation (x-vpn4tv-gen), per profile
+
+    private static func generationPref(_ profileID: Int64) -> SharedPreferences.Preference<String> {
+        SharedPreferences.Preference<String>("vpn4tv_generation_p\(profileID)", defaultValue: "")
+    }
+
+    /// Keep the generation the key's download carried; none (a key of another
+    /// service, or our server with the signal off) forgets it, and the key takes
+    /// no part in GenerationWatch.
+    public static func persistGeneration(_ generation: Int64?, profileID: Int64) async {
+        await generationPref(profileID).set(generation.map(String.init) ?? "")
+    }
+
+    public static func generation(profileID: Int64) async -> Int64? {
+        GenerationWatch.number(await generationPref(profileID).get())
+    }
+
     /// VPN4TV: a deleted profile takes what is kept for it along: a profile
     /// added later may get its id again and must not show its expiry or
     /// Russia direct state.
     public static func forget(profileID: Int64) async {
         try? await SharedPreferences.batchDelete([
             pref(profileID).name, ruDirectOffPref(profileID).name, ruVpnExtraPref(profileID).name,
+            generationPref(profileID).name,
         ])
     }
 

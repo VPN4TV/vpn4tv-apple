@@ -106,6 +106,9 @@ public enum SubscriptionUpdater {
         if let id = profile.id {
             await SubscriptionInfo.persist(fetched.userInfo, profileID: id)
             routingChanged = await SubscriptionInfo.persistRuDirect(fetched.ruDirect, profileID: id)
+            if fetched.hasHeaders {
+                await SubscriptionInfo.persistGeneration(fetched.generation, profileID: id)
+            }
         }
         profile.lastUpdated = Date()
         if let hours = fetched.updateIntervalHours {

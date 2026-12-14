@@ -161,6 +161,8 @@ public struct VPN4TVHomeView: View {
         #endif
         .alert($alert)
         .onAppear {
+            // «Download the key now»: the key server's generation, asked for while the app runs.
+            GenerationPoller.start()
             environments.connect()
             groupModel.connect()
             Task {
