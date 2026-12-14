@@ -30,7 +30,14 @@ enum TrustTunnelBridge {
         private static let clientLimit = 2
     #endif
 
-    static func start(_ configJSON: String) throws {
+    /// The library's VPN_SS_CONNECTED: the session to the endpoint is up, and the
+    /// listener, which refuses every request until then, serves.
+    private static let connectedState = 2
+
+    /// `onConnected` gets an endpoint's port each time its client has connected,
+    /// the first time and after a lost connection. Called on the library's
+    /// thread, so it must return at once.
+    static func start(_ configJSON: String, onConnected: @escaping (Int) -> Void = { _ in }) throws {
         lock.lock(); defer { lock.unlock() }
         if running || !clients.isEmpty { stopLocked() }
         guard let root = JSON.object(configJSON), let endpoints = root["endpoints"] as? [[String: Any]], !endpoints.isEmpty else {
@@ -54,6 +61,7 @@ enum TrustTunnelBridge {
                                          password: entry["password"] as? String ?? "")
                 let client = try VTTrustTunnelClient(config: toml) { state in
                     logger.info("endpoint \(index): state \(state)")
+                    if state == connectedState { onConnected(port) }
                 }
                 try client.start()
                 clients.append((port, client))

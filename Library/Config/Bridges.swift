@@ -149,18 +149,39 @@ enum BridgeOrchestrator {
     /// dynamic keys filled in (before the credentials and this install's ports).
     private static var outlineResolved: String?
 
+    /// VPN4TV: the core's tags of the TrustTunnel servers by the port of their
+    /// bridge endpoint on this install, of the config the bridges were last
+    /// brought in line with. Under a lock of its own: the library reads it on
+    /// its thread, and `lock` may be held then by a stop waiting for that thread.
+    private static let tagsLock = NSLock()
+    private static var trustTunnelTags: [Int: String] = [:]
+
+    /// VPN4TV: a TrustTunnel server is probed again as soon as its client has
+    /// connected (ConnectedProbes).
+    private static let probeQueue = DispatchQueue(label: "vpn4tv.connected-probes", qos: .utility)
+    private static let connectedProbes = ConnectedProbes(
+        schedule: { delay, action in probeQueue.asyncAfter(deadline: .now() + delay, execute: action) },
+        probe: askDelayProbe
+    )
+    private static let probeLogger = Logger(category: "TrustTunnel")
+
     static var outlineOutcomes: [OutlineDynamicKeys.Outcome] {
         lock.lock(); defer { lock.unlock() }
         return outlineKeys
     }
 
     /// VPN4TV: `phase` hears which step runs, for the start watchdog's report.
+    /// `servers` is the profile's sing-box config, its outbounds on the
+    /// sidecars' own ports: where the TrustTunnel servers' tags are read from.
     static func sync(
         xray: String?, outline: String?, wireproxy: String?, olcrtc: String?, trusttunnel: String? = nil,
+        servers: String? = nil,
         phase: ((String) -> Void)? = nil
     ) async throws {
         let wanted = ([.xray: xray, .outline: outline, .wireproxy: wireproxy, .olcrtc: olcrtc, .trusttunnel: trusttunnel] as [Kind: String?])
             .compactMapValues { config in config.flatMap { $0.isEmpty ? nil : $0 } }
+        // Of the profile now given, whether or not its TrustTunnel bridge is restarted below.
+        setTrustTunnelTags(wanted[.trusttunnel] == nil ? [:] : trustTunnelTags(of: servers ?? ""))
         let generation = currentGeneration()
         // Outline dynamic keys (ssconf://) are fetched when the bridge starts
         // rather than at import: the provider rotates servers behind them, so a
@@ -311,8 +332,49 @@ enum BridgeOrchestrator {
             try OutlineBridge.start(BridgePortBase.applyToEndpoints(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(usable))))
         case .wireproxy: try WireproxyBridge.start(BridgePortBase.applyToEndpoints(BridgeDns.applyToEndpoints(BridgeAuth.applyToEndpoints(config))))
         case .olcrtc: try OlcrtcBridge.start(BridgePortBase.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
-        case .trusttunnel: try TrustTunnelBridge.start(BridgePortBase.applyToEndpoints(BridgeAuth.applyToEndpoints(config)))
+        case .trusttunnel:
+            connectedProbes.reset()
+            // The core may have asked a server before its client was connected,
+            // and was refused: see ConnectedProbes.
+            try TrustTunnelBridge.start(BridgePortBase.applyToEndpoints(BridgeAuth.applyToEndpoints(config))) { port in
+                if let tag = trustTunnelTag(port) { connectedProbes.connected(tag) }
+            }
         }
+        return true
+    }
+
+    /// The tags of a config's outbounds to the bridges, by the port each has on
+    /// this install (`map`: BridgePortBase's, which the library's ports went through).
+    static func trustTunnelTags(of config: String, map: (Int) -> Int = BridgePortBase.map) -> [Int: String] {
+        var tags: [Int: String] = [:]
+        for (port, tag) in ConnectedProbes.tagsByPort(config, host: BridgePorts.socksHost) {
+            tags[map(port)] = tag
+        }
+        return tags
+    }
+
+    private static func setTrustTunnelTags(_ tags: [Int: String]) {
+        tagsLock.lock(); defer { tagsLock.unlock() }
+        trustTunnelTags = tags
+    }
+
+    private static func trustTunnelTag(_ port: Int) -> String? {
+        tagsLock.lock(); defer { tagsLock.unlock() }
+        return trustTunnelTags[port]
+    }
+
+    /// Asks the core to probe the server `tag` alone, as the Servers screen does
+    /// for a group. False when the core did not take the request: it has not
+    /// started yet or is reloading.
+    private static func askDelayProbe(_ tag: String) -> Bool {
+        guard let client = LibboxNewStandaloneCommandClient() else { return false }
+        defer { try? client.disconnect() }
+        do {
+            try client.urlTest(tag)
+        } catch {
+            return false
+        }
+        probeLogger.info("a server's client has connected, the core probes its delay again")
         return true
     }
 
@@ -322,7 +384,9 @@ enum BridgeOrchestrator {
         case .outline: OutlineBridge.stop()
         case .wireproxy: WireproxyBridge.stop()
         case .olcrtc: OlcrtcBridge.stop()
-        case .trusttunnel: TrustTunnelBridge.stop()
+        case .trusttunnel:
+            connectedProbes.reset()
+            TrustTunnelBridge.stop()
         }
     }
 

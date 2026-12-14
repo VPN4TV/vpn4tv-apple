@@ -590,6 +590,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 wireproxy: startOptions?[BridgeOrchestrator.optionWireproxy] as? String,
                 olcrtc: startOptions?[BridgeOrchestrator.optionOlcrtc] as? String,
                 trusttunnel: startOptions?[BridgeOrchestrator.optionTrustTunnel] as? String,
+                servers: configContent,
                 phase: { [weak self] phase in self?.setPhase(stage + phase) }
             )
         } catch {
