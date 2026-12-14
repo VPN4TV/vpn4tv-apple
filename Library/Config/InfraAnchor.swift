@@ -115,6 +115,12 @@ public enum InfraAnchor {
         throw timedOut ? URLError(.timedOut) : failure
     }
 
+    /// VPN4TV: one GET of `urlString` over URLSession and nothing after it: what
+    /// the tunnel's extension makes for the app past the tunnel (PastTunnel).
+    static func plainGet(_ urlString: String, headers: [String: String], timeout: TimeInterval) async throws -> Response {
+        try await urlSessionGet(urlString, headers: headers, timeout: timeout)
+    }
+
     private static func urlSessionGet(_ urlString: String, headers: [String: String], timeout: TimeInterval,
                                       session: URLSession = .shared) async throws -> Response
     {

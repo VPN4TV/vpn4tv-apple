@@ -373,6 +373,29 @@ public class ExtensionProfile: ObservableObject {
         }
     }
 
+    /// VPN4TV: a request the running extension makes for the app past the
+    /// tunnel (PastTunnel) and its answer. Nil when the extension does not run
+    /// or does not answer within `wait`.
+    public func pastTunnel(_ message: Data, wait: TimeInterval) async -> Data? {
+        guard !isMock, let session = connection as? NETunnelProviderSession else { return nil }
+        let gate = ResumeGate()
+        return await withCheckedContinuation { continuation in
+            let timeout = DispatchWorkItem {
+                if gate.open() { continuation.resume(returning: nil) }
+            }
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + wait, execute: timeout)
+            do {
+                try session.sendProviderMessage(message) { response in
+                    timeout.cancel()
+                    if gate.open() { continuation.resume(returning: response) }
+                }
+            } catch {
+                timeout.cancel()
+                if gate.open() { continuation.resume(returning: nil) }
+            }
+        }
+    }
+
     /// VPN4TV: how much network building the start options may cost.
     private enum PrepareMode {
         /// A start from the app: an expired subscription is refreshed, the DNS

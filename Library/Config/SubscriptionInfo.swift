@@ -51,11 +51,29 @@ public enum SubscriptionInfo {
     /// path; a non-2xx answer is an error, not a subscription. `attempts` runs
     /// the chain again after a network error or a 5xx (2 s, then 4 s apart);
     /// `onAttempt` hears each attempt's number before it starts.
+    /// While the tunnel is up the download rides it, as the app's other
+    /// traffic does; when nothing answers that way (the server's own error is
+    /// an answer), each server is asked once past the tunnel as well
+    /// (PastTunnel), as Android's HwidService.fetchSubscription. With
+    /// `pastTunnelFirst` the other way round: the download the key server
+    /// itself called for (GenerationWatch), most likely because the servers of
+    /// the key in use are gone, and the tunnel with them.
     public static func fetch(_ urlString: String, headers: [String: String], attempts: Int = 1,
-                             onAttempt: ((Int) async -> Void)? = nil) async throws -> SubscriptionFetchResult
+                             onAttempt: ((Int) async -> Void)? = nil,
+                             pastTunnelFirst: Bool = false) async throws -> SubscriptionFetchResult
     {
         guard URL(string: urlString) != nil else {
             throw NSError(domain: "SubscriptionInfo", code: -1, userInfo: [NSLocalizedDescriptionKey: String(localized: "The key link is not valid.")])
+        }
+        var triedPastTunnel = false
+        func pastTunnel() async -> SubscriptionFetchResult? {
+            triedPastTunnel = true
+            guard let response = await PastTunnel.fetchWithMirror(urlString, headers: headers, timeout: PastTunnel.keyWait) else { return nil }
+            NSLog("VPN4TV: key: the download came past the tunnel")
+            return result(from: response)
+        }
+        if pastTunnelFirst, let fetched = await pastTunnel() {
+            return fetched
         }
         var lastError: Error = URLError(.cannotConnectToHost)
         for attempt in 1 ... max(1, attempts) {
@@ -70,6 +88,9 @@ public enum SubscriptionInfo {
                 throw CancellationError()
             } catch {
                 lastError = error
+                if !triedPastTunnel, let fetched = await pastTunnel() {
+                    return fetched
+                }
                 continue
             }
             guard response.isSuccess else {

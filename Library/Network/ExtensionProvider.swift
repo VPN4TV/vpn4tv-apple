@@ -174,6 +174,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // setup, the command server, the bridges and their Outline keys, Russia
         // direct's check and the core (Android BoxService's connect watchdog).
         stopping = false
+        // VPN4TV: this process is past the tunnel already (PastTunnel).
+        PastTunnel.inExtension = true
         let watchdog = LifecycleWatchdog(kind: "start")
         do {
             try await watchdog.race(
@@ -873,6 +875,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             return await BlockingIO.run {
                 SupportState.encode(SupportState.lines(bridgePorts: ports, base: BridgePortBase.current, xray: LibboxXrayProblems()))
             }
+        }
+        // VPN4TV: a request of the app to one of the key servers, made from
+        // here because this process's connections do not ride the tunnel
+        // (PastTunnel). Not gated with the reloads: it touches nothing of the service.
+        if PastTunnel.isRequest(messageData) {
+            return await PastTunnel.serve(messageData)
         }
         let options: [String: NSObject]
         do {

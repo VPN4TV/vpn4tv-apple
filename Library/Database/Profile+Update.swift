@@ -3,7 +3,8 @@ import GRDB
 import Libbox
 
 public extension Profile {
-    nonisolated func updateRemoteProfile() async throws {
+    /// VPN4TV: `pastTunnelFirst` as in SubscriptionInfo.fetch, for the refresh the key server called for.
+    nonisolated func updateRemoteProfile(pastTunnelFirst: Bool = false) async throws {
         if type != .remote {
             return
         }
@@ -15,7 +16,7 @@ public extension Profile {
         // an invalid config for VPN4TV profiles.
         // Reload a running tunnel only for a changed config: a reload drops every
         // connection, and the hourly updates mostly bring nothing new.
-        if try await SubscriptionUpdater.update(self).changed {
+        if try await SubscriptionUpdater.update(self, pastTunnelFirst: pastTunnelFirst).changed {
             try await onProfileUpdated()
         }
     }

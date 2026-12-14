@@ -44,10 +44,17 @@ public enum SubscriptionUpdater {
     /// subscription has no servers, or the generated config is invalid.
     /// VPN4TV: `attempts` and `onAttempt` as in SubscriptionInfo.fetch, for
     /// onboarding bringing a subscription that is already there.
+    /// `pastTunnelFirst`: as in SubscriptionInfo.fetch, for the refresh the key server called for.
     @discardableResult
-    public static func update(_ profile: Profile, attempts: Int = 1, onAttempt: ((Int) async -> Void)? = nil) async throws -> Result {
-        guard let id = profile.id else { return try await perform(profile, attempts: attempts, onAttempt: onAttempt) }
-        return try await inFlight.run(id) { try await perform(profile, attempts: attempts, onAttempt: onAttempt) }
+    public static func update(_ profile: Profile, attempts: Int = 1, onAttempt: ((Int) async -> Void)? = nil,
+                              pastTunnelFirst: Bool = false) async throws -> Result
+    {
+        guard let id = profile.id else {
+            return try await perform(profile, attempts: attempts, onAttempt: onAttempt, pastTunnelFirst: pastTunnelFirst)
+        }
+        return try await inFlight.run(id) {
+            try await perform(profile, attempts: attempts, onAttempt: onAttempt, pastTunnelFirst: pastTunnelFirst)
+        }
     }
 
     /// The profile's tunnel is up or on its way up: it runs, or is about to be
@@ -63,13 +70,16 @@ public enum SubscriptionUpdater {
         }
     }
 
-    private static func perform(_ profile: Profile, attempts: Int, onAttempt: ((Int) async -> Void)?) async throws -> Result {
+    private static func perform(_ profile: Profile, attempts: Int, onAttempt: ((Int) async -> Void)?,
+                                pastTunnelFirst: Bool) async throws -> Result
+    {
         guard let remoteURL = profile.remoteURL, !remoteURL.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -1,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "This key has no link to update from.")])
         }
 
-        let fetched = try await SubscriptionInfo.fetch(remoteURL, headers: await HwidService.deviceHeaders(), attempts: attempts, onAttempt: onAttempt)
+        let fetched = try await SubscriptionInfo.fetch(remoteURL, headers: await HwidService.deviceHeaders(), attempts: attempts,
+                                                       onAttempt: onAttempt, pastTunnelFirst: pastTunnelFirst)
         let proxies = ProxyParser.parseSubscription(fetched.content)
         guard !proxies.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -2,
