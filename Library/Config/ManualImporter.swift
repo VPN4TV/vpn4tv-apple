@@ -106,10 +106,13 @@ public enum ManualImporter {
             }
         }
 
-        let proxies = ProxyParser.parseSubscription(combined)
-        try requireProxies(proxies)
-        let generated = try ConfigGenerator.generateFull(proxies)
-        try check(generated.singbox)
+        let parsed = ProxyParser.parseSubscription(combined)
+        try requireProxies(parsed)
+        // VPN4TV: checked by the core, and without the server it refuses, if
+        // there is one: it used to keep the whole key out (OutboundSkip).
+        let made = try OutboundSkip.generate(parsed)
+        let generated = made.config
+        let proxies = made.proxies
 
         let baseName: String
         if let title = fetchedFirst?.title {
@@ -159,11 +162,5 @@ public enum ManualImporter {
             throw NSError(domain: "ManualImporter", code: -2,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the key.")])
         }
-    }
-
-    private static func check(_ singbox: String) throws {
-        var err: NSError?
-        LibboxCheckConfig(singbox, &err)
-        if let err { throw err }
     }
 }

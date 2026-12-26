@@ -163,7 +163,7 @@ final class ProxyParserTests: XCTestCase {
         // On the JVM android.net.Uri is a stub, so there the vless line throws
         // inside parse(); here it parses, and a vless line without a host
         // stands in for the one that does not.
-        XCTAssertEqual(ProxyParser.parseSubscription("vless://uuid@host:443?security=reality#A\ntt://?\(payload)#DE11T").map(\.tag), ["A", "DE11T"])
+        XCTAssertEqual(ProxyParser.parseSubscription("vless://uuid@host:443?security=reality&pbk=Xj9-3kQw7Z_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV#A\ntt://?\(payload)#DE11T").map(\.tag), ["A", "DE11T"])
         XCTAssertEqual(ProxyParser.parseSubscription("vless://uuid@?security=reality#A\ntt://?\(payload)#DE11T").map(\.tag), ["DE11T"])
     }
 
@@ -172,7 +172,7 @@ final class ProxyParserTests: XCTestCase {
         XCTAssertEqual(ProxyParser.coreFlow("xtls-rprx-vision-udp443"), "xtls-rprx-vision")
         XCTAssertEqual(ProxyParser.coreFlow("xtls-rprx-vision"), "xtls-rprx-vision")
         XCTAssertEqual(ProxyParser.coreFlow(""), "")
-        let proxy = ProxyParser.parse("vless://11111111-2222-3333-4444-555555555555@example.com:443?security=reality&sni=www.apple.com&fp=chrome&pbk=PUBKEY&sid=ab12&flow=xtls-rprx-vision-udp443&type=tcp#Z")
+        let proxy = ProxyParser.parse("vless://11111111-2222-3333-4444-555555555555@example.com:443?security=reality&sni=www.apple.com&fp=chrome&pbk=Xj9-3kQw7Z_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV&sid=ab12&flow=xtls-rprx-vision-udp443&type=tcp#Z")
         XCTAssertEqual(proxy?.outbound["flow"] as? String, "xtls-rprx-vision")
     }
 }

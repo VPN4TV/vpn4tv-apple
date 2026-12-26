@@ -58,6 +58,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// The options the service last started or reloaded with: a reload that
     /// fails goes back to them.
     private var lastGoodOptions: [String: NSObject]?
+    /// VPN4TV: the servers the core refused in this session, with its words:
+    /// the starts and reloads go on without them (OutboundSkip). A fresh start
+    /// forgets them: a provider may have mended its key since.
+    private var refusedServers: [String: String] = [:]
     /// The newest reload request a reload has served, and its answer. A burst
     /// of requests is one reload, with the newest options; every request it
     /// served gets its answer.
@@ -245,6 +249,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // A stop or the watchdog may have come while it waited for the gate.
         try checkStop()
         setPhase("setup")
+        refusedServers = [:]
         let basePath: String
         let workingPath: String
         let tempPath: String
@@ -648,6 +653,32 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             fetchEntry = entry
             return with
         }
+        // VPN4TV: the core's start with `whole`, without the servers it refused
+        // earlier in this session. One server the core cannot set up used to
+        // end the whole start (Android report 3UAWQN, 2026-12-25): the start
+        // goes once more without the outbound its error names, and so on up to
+        // OutboundSkip.max. Any other error, or one that leaves no way out (not
+        // a server, the last one of a group), is thrown as it came.
+        func startWithoutRefused(_ whole: String) async throws {
+            while true {
+                let handed = withFetchEntry(OutboundSkip.withoutTags(whole, Set(refusedServers.keys)))
+                do {
+                    try await startOrReloadService(handed, options)
+                    return
+                } catch let error as StartAbandoned {
+                    throw error
+                } catch {
+                    let words = error.localizedDescription
+                    guard !abandoned, refusedServers.count < OutboundSkip.max,
+                          let index = OutboundSkip.failedIndex(words),
+                          let next = OutboundSkip.without(handed, index: index)
+                    else { throw error }
+                    let reason = LogPrivacy.redactLinks(OutboundSkip.reason(words))
+                    refusedServers[next.tag] = reason
+                    Self.logger.warning("the core refused one server, starting without it: \(reason, privacy: .public)")
+                }
+            }
+        }
         setPhase(stage + "russia-direct")
         var routed = await russiaDirect.prepare(base, startOptions: startOptions)
         do {
@@ -655,7 +686,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             // VPN4TV: the core's start is the last part of the start or reload,
             // under the watchdog that covers all of it (startTunnel, reload).
             setPhase(stage + "service")
-            try await startOrReloadService(withFetchEntry(routed.content), options)
+            try await startWithoutRefused(routed.content)
         } catch let error as StartAbandoned {
             russiaDirect.onStopped()
             throw error
@@ -672,7 +703,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             Self.logger.warning("start with Russia direct failed, retrying without it: \(error.localizedDescription, privacy: .public)")
             do {
                 setPhase(stage + "service:without-russia-direct")
-                try await startOrReloadService(withFetchEntry(fallback), options)
+                try await startWithoutRefused(fallback)
             } catch let retryError as StartAbandoned {
                 russiaDirect.onStopped()
                 throw retryError
@@ -689,6 +720,11 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         logRussiaDirect(routed)
         logOutlineKeys(outlineKeys, left: deadOutline)
+        // VPN4TV: after the start, which clears the core's log; the Logs screen
+        // and Send to support carry it.
+        for (tag, reason) in refusedServers.sorted(by: { $0.key < $1.key }) {
+            writeLog(3, "WARN server left out for this session, the core refused it: \(tag): \(reason)")
+        }
         fetchOutlineKeysAgain(
             through: fetchEntry, ports: againPorts,
             leftOut: Set(outlineKeys.filter { $0.state == .none }.map(\.port))

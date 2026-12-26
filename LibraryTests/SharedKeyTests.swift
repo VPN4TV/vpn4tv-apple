@@ -6,8 +6,8 @@ import XCTest
 /// share extension's light one (VPN4TVShareInbox), which also finds a key
 /// inside a whole message.
 final class SharedKeyTests: XCTestCase {
-    private let vless = "vless://uuid@host:443?security=reality#A"
-    private let vless2 = "vless://uuid@host2:443?security=reality#B"
+    private let vless = "vless://uuid@host:443?security=reality&pbk=Xj9-3kQw7Z_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV#A"
+    private let vless2 = "vless://uuid@host2:443?security=reality&pbk=Xj9-3kQw7Z_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV#B"
 
     private func vpn4tvLink(_ payload: String) -> String {
         "vpn4tv://" + Data(payload.utf8).base64EncodedString()

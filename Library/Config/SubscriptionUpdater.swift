@@ -80,16 +80,16 @@ public enum SubscriptionUpdater {
 
         let fetched = try await SubscriptionInfo.fetch(remoteURL, headers: await HwidService.deviceHeaders(), attempts: attempts,
                                                        onAttempt: onAttempt, pastTunnelFirst: pastTunnelFirst)
-        let proxies = ProxyParser.parseSubscription(fetched.content)
-        guard !proxies.isEmpty else {
+        let parsed = ProxyParser.parseSubscription(fetched.content)
+        guard !parsed.isEmpty else {
             throw NSError(domain: "SubscriptionUpdater", code: -2,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the key.")])
         }
-        let generated = try ConfigGenerator.generateFull(proxies)
-
-        var checkErr: NSError?
-        LibboxCheckConfig(generated.singbox, &checkErr)
-        if let checkErr { throw checkErr }
+        // VPN4TV: checked by the core, and without the server it refuses, if
+        // there is one: it used to fail the whole refresh (OutboundSkip).
+        let made = try OutboundSkip.generate(parsed)
+        let generated = made.config
+        let proxies = made.proxies
 
         let absPath = FilePath.sharedDirectory.appendingPathComponent(profile.path).path
         // A reload drops every connection, and the head asks for an update every

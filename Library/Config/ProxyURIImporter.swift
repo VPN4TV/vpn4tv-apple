@@ -29,15 +29,16 @@ public enum ProxyURIImporter {
         if let unwrapped = ProxyParser.decodeVpn4tvLink(url.absoluteString) {
             return try await ManualImporter.importText(unwrapped)
         }
-        let proxies = ProxyParser.parseSubscription(url.absoluteString)
-        guard !proxies.isEmpty else {
+        let parsed = ProxyParser.parseSubscription(url.absoluteString)
+        guard !parsed.isEmpty else {
             throw NSError(domain: "ProxyURIImporter", code: -2,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "No servers found in the key.")])
         }
-        let generated = try ConfigGenerator.generateFull(proxies)
-        var checkErr: NSError?
-        LibboxCheckConfig(generated.singbox, &checkErr)
-        if let checkErr { throw checkErr }
+        // VPN4TV: checked by the core, and without the server it refuses, if
+        // there is one (OutboundSkip).
+        let made = try OutboundSkip.generate(parsed)
+        let generated = made.config
+        let proxies = made.proxies
 
         let baseName = proxies.first?.tag.isEmpty == false ? proxies.first!.tag : (url.host ?? "Imported")
         let name = try await ProfileManager.uniqueName(baseName)

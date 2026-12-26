@@ -21,6 +21,11 @@ public enum ProxyParser {
     // MARK: - dispatch
 
     static func parse(_ line: String) -> ProxyConfig? {
+        guard let proxy = parseAny(line), usableReality(proxy) else { return nil }
+        return proxy
+    }
+
+    private static func parseAny(_ line: String) -> ProxyConfig? {
         let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty || t.hasPrefix("#") || t.hasPrefix("//") { return nil }
         if t.hasPrefix("vless://") { return parseVless(t) }
@@ -131,8 +136,38 @@ public enum ProxyParser {
         return false
     }
 
+    /// A REALITY key the core and Xray take: the public key is 32 bytes in URL-safe
+    /// base64 without padding (43 characters), the short id is hex of at most 8
+    /// bytes. The core refuses anything else when it sets the server up, and a
+    /// start is all or nothing: one such server left a whole key dead («initialize
+    /// outbound[3]: invalid public_key», Android report 3UAWQN, 2026-12-25: another
+    /// provider's placeholder entry with an empty key). As Android
+    /// ProxyParser.usableRealityKey.
+    static func usableRealityKey(_ publicKey: String, _ shortId: String) -> Bool {
+        publicKey.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil
+            && shortId.range(of: "^([0-9a-fA-F]{2}){0,8}$", options: .regularExpression) != nil
+    }
+
+    /// False for a server whose REALITY settings, its own or its Xray bridge's,
+    /// are ones no start survives (see usableRealityKey); it is left out with a
+    /// line in the log, and the rest of the key works.
+    static func usableReality(_ proxy: ProxyConfig) -> Bool {
+        var usable = true
+        if let reality = proxy.outbound.obj("tls")?.obj("reality"), reality.bool("enabled") {
+            usable = usableRealityKey(reality.str("public_key"), reality.str("short_id"))
+        }
+        if usable, let stream = proxy.xrayOutbound?.obj("streamSettings"), stream.str("security") == "reality" {
+            let settings = stream.obj("realitySettings") ?? [:]
+            usable = usableRealityKey(settings.str("publicKey"), settings.str("shortId"))
+        }
+        if !usable {
+            NSLog("[VPN4TV] skipping '\(proxy.tag)': its REALITY key or short id is not one the core takes")
+        }
+        return usable
+    }
+
     public static func parseSubscription(_ content: String) -> [ProxyConfig] {
-        parseSubscription0(content).filter { knownFingerprint($0) }
+        parseSubscription0(content).filter { knownFingerprint($0) && usableReality($0) }
     }
 
     private static func parseSubscription0(_ content: String) -> [ProxyConfig] {
