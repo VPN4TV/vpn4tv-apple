@@ -176,14 +176,26 @@ public struct NewProfileMenuView: View {
                     FormButton {
                         showVPN4TVOnboarding = true
                     } label: {
-                        Label("Add Key via Telegram →", systemImage: "paperplane.fill")
+                        // VPN4TV: where the key is bought in the app nothing
+                        // says «via Telegram» (StoreBilling.buysInStore).
+                        if StoreBilling.shared.buysInStore {
+                            Label("Buy or Add a Key →", systemImage: "key.fill")
+                        } else {
+                            Label("Add Key via Telegram →", systemImage: "paperplane.fill")
+                        }
                     }
                 #else
                     FormNavigationLink {
                         VPN4TVOnboardingView()
                             .environmentObject(environments)
                     } label: {
-                        Label("Add Key via Telegram →", systemImage: "paperplane.fill")
+                        // VPN4TV: where the key is bought in the app nothing
+                        // says «via Telegram» (StoreBilling.buysInStore).
+                        if StoreBilling.shared.buysInStore {
+                            Label("Buy or Add a Key →", systemImage: "key.fill")
+                        } else {
+                            Label("Add Key via Telegram →", systemImage: "paperplane.fill")
+                        }
                     }
                 #endif
                 #if os(tvOS)

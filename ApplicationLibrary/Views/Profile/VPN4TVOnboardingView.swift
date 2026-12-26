@@ -12,6 +12,10 @@ public struct VPN4TVOnboardingView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @StateObject private var viewModel = VPN4TVOnboardingViewModel()
+    /// VPN4TV: where the App Store country buys the key in the app, the
+    /// purchase comes first and the bot is the way to a key one already has
+    /// (VPN4TVPurchaseSection; Android's inPlay).
+    @ObservedObject private var billing = StoreBilling.shared
     #if os(iOS)
         @State private var codeCopied = false
         @State private var copiedReset: Task<Void, Never>?
@@ -104,9 +108,15 @@ public struct VPN4TVOnboardingView: View {
         #if os(iOS)
             // VPN4TV: the task's name in the sheet's bar, beside its close
             // button, so it stays while the content scrolls.
-            .navigationTitle("Add Key")
+            .navigationTitle(billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key"))
             .navigationBarTitleDisplayMode(.inline)
         #endif
+            // VPN4TV: the App Store country kept from the last time at once,
+            // then StoreKit's answer; the bot's links and the polls follow it.
+            .onReceive(billing.$country) { country in
+                viewModel.inStore = StoreBilling.buys(in: country)
+            }
+            .task { await billing.refreshCountry() }
             // VPN4TV: while a key is being added the sheet stays (the import would
             // go on without it, but the result would not be seen).
             .interactiveDismissDisabled(viewModel.phase == .adding)
@@ -179,7 +189,7 @@ public struct VPN4TVOnboardingView: View {
                 purposeText
             #else
                 VStack(spacing: 8) {
-                    Text("Add Key")
+                    (billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key"))
                         .font(.title2).fontWeight(.bold)
                         .accessibilityAddTraits(.isHeader)
                     purposeText
@@ -187,15 +197,33 @@ public struct VPN4TVOnboardingView: View {
             #endif
 
             #if os(tvOS)
-                HStack(alignment: .center, spacing: 40) {
-                    qr.frame(width: 300, height: 300)
-                    VStack(spacing: 12) {
-                        sendCodeText
-                        codeText
-                        otherWaysText
+                if showsPurchase {
+                    // VPN4TV: two columns, as Android's TV screen: the terms
+                    // on the left, the bot's QR and code on the right.
+                    HStack(alignment: .top, spacing: 60) {
+                        purchase.frame(maxWidth: 760)
+                        VStack(spacing: 12) {
+                            qr.frame(width: 220, height: 220)
+                            sendCodeText
+                            codeText
+                            otherWaysText
+                        }
+                    }
+                } else {
+                    HStack(alignment: .center, spacing: 40) {
+                        qr.frame(width: 300, height: 300)
+                        VStack(spacing: 12) {
+                            sendCodeText
+                            codeText
+                            otherWaysText
+                        }
                     }
                 }
             #else
+                if showsPurchase {
+                    purchase
+                    Divider().padding(.vertical, 4)
+                }
                 sendCodeText
                 codeText
                 #if os(iOS)
@@ -206,7 +234,14 @@ public struct VPN4TVOnboardingView: View {
                 Button {
                     open(viewModel.telegramDeepLink, else: viewModel.telegramWebURL)
                 } label: {
-                    Label("Open Telegram", systemImage: "paperplane.fill")
+                    // VPN4TV: where the key is bought in the app, the bot
+                    // sets up a key one already has (Android: «Настроить
+                    // удобно через Телеграм»).
+                    if billing.buysInStore {
+                        Label("Set Up Conveniently via Telegram", systemImage: "paperplane.fill")
+                    } else {
+                        Label("Open Telegram", systemImage: "paperplane.fill")
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 Button {
@@ -238,6 +273,17 @@ public struct VPN4TVOnboardingView: View {
             #endif
         }
         .padding()
+    }
+
+    /// VPN4TV: the purchase is offered until a key is on its way in.
+    private var showsPurchase: Bool {
+        billing.buysInStore && viewModel.phase != .adding && !viewModel.isDone
+    }
+
+    private var purchase: some View {
+        VPN4TVPurchaseSection { _ in
+            viewModel.finishedByPurchase()
+        }
     }
 
     @ViewBuilder private var phaseView: some View {

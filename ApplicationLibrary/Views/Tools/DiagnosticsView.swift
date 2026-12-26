@@ -179,15 +179,22 @@ public struct SendToSupportButton: View {
         // VPN4TV: xray's lines and the bridges' check come from the running
         // extension; the previous session from the storage (RunJournal).
         let tunnelUp = status?.isConnected == true
-        let state: [String]
+        var state: [String]
         if tunnelUp, let profile = environments.extensionProfile {
             state = await profile.supportState()
         } else {
             state = []
         }
+        // VPN4TV: the App Store country and the purchases' order numbers
+        // (StoreKeys), where the key is bought in the app or was.
+        let store = await StoreKeys.reportLines()
+        if StoreBilling.shared.buysInStore || store.count > 1 {
+            state += store
+        }
+        let report = state
         let code = await BlockingIO.run {
             ReportUploader.sendUserReport(
-                logLines: lines, hwid: hwid, tunnel: tunnel, state: state,
+                logLines: lines, hwid: hwid, tunnel: tunnel, state: report,
                 previousSession: RunJournal.previousSession(in: FilePath.workingDirectory, tunnelUp: tunnelUp)
             )
         }

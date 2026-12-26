@@ -83,12 +83,19 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     /// https link encoded in the QR (a phone camera scan opens the bot via the
     /// t.me universal link).
-    public var telegramURL: String { "https://telegram.me/VPN4TV_Bot?start=\(uuid)" }
+    public var telegramURL: String { "https://telegram.me/VPN4TV_Bot?start=\(botStart)" }
     /// tg:// deep link for the on-device "Open Telegram" button — opens the
     /// Telegram app directly instead of a browser (whose site may be blocked).
-    public var telegramDeepLink: String { "tg://resolve?domain=VPN4TV_Bot&start=\(uuid)" }
+    public var telegramDeepLink: String { "tg://resolve?domain=VPN4TV_Bot&start=\(botStart)" }
     /// VPN4TV: where the button goes without the Telegram app.
-    public var telegramWebURL: String { "https://t.me/VPN4TV_Bot?start=\(uuid)" }
+    public var telegramWebURL: String { "https://t.me/VPN4TV_Bot?start=\(botStart)" }
+    /// VPN4TV: this device buys the key in the App Store
+    /// (StoreBilling.buysInStore), set by the screen: the bot is started with
+    /// the mark as_ in front of the screen's id and the polls say src=as, so
+    /// the bot answers by its App Store rules (Android: gp_ and src=gp). The
+    /// polls themselves keep the plain id: the server strips the mark.
+    @Published public var inStore = false
+    private var botStart: String { StorePlans.botStart(uuid: uuid, inStore: inStore) }
     /// MTProto proxy fallback for when Telegram itself can't connect.
     public let telegramProxyURL = "tg://proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
     public let telegramProxyWebURL = "https://t.me/proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
@@ -115,6 +122,16 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         loopGeneration &+= 1
         let generation = loopGeneration
         pollTask = Task { await pollLoop(generation) }
+    }
+
+    /// VPN4TV: the key was bought in the App Store on this screen and is in
+    /// the app already (StoreBilling added and selected it): the screen shows
+    /// «Key added!» and closes as after a key from the bot.
+    public func finishedByPurchase() {
+        guard !isDone else { return }
+        statusText = ""
+        phase = .done
+        stop()
     }
 
     public func stop() {
@@ -337,7 +354,8 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             // minutes and gives it again to this id's next poll: an answer that
             // reached a frozen app was lost, and the key with it (2026-11-08).
             // Old Android clients do not send it: they add every key they get.
-            response = try await InfraAnchor.fetch("https://api.vpn4tv.com/poll?uuid=\(id)&redeliver=1", headers: headers, timeout: Self.pollTimeout)
+            let source = StorePlans.pollSource(inStore: inStore)
+            response = try await InfraAnchor.fetch("https://api.vpn4tv.com/poll?uuid=\(id)&redeliver=1\(source)", headers: headers, timeout: Self.pollTimeout)
         } catch let error as URLError where error.code == .timedOut {
             // VPN4TV: no answer within the hold counts as an empty poll, not
             // as an unreachable server.

@@ -114,6 +114,17 @@ public enum SharedPreferences {
     // Cleared by a start the user asks for (ExtensionProfile.start), like fakeDnsAutoDisabled.
     public static let ruDirectDnsFallback = Preference<Bool>("ru_direct_dns_fallback", defaultValue: false)
 
+    // VPN4TV: App Store purchases (StoreKeys, StoreBilling), as Android's
+    // playPurchases, playAccountId, playRestoredAt and playCountry: what the
+    // head said about this device's purchases by key link (JSON), the random
+    // id of this installation given to StoreKit as appAccountToken, when the
+    // account's subscriptions were last sent to the head, and the App Store
+    // country StoreKit gave last time.
+    public static let storePurchases = Preference<String>("store_purchases", defaultValue: "")
+    public static let storeAccountToken = Preference<String>("store_account_token", defaultValue: "")
+    public static let storeRestoredAt = Preference<Double>("store_restored_at", defaultValue: 0)
+    public static let storeCountry = Preference<String>("store_country", defaultValue: "")
+
     // VPN4TV: the build whose generator shape the saved configs were last brought
     // to (SavedConfigUpgrade runs ConfigUpgrade once when the build changes).
     public static let savedConfigUpgradeBuild = Preference<String>("saved_config_upgrade_build", defaultValue: "")

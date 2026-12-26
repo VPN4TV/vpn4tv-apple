@@ -39,6 +39,11 @@ public struct VPN4TVProfilesView: View {
         private let inlineActions: InlineActions?
     #endif
     @State private var profiles: [Profile] = []
+    /// VPN4TV: the keys bought in the App Store, by link (StoreKeys): their
+    /// order number for support and the way to the subscription's page.
+    @State private var bought: [String: StoreKeys.Bought] = [:]
+    @ObservedObject private var billing = StoreBilling.shared
+    @Environment(\.openURL) private var openURL
     @State private var selectedID: Int64 = -1
     @State private var updatingID: Int64?
     @State private var renaming: Profile?
@@ -303,7 +308,7 @@ public struct VPN4TVProfilesView: View {
                 // (HIG, writing: an empty screen says what to do and gives the
                 // button to do it): the bot's code, or a key of one's own.
                 if loaded {
-                    VPN4TVEmptyState("No Keys Yet", systemImage: "key", description: "Add a key via the Telegram bot or paste one you already have.") {
+                    VPN4TVEmptyState("No Keys Yet", systemImage: "key", description: billing.buysInStore ? "Buy a key or paste one you already have." : "Add a key via the Telegram bot or paste one you already have.") {
                         Button("Add Key") {
                             addingKey = true
                         }
@@ -320,7 +325,7 @@ public struct VPN4TVProfilesView: View {
                     Color.clear
                 }
             #else
-                Text("No keys yet. Add a key via Telegram on the home screen.")
+                (billing.buysInStore ? Text("No keys yet. Buy or add a key on the home screen.") : Text("No keys yet. Add a key via Telegram on the home screen."))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding()
@@ -404,6 +409,17 @@ public struct VPN4TVProfilesView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                // VPN4TV: a key bought in the App Store: its order number
+                // (support finds the buyer by it, there is no Telegram).
+                if let order = bought(profile)?.orderId {
+                    Text(String(format: String(localized: "Order number: %@"), order))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    #if os(iOS)
+                        .textSelection(.enabled)
+                    #endif
+                }
             }
             Spacer(minLength: 0)
             if updatingID != nil, updatingID == profile.id {
@@ -460,10 +476,32 @@ public struct VPN4TVProfilesView: View {
         } label: {
             Label("Rename…", systemImage: "pencil")
         }
+        if bought(profile) != nil {
+            Button {
+                manageSubscription()
+            } label: {
+                Label("Manage Subscription", systemImage: "creditcard")
+            }
+        }
         Button(role: .destructive) {
             confirmDelete(profile)
         } label: {
             Label("Delete", systemImage: "trash")
+        }
+    }
+
+    private func bought(_ profile: Profile) -> StoreKeys.Bought? {
+        guard let url = profile.remoteURL, !url.isEmpty else { return nil }
+        return bought[url]
+    }
+
+    /// VPN4TV: the App Store's own page of the subscription (renewal, payment
+    /// method, cancelling); the Apple TV, which has none, is told where it is.
+    private func manageSubscription() {
+        Task {
+            if let where_ = await VPN4TVPurchaseSection.manage(openURL: openURL) {
+                alert = AlertState(title: String(localized: "Manage Subscription"), message: where_)
+            }
         }
     }
 
@@ -493,6 +531,7 @@ public struct VPN4TVProfilesView: View {
     private func reload() async {
         let list = (try? await ProfileManager.list()) ?? []
         let selected = await SharedPreferences.selectedProfileID.get()
+        bought = await StoreKeys.allBought()
         profiles = list
         selectedID = list.contains(where: { $0.id == selected }) ? selected : (list.first?.id ?? -1)
         #if os(iOS)
@@ -543,10 +582,22 @@ public struct VPN4TVProfilesView: View {
         }
     }
 
+    /// VPN4TV: what deleting does. A key bought in the App Store goes, its
+    /// subscription stays: said before the key is deleted, with the way back.
+    private func deleteMessage(_ profile: Profile) -> String {
+        if bought(profile) != nil {
+            return String(localized: "The key is removed from this device. The subscription stays: cancel it in your Apple account's subscriptions. Restore Purchases brings the key back.")
+        }
+        if billing.buysInStore {
+            return String(localized: "The key is removed from this device. You can add it again.")
+        }
+        return String(localized: "The key is removed from this device. You can add it again via Telegram.")
+    }
+
     private func confirmDelete(_ profile: Profile) {
         alert = AlertState(
             title: String(format: String(localized: "Delete %@?"), profile.name),
-            message: String(localized: "The key is removed from this device. You can add it again via Telegram."),
+            message: deleteMessage(profile),
             primaryButton: .destructive(String(localized: "Delete")) {
                 Task { await delete(profile) }
             },
