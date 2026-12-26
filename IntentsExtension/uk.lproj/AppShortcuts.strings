@@ -1,0 +1,19 @@
+/* VPN4TV: the App Shortcuts phrases (IntentsExtension/Intents.swift,
+   ServiceShortcuts) in this language. AppShortcuts.strings, not an
+   AppShortcuts.xcstrings catalog: Xcode takes the catalog only from iOS 17
+   and macOS 14, and these files from iOS 16 and macOS 13. Every phrase
+   keeps ${applicationName}. Written by the l10n tool apple/apply.py. */
+
+"Start ${applicationName}" = "Запустити ${applicationName}";
+"Turn on ${applicationName}" = "Увімкни ${applicationName}";
+"Connect ${applicationName}" = "Підключи ${applicationName}";
+"Stop ${applicationName}" = "Зупинити ${applicationName}";
+"Turn off ${applicationName}" = "Вимкни ${applicationName}";
+"Disconnect ${applicationName}" = "Відключи ${applicationName}";
+"Restart ${applicationName}" = "Перезапустити ${applicationName}";
+"Toggle ${applicationName}" = "Перемкнути ${applicationName}";
+"Update ${applicationName} key" = "Оновити ключ ${applicationName}";
+"Connect ${applicationName} to a server" = "Підключи ${applicationName} до сервера";
+"Change ${applicationName} server" = "Зміни сервер ${applicationName}";
+"Is ${applicationName} running" = "Чи працює ${applicationName}";
+"${applicationName} status" = "Стан ${applicationName}";

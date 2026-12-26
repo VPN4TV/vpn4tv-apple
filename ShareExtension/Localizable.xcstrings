@@ -4,6 +4,12 @@
     "Add" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -16,10 +22,28 @@
             "value" : "افزودن"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати"
           }
         },
         "zh-Hans" : {
@@ -39,6 +63,12 @@
     "Add Key" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة مفتاح"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51,10 +81,28 @@
             "value" : "افزودن کلید"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar chave"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить ключ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати ключ"
           }
         },
         "zh-Hans" : {
@@ -74,6 +122,12 @@
     "Cancel" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إلغاء"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -86,10 +140,28 @@
             "value" : "لغو"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отмена"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скасувати"
           }
         },
         "zh-Hans" : {
@@ -109,6 +181,12 @@
     "Couldn't pass the key to VPN4TV. Copy it and paste it in the app." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تمرير المفتاح إلى VPN4TV. انسخه والصقه في التطبيق."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -121,10 +199,28 @@
             "value" : "انتقال کلید به VPN4TV ممکن نشد. آن را کپی کنید و در برنامه بچسبانید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível passar a chave ao VPN4TV. Copie-a e cole-a no app."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível passar a chave ao VPN4TV. Copie-a e cole-a na app."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось передать ключ в VPN4TV. Скопируйте его и вставьте в приложении."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося передати ключ у VPN4TV. Скопіюйте його та вставте в застосунку."
           }
         },
         "zh-Hans" : {
@@ -144,6 +240,12 @@
     "Key found" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عُثر على مفتاح"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -156,10 +258,28 @@
             "value" : "کلید پیدا شد"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave encontrada"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave encontrada"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ найден"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ знайдено"
           }
         },
         "zh-Hans" : {
@@ -179,6 +299,12 @@
     "Key link: %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رابط المفتاح: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -191,10 +317,28 @@
             "value" : "پیوند کلید: %@"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link da chave: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link da chave: %@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ссылка на ключ: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посилання ключа: %@"
           }
         },
         "zh-Hans" : {
@@ -214,6 +358,12 @@
     "Key or Link" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مفتاح أو رابط"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -226,10 +376,28 @@
             "value" : "کلید یا پیوند"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave ou link"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave ou link"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ или ссылка"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ або посилання"
           }
         },
         "zh-Hans" : {
@@ -249,6 +417,12 @@
     "Servers found: %lld" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخوادم التي عُثر عليها: %lld"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -261,10 +435,28 @@
             "value" : "سرورهای یافت‌شده: %lld"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidores encontrados: %lld"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidores encontrados: %lld"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Найдено серверов: %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знайдено серверів: %lld"
           }
         },
         "zh-Hans" : {
@@ -284,6 +476,12 @@
     "The key will be added when you open VPN4TV." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيُضاف المفتاح عند فتح VPN4TV."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -296,10 +494,28 @@
             "value" : "کلید هنگام باز کردن VPN4TV افزوده می‌شود."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave será adicionada quando você abrir o VPN4TV."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave será adicionada quando abrir o VPN4TV."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ добавится, когда вы откроете VPN4TV."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ буде додано, коли ви відкриєте VPN4TV."
           }
         },
         "zh-Hans" : {
@@ -319,6 +535,12 @@
     "This doesn't look like a key" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يبدو هذا مفتاحًا"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -331,10 +553,28 @@
             "value" : "این شبیه کلید نیست"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto não parece uma chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto não parece uma chave"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Это не похоже на ключ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це не схоже на ключ"
           }
         },
         "zh-Hans" : {

@@ -5,6 +5,12 @@
       "comment" : "Privacy - Camera Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم VPN4TV الكاميرا لمسح رمز QR الخاص بالمفتاح."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -23,10 +29,28 @@
             "value" : "VPN4TV از دوربین برای اسکن کد QR یک کلید استفاده می‌کند."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VPN4TV usa a câmera para ler o código QR de uma chave."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VPN4TV usa a câmara para ler o código QR de uma chave."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN4TV использует камеру, чтобы сканировать QR-код ключа."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV використовує камеру, щоб сканувати QR-код ключа."
           }
         },
         "zh-Hans" : {
@@ -47,6 +71,12 @@
       "comment" : "Privacy - Local Network Usage Description",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم VPN4TV الشبكة المحلية فقط عندما يكون رابط المفتاح أو خادم الاختبار الذي تُدخله على شبكتك المحلية."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
@@ -65,10 +95,28 @@
             "value" : "VPN4TV تنها زمانی از شبکهٔ محلی استفاده می‌کند که پیوند کلید یا سرور آزمایشی که وارد کرده‌اید در شبکهٔ محلی شما باشد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VPN4TV usa a rede local apenas quando o link de uma chave ou um servidor de teste que você informar está na sua rede local."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VPN4TV usa a rede local apenas quando o link de uma chave ou um servidor de teste que indicar está na sua rede local."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN4TV обращается к локальной сети, только если ссылка на ключ или сервер для проверки, которые вы указали, находятся в вашей локальной сети."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN4TV використовує локальну мережу, лише коли посилання на ключ або вказаний вами тестовий сервер розташовані у вашій локальній мережі."
           }
         },
         "zh-Hans" : {
@@ -89,6 +137,12 @@
       "comment" : "CFBundleTypeName and UTTypeDescription of the key file type (Info.plist, CFBundleDocumentTypes and UT*TypeDeclarations): what Files and Finder call the file. Nested, so looked up by its English text.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مفتاح VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -101,7 +155,25 @@
             "value" : "کلید VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave do VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave do VPN4TV"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ VPN4TV"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ VPN4TV"

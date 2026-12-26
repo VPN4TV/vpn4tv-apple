@@ -1644,6 +1644,10 @@
 				ru,
 				fa,
 				es,
+				"pt-BR",
+				"pt-PT",
+				uk,
+				ar,
 			);
 			mainGroup = 3AEC20BC2A45991900A63465;
 			packageReferences = (

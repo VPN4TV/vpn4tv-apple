@@ -3,6 +3,12 @@
   "strings" : {
     "Add a key in VPN4TV first." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أضف مفتاحًا في VPN4TV أولًا."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15,10 +21,28 @@
             "value" : "ابتدا یک کلید در VPN4TV اضافه کنید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma chave no VPN4TV primeiro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma chave no VPN4TV primeiro."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сначала добавьте ключ в VPN4TV."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу додайте ключ у VPN4TV."
           }
         },
         "zh-Hans" : {
@@ -38,6 +62,12 @@
     "Auto" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلقائي"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50,7 +80,25 @@
             "value" : "خودکار"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авто"
@@ -73,6 +121,12 @@
     "Auto (Best)" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلقائي (الأفضل)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -85,10 +139,28 @@
             "value" : "خودکار (بهترین)"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (melhor)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (melhor)"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авто (лучший)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто (найкращий)"
           }
         },
         "zh-Hans" : {
@@ -108,6 +180,12 @@
     "Auto — %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلقائي — %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -120,7 +198,25 @@
             "value" : "خودکار — %@"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto — %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto — %@"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто — %@"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авто — %@"
@@ -143,6 +239,12 @@
     "Best server" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أفضل خادم"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -155,10 +257,28 @@
             "value" : "بهترین سرور"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor servidor"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melhor servidor"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Лучший сервер"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Найкращий сервер"
           }
         },
         "zh-Hans" : {
@@ -177,6 +297,12 @@
     },
     "Change Server" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير الخادم"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -189,10 +315,28 @@
             "value" : "تغییر سرور"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar de servidor"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trocar de servidor"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сменить сервер"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Змінити сервер"
           }
         },
         "zh-Hans" : {
@@ -212,6 +356,12 @@
     "Connect VPN4TV to ${server}" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصال VPN4TV بـ ${server}"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -224,10 +374,28 @@
             "value" : "اتصال VPN4TV به ${server}"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar o VPN4TV a ${server}"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar o VPN4TV a ${server}"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключить VPN4TV к ${server}"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключити VPN4TV до ${server}"
           }
         },
         "zh-Hans" : {
@@ -247,6 +415,12 @@
     "Connect VPN4TV to Server" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصال VPN4TV بخادم"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -259,10 +433,28 @@
             "value" : "اتصال VPN4TV به سرور"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar o VPN4TV a um servidor"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar o VPN4TV a um servidor"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключить VPN4TV к серверу"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключити VPN4TV до сервера"
           }
         },
         "zh-Hans" : {
@@ -282,6 +474,12 @@
     "Connect VPN4TV to the server you choose. A running VPN switches to it." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يصل VPN4TV بالخادم الذي تختاره. إن كان VPN يعمل فسينتقل إليه."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -294,10 +492,28 @@
             "value" : "VPN4TV را به سرور انتخاب‌شده وصل می‌کند. اگر VPN روشن باشد، به همین سرور تغییر می‌کند."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta o VPN4TV ao servidor que você escolher. Uma VPN em execução muda para ele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liga o VPN4TV ao servidor que escolher. Uma VPN em execução muda para ele."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключает VPN4TV к выбранному серверу. Если VPN уже работает, переключает его на этот сервер."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключає VPN4TV до вибраного сервера. Запущений VPN перемикається на нього."
           }
         },
         "zh-Hans" : {
@@ -316,6 +532,12 @@
     },
     "Connected" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متصل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -328,10 +550,28 @@
             "value" : "متصل"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключено"
           }
         },
         "zh-Hans" : {
@@ -350,6 +590,12 @@
     },
     "Connecting" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ الاتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -362,10 +608,28 @@
             "value" : "در حال اتصال"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ligar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключение"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключення"
           }
         },
         "zh-Hans" : {
@@ -384,6 +648,12 @@
     },
     "Disconnected" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير متصل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -396,10 +666,28 @@
             "value" : "قطع شد"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отключено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відключено"
           }
         },
         "zh-Hans" : {
@@ -418,6 +706,12 @@
     },
     "Disconnecting" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ قطع الاتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -430,10 +724,28 @@
             "value" : "در حال قطع"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A desligar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отключение"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відключення"
           }
         },
         "zh-Hans" : {
@@ -452,6 +764,12 @@
     },
     "Get Current VPN4TV Key" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحصول على مفتاح VPN4TV الحالي"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -464,10 +782,28 @@
             "value" : "کلید فعلی VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter a chave atual do VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter a chave atual do VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Текущий ключ VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отримати поточний ключ VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -487,6 +823,12 @@
     "If none is chosen, Siri offers Auto (Best) and the server chosen last." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا لم يُختر شيء، تعرض Siri «تلقائي (الأفضل)» وآخر خادم اختير."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -499,10 +841,28 @@
             "value" : "اگر سروری انتخاب نشود، Siri «خودکار (بهترین)» و آخرین سرور انتخاب‌شده را پیشنهاد می‌دهد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se nenhum for escolhido, a Siri oferece Auto (melhor) e o último servidor escolhido."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se nenhum for escolhido, a Siri oferece Auto (melhor) e o último servidor escolhido."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если сервер не выбран, Siri предложит «Авто (лучший)» и последний выбранный сервер."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо нічого не вибрано, Siri пропонує «Авто (найкращий)» і сервер, вибраний останнім."
           }
         },
         "zh-Hans" : {
@@ -521,6 +881,12 @@
     },
     "If none is chosen, the current key is used." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إذا لم يُختر شيء، يُستخدم المفتاح الحالي."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -533,10 +899,28 @@
             "value" : "اگر کلیدی انتخاب نشود، کلید فعلی به کار می‌رود."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se nenhuma for escolhida, a chave atual é usada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se nenhuma for escolhida, a chave atual é usada."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Если ключ не выбран, используется текущий."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо нічого не вибрано, використовується поточний ключ."
           }
         },
         "zh-Hans" : {
@@ -555,6 +939,12 @@
     },
     "Is VPN4TV Running" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل يعمل VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -567,10 +957,28 @@
             "value" : "آیا VPN4TV در حال اجراست"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VPN4TV está em execução?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VPN4TV está em execução?"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Работает ли VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чи працює VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -589,6 +997,12 @@
     },
     "Key" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المفتاح"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -601,7 +1015,25 @@
             "value" : "کلید"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ"
@@ -624,6 +1056,12 @@
     "Key Name" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسم المفتاح"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -636,10 +1074,28 @@
             "value" : "نام کلید"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome da chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome da chave"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Имя ключа"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Назва ключа"
           }
         },
         "zh-Hans" : {
@@ -658,6 +1114,12 @@
     },
     "Key “%@” not found." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُعثر على المفتاح «%@»."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -670,10 +1132,28 @@
             "value" : "کلید «%@» پیدا نشد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave “%@” não encontrada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave “%@” não encontrada."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ «%@» не найден."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ «%@» не знайдено."
           }
         },
         "zh-Hans" : {
@@ -693,6 +1173,12 @@
     "No key added." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُضف أي مفتاح."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -705,10 +1191,28 @@
             "value" : "کلیدی تنظیم نشده است."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma chave adicionada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma chave adicionada."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ не добавлен."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ не додано."
           }
         },
         "zh-Hans" : {
@@ -727,6 +1231,12 @@
     },
     "No key is selected." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُحدَّد أي مفتاح."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -739,10 +1249,28 @@
             "value" : "هیچ کلیدی انتخاب نشده است."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma chave selecionada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma chave selecionada."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ключ не выбран."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ не вибрано."
           }
         },
         "zh-Hans" : {
@@ -762,6 +1290,12 @@
     "No servers found in the key." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يُعثر على خوادم في المفتاح."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -774,10 +1308,28 @@
             "value" : "هیچ سروری در کلید یافت نشد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum servidor encontrado na chave."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum servidor encontrado na chave."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "В ключе не найдено серверов."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У ключі не знайдено серверів."
           }
         },
         "zh-Hans" : {
@@ -796,6 +1348,12 @@
     },
     "Open VPN4TV and allow the VPN first." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح VPN4TV واسمح بـ VPN أولًا."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -808,10 +1366,28 @@
             "value" : "ابتدا VPN4TV را باز کنید و به VPN اجازه دهید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e permita a VPN primeiro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e permita a VPN primeiro."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сначала откройте VPN4TV и разрешите VPN."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу відкрийте VPN4TV і дозвольте VPN."
           }
         },
         "zh-Hans" : {
@@ -831,6 +1407,12 @@
     "Open VPN4TV and press Connect to allow the VPN." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح VPN4TV واضغط «اتصال» للسماح بـ VPN."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -843,10 +1425,28 @@
             "value" : "VPN4TV را باز کنید و «اتصال» را بزنید تا VPN مجاز شود."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e toque em Conectar para permitir a VPN."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e toque em Ligar para permitir a VPN."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Откройте VPN4TV и нажмите «Подключить», чтобы разрешить VPN."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте VPN4TV і натисніть «Підключити», щоб дозволити VPN."
           }
         },
         "zh-Hans" : {
@@ -865,6 +1465,12 @@
     },
     "Restart" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة التشغيل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -877,10 +1483,28 @@
             "value" : "راه‌اندازی دوباره"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перезапустить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустити"
           }
         },
         "zh-Hans" : {
@@ -899,6 +1523,12 @@
     },
     "Restart VPN4TV" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إعادة تشغيل VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -911,10 +1541,28 @@
             "value" : "راه‌اندازی دوباره VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar o VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciar o VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Перезапустить VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перезапустити VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -933,6 +1581,12 @@
     },
     "Server" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الخادم"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -945,7 +1599,25 @@
             "value" : "سرور"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сервер"
@@ -967,6 +1639,12 @@
     },
     "Shows whether VPN4TV is connected, to which server and for how long." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعرض هل VPN4TV متصل، وبأي خادم، ومنذ متى."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -979,10 +1657,28 @@
             "value" : "نشان می‌دهد VPN4TV وصل است یا نه، به کدام سرور و چه مدت."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra se o VPN4TV está conectado, a qual servidor e há quanto tempo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra se o VPN4TV está ligado, a qual servidor e há quanto tempo."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Показывает, подключён ли VPN4TV, к какому серверу и как долго."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показує, чи підключено VPN4TV, до якого сервера і як давно."
           }
         },
         "zh-Hans" : {
@@ -1001,6 +1697,12 @@
     },
     "Start" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تشغيل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1013,10 +1715,28 @@
             "value" : "شروع"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запустить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустити"
           }
         },
         "zh-Hans" : {
@@ -1036,6 +1756,12 @@
     "Start VPN4TV" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تشغيل VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1048,10 +1774,28 @@
             "value" : "شروع VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar o VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar o VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запустить VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустити VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -1071,6 +1815,12 @@
     "Start VPN4TV with the current key or with the one you choose." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يشغّل VPN4TV بالمفتاح الحالي أو بالمفتاح الذي تختاره."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1083,10 +1833,28 @@
             "value" : "شروع VPN4TV با کلید فعلی یا کلیدی که انتخاب می‌کنید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia o VPN4TV com a chave atual ou com a que você escolher."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia o VPN4TV com a chave atual ou com a que escolher."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запустить VPN4TV с текущим ключом или с выбранным."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускає VPN4TV з поточним ключем або з тим, який ви виберете."
           }
         },
         "zh-Hans" : {
@@ -1105,6 +1873,12 @@
     },
     "Status" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الحالة"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1117,10 +1891,28 @@
             "value" : "وضعیت"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Состояние"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стан"
           }
         },
         "zh-Hans" : {
@@ -1139,6 +1931,12 @@
     },
     "Stop" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1151,10 +1949,28 @@
             "value" : "توقف"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остановить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинити"
           }
         },
         "zh-Hans" : {
@@ -1174,6 +1990,12 @@
     "Stop VPN4TV" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1186,10 +2008,28 @@
             "value" : "توقف VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar o VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar o VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остановить VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинити VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -1209,6 +2049,12 @@
     "The VPN did not answer the reload within %lld s." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يستجب VPN لإعادة التحميل خلال %lld ث."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1221,10 +2067,28 @@
             "value" : "VPN در %lld ثانیه به بارگذاری دوباره پاسخ نداد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN não respondeu ao recarregamento em %lld s."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN não respondeu ao recarregamento em %lld s."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN не ответил на перезагрузку за %lld с."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN не відповів на перезавантаження конфігурації за %lld с."
           }
         },
         "zh-Hans" : {
@@ -1244,6 +2108,12 @@
     "The VPN did not connect. Open VPN4TV to see why." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتصل VPN. افتح VPN4TV لمعرفة السبب."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1256,10 +2126,28 @@
             "value" : "VPN وصل نشد. برای دیدن علت، VPN4TV را باز کنید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN não conectou. Abra o VPN4TV para ver o motivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN não ligou. Abra o VPN4TV para ver o motivo."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN не подключился. Откройте VPN4TV, чтобы узнать причину."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN не підключився. Відкрийте VPN4TV, щоб побачити причину."
           }
         },
         "zh-Hans" : {
@@ -1279,6 +2167,12 @@
     "The VPN didn't stop in time, so the restart was canceled." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتوقف VPN في الوقت المحدّد، فأُلغيت إعادة التشغيل."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1291,10 +2185,28 @@
             "value" : "VPN به‌موقع متوقف نشد؛ راه‌اندازی دوباره لغو شد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN não parou a tempo, por isso o reinício foi cancelado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN não parou a tempo, por isso o reinício foi cancelado."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN не успел остановиться, перезапуск отменён."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN не зупинився вчасно, тому перезапуск скасовано."
           }
         },
         "zh-Hans" : {
@@ -1314,6 +2226,12 @@
     "The VPN session is unavailable." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جلسة VPN غير متاحة."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1326,10 +2244,28 @@
             "value" : "نشست VPN در دسترس نیست."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sessão da VPN está indisponível."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sessão da VPN está indisponível."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сеанс VPN недоступен."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеанс VPN недоступний."
           }
         },
         "zh-Hans" : {
@@ -1349,6 +2285,12 @@
     "The current key has no server “%@”." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المفتاح الحالي لا يحتوي على الخادم «%@»."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1361,10 +2303,28 @@
             "value" : "کلید فعلی سرور «%@» را ندارد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave atual não tem o servidor “%@”."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave atual não tem o servidor “%@”."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "В текущем ключе нет сервера «%@»."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У поточному ключі немає сервера «%@»."
           }
         },
         "zh-Hans" : {
@@ -1384,6 +2344,12 @@
     "The key link is not valid." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رابط المفتاح غير صالح."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1396,10 +2362,28 @@
             "value" : "لینک کلید معتبر نیست."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O link da chave não é válido."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O link da chave não é válido."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ссылка на ключ недействительна."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посилання ключа недійсне."
           }
         },
         "zh-Hans" : {
@@ -1419,6 +2403,12 @@
     "The key server answered HTTP %lld." : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ردّ خادم المفاتيح بـ HTTP %lld."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1431,10 +2421,28 @@
             "value" : "سرور کلید با کد HTTP %lld پاسخ داد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor de chaves respondeu HTTP %lld."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor de chaves respondeu HTTP %lld."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сервер ключей ответил кодом HTTP %lld."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер ключів відповів HTTP %lld."
           }
         },
         "zh-Hans" : {
@@ -1454,6 +2462,12 @@
     "The server could not be switched: %@" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تغيير الخادم: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1466,10 +2480,28 @@
             "value" : "تغییر سرور ممکن نشد: %@"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível trocar de servidor: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível trocar de servidor: %@"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось сменить сервер: %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося змінити сервер: %@"
           }
         },
         "zh-Hans" : {
@@ -1488,6 +2520,12 @@
     },
     "This key has no link to update from." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا المفتاح بلا رابط للتحديث منه."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1500,10 +2538,28 @@
             "value" : "این کلید لینکی برای به‌روزرسانی ندارد."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta chave não tem link para atualizar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta chave não tem link para atualizar."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "У этого ключа нет ссылки для обновления."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цього ключа немає посилання для оновлення."
           }
         },
         "zh-Hans" : {
@@ -1523,6 +2579,12 @@
     "Time Connected" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مدة الاتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1535,10 +2597,28 @@
             "value" : "مدت اتصال"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo conectado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo ligado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Время подключения"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Час підключення"
           }
         },
         "zh-Hans" : {
@@ -1557,6 +2637,12 @@
     },
     "Toggle" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبديل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1569,10 +2655,28 @@
             "value" : "روشن یا خاموش"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alternar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alternar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включить или выключить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнути"
           }
         },
         "zh-Hans" : {
@@ -1591,6 +2695,12 @@
     },
     "Toggle VPN4TV" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبديل VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1603,10 +2713,28 @@
             "value" : "روشن یا خاموش کردن VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar ou desligar o VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar ou desligar o VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включить или выключить VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнути VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -1625,6 +2753,12 @@
     },
     "Update Key" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحديث المفتاح"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1637,10 +2771,28 @@
             "value" : "به‌روزرسانی کلید"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar chave"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновить ключ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновити ключ"
           }
         },
         "zh-Hans" : {
@@ -1659,6 +2811,12 @@
     },
     "Update VPN4TV Key" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحديث مفتاح VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1671,10 +2829,28 @@
             "value" : "به‌روزرسانی کلید VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar a chave do VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar a chave do VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновить ключ VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновити ключ VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -1693,6 +2869,12 @@
     },
     "Update the current VPN4TV key or the one you choose." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحدّث مفتاح VPN4TV الحالي أو المفتاح الذي تختاره."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1705,10 +2887,28 @@
             "value" : "به‌روزرسانی کلید فعلی VPN4TV یا کلیدی که انتخاب می‌کنید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualiza a chave atual do VPN4TV ou a que você escolher."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualiza a chave atual do VPN4TV ou a que escolher."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Обновить текущий ключ VPN4TV или выбранный."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оновлює поточний ключ VPN4TV або той, який ви виберете."
           }
         },
         "zh-Hans" : {
@@ -1727,6 +2927,12 @@
     },
     "VPN is connected." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متصل."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1739,10 +2945,28 @@
             "value" : "VPN وصل است."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está conectada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está ligada."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN подключён."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN підключено."
           }
         },
         "zh-Hans" : {
@@ -1761,6 +2985,12 @@
     },
     "VPN is connected. Server: %@." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متصل. الخادم: %@."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1773,10 +3003,28 @@
             "value" : "VPN وصل است. سرور: %@."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está conectada. Servidor: %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está ligada. Servidor: %@."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN подключён. Сервер: %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN підключено. Сервер: %@."
           }
         },
         "zh-Hans" : {
@@ -1795,6 +3043,12 @@
     },
     "VPN is connected. Server: %@. Time connected: %@." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متصل. الخادم: %@. مدة الاتصال: %@."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1807,10 +3061,28 @@
             "value" : "VPN وصل است. سرور: %1$@. مدت اتصال: %2$@."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está conectada. Servidor: %@. Tempo conectado: %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está ligada. Servidor: %@. Tempo ligado: %@."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN подключён. Сервер: %1$@. Время подключения: %2$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN підключено. Сервер: %@. Час підключення: %@."
           }
         },
         "zh-Hans" : {
@@ -1829,6 +3101,12 @@
     },
     "VPN is connected. Time connected: %@." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متصل. مدة الاتصال: %@."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1841,10 +3119,28 @@
             "value" : "VPN وصل است. مدت اتصال: %@."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está conectada. Tempo conectado: %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está ligada. Tempo ligado: %@."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN подключён. Время подключения: %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN підключено. Час підключення: %@."
           }
         },
         "zh-Hans" : {
@@ -1863,6 +3159,12 @@
     },
     "VPN is connecting." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN يتصل الآن."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1875,10 +3177,28 @@
             "value" : "VPN در حال اتصال است."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está conectando."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está a ligar-se."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN подключается."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN підключається."
           }
         },
         "zh-Hans" : {
@@ -1897,6 +3217,12 @@
     },
     "VPN is disconnecting." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN يقطع الاتصال الآن."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1909,10 +3235,28 @@
             "value" : "VPN در حال قطع اتصال است."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desconectando."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está a desligar-se."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN отключается."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN відключається."
           }
         },
         "zh-Hans" : {
@@ -1931,6 +3275,12 @@
     },
     "VPN is off." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متوقف."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1943,10 +3293,28 @@
             "value" : "VPN خاموش است."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desligada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desligada."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN отключён."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN вимкнено."
           }
         },
         "zh-Hans" : {
@@ -1965,6 +3333,12 @@
     },
     "VPN is off. Open VPN4TV and allow the VPN first." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متوقف. افتح VPN4TV واسمح بـ VPN أولًا."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1977,10 +3351,28 @@
             "value" : "VPN خاموش است. ابتدا VPN4TV را باز کنید و اجازهٔ VPN را بدهید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desligada. Abra o VPN4TV e permita a VPN primeiro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desligada. Abra o VPN4TV e permita a VPN primeiro."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN отключён. Сначала откройте VPN4TV и разрешите VPN."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN вимкнено. Спершу відкрийте VPN4TV і дозвольте VPN."
           }
         },
         "zh-Hans" : {
@@ -1999,6 +3391,12 @@
     },
     "VPN is off. Open VPN4TV and press Connect to allow the VPN." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN متوقف. افتح VPN4TV واضغط «اتصال» للسماح بـ VPN."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2011,10 +3409,28 @@
             "value" : "VPN خاموش است. VPN4TV را باز کنید و «اتصال» را بزنید تا VPN مجاز شود."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desligada. Abra o VPN4TV e toque em Conectar para permitir a VPN."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A VPN está desligada. Abra o VPN4TV e toque em Ligar para permitir a VPN."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN отключён. Откройте VPN4TV и нажмите «Подключить», чтобы разрешить VPN."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN вимкнено. Відкрийте VPN4TV і натисніть «Підключити», щоб дозволити VPN."
           }
         },
         "zh-Hans" : {
@@ -2033,6 +3449,12 @@
     },
     "VPN4TV Status" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالة VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2045,10 +3467,28 @@
             "value" : "وضعیت VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status do VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado do VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Состояние VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стан VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -2067,6 +3507,12 @@
     },
     "Which key?" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أي مفتاح؟"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2079,10 +3525,28 @@
             "value" : "کدام کلید؟"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qual chave?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qual chave?"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Какой ключ?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Який ключ?"
           }
         },
         "zh-Hans" : {
@@ -2102,6 +3566,12 @@
     "Which server?" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أي خادم؟"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -2114,10 +3584,28 @@
             "value" : "کدام سرور؟"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qual servidor?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qual servidor?"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Какой сервер?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Який сервер?"
           }
         },
         "zh-Hans" : {

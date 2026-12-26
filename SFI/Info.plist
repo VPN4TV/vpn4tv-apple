@@ -35,6 +35,10 @@
 		<string>ru</string>
 		<string>fa</string>
 		<string>es</string>
+		<string>pt-BR</string>
+		<string>pt-PT</string>
+		<string>uk</string>
+		<string>ar</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>

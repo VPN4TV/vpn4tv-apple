@@ -3,6 +3,12 @@
   "strings" : {
     "Add a key" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة مفتاح"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15,10 +21,28 @@
             "value" : "یک کلید اضافه کنید"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar uma chave"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar uma chave"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавьте ключ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати ключ"
           }
         },
         "zh-Hans" : {
@@ -38,6 +62,12 @@
     "Auto (Best)" : {
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلقائي (الأفضل)"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50,10 +80,28 @@
             "value" : "خودکار (بهترین)"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (melhor)"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (melhor)"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авто (лучший)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто (найкращий)"
           }
         },
         "zh-Hans" : {
@@ -72,6 +120,12 @@
     },
     "Auto — %@" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلقائي — %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -84,7 +138,25 @@
             "value" : "خودکار — %@"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto — %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto — %@"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто — %@"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Авто — %@"
@@ -106,6 +178,12 @@
     },
     "Connect" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -118,10 +196,28 @@
             "value" : "اتصال"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключити"
           }
         },
         "zh-Hans" : {
@@ -140,6 +236,12 @@
     },
     "Connected" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متصل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -152,10 +254,28 @@
             "value" : "متصل"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключено"
           }
         },
         "zh-Hans" : {
@@ -174,6 +294,12 @@
     },
     "Connecting" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ الاتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -186,10 +312,28 @@
             "value" : "در حال اتصال"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ligar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Подключение"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключення"
           }
         },
         "zh-Hans" : {
@@ -208,6 +352,12 @@
     },
     "Disconnect" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قطع الاتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -220,10 +370,28 @@
             "value" : "قطع اتصال"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отключить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відключити"
           }
         },
         "zh-Hans" : {
@@ -242,6 +410,12 @@
     },
     "Disconnected" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غير متصل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -254,10 +428,28 @@
             "value" : "قطع شد"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desligado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отключено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відключено"
           }
         },
         "zh-Hans" : {
@@ -276,6 +468,12 @@
     },
     "Disconnecting" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ قطع الاتصال"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -288,10 +486,28 @@
             "value" : "در حال قطع"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A desligar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Отключение"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відключення"
           }
         },
         "zh-Hans" : {
@@ -310,6 +526,12 @@
     },
     "Keep track of the VPN's status and server, and connect or disconnect with one tap." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تابع حالة VPN وخادمه، واتصل أو اقطع الاتصال بلمسة واحدة."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -322,10 +544,28 @@
             "value" : "وضعیت VPN و سرور را دنبال کنید و با یک لمس وصل یا قطع کنید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe o status e o servidor da VPN e conecte ou desconecte com um toque."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanhe o estado e o servidor da VPN e ligue ou desligue com um toque."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Следите за состоянием VPN и сервером, подключайтесь и отключайтесь одним касанием."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стежте за станом і сервером VPN та підключайте чи відключайте одним дотиком."
           }
         },
         "zh-Hans" : {
@@ -344,6 +584,12 @@
     },
     "Open VPN4TV and allow the VPN first." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح VPN4TV واسمح بـ VPN أولًا."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -356,10 +602,28 @@
             "value" : "ابتدا VPN4TV را باز کنید و به VPN اجازه دهید."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e permita a VPN primeiro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e permita a VPN primeiro."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Сначала откройте VPN4TV и разрешите VPN."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Спершу відкрийте VPN4TV і дозвольте VPN."
           }
         },
         "zh-Hans" : {
@@ -378,6 +642,12 @@
     },
     "Open VPN4TV and press Connect to allow the VPN." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح VPN4TV واضغط «اتصال» للسماح بـ VPN."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -390,10 +660,28 @@
             "value" : "VPN4TV را باز کنید و «اتصال» را بزنید تا VPN مجاز شود."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e toque em Conectar para permitir a VPN."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o VPN4TV e toque em Ligar para permitir a VPN."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Откройте VPN4TV и нажмите «Подключить», чтобы разрешить VPN."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкрийте VPN4TV і натисніть «Підключити», щоб дозволити VPN."
           }
         },
         "zh-Hans" : {
@@ -412,6 +700,12 @@
     },
     "Running" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعمل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -424,10 +718,28 @@
             "value" : "در حال اجرا"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em execução"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em execução"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Работает"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Працює"
           }
         },
         "zh-Hans" : {
@@ -446,6 +758,12 @@
     },
     "Start" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تشغيل"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -458,10 +776,28 @@
             "value" : "شروع"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запустить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустити"
           }
         },
         "zh-Hans" : {
@@ -480,6 +816,12 @@
     },
     "Start or stop VPN4TV." : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تشغيل VPN4TV أو إيقافه."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -492,10 +834,28 @@
             "value" : "شروع یا توقف VPN4TV."
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar ou parar o VPN4TV."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar ou parar o VPN4TV."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Запустить или остановить VPN4TV."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запустити або зупинити VPN4TV."
           }
         },
         "zh-Hans" : {
@@ -514,6 +874,12 @@
     },
     "Stop" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -526,10 +892,28 @@
             "value" : "توقف"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остановить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинити"
           }
         },
         "zh-Hans" : {
@@ -548,6 +932,12 @@
     },
     "Stopped" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "متوقف"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -560,10 +950,28 @@
             "value" : "متوقف‌شده"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parado"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Остановлено"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинено"
           }
         },
         "zh-Hans" : {
@@ -582,6 +990,12 @@
     },
     "Toggle VPN4TV" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تبديل VPN4TV"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -594,10 +1008,28 @@
             "value" : "روشن یا خاموش کردن VPN4TV"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar ou desligar o VPN4TV"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar ou desligar o VPN4TV"
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Включить или выключить VPN4TV"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перемкнути VPN4TV"
           }
         },
         "zh-Hans" : {
@@ -619,6 +1051,12 @@
     },
     "VPN: %@" : {
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN: %@"
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -631,7 +1069,25 @@
             "value" : "VPN: %@"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN: %@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN: %@"
+          }
+        },
         "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VPN: %@"
+          }
+        },
+        "uk" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "VPN: %@"
