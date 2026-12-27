@@ -160,4 +160,36 @@ final class OutboundSkipTests: XCTestCase {
         let few = (0 ..< OutboundSkip.max).map { proxy("S\($0)", method: "bogus") } + [proxy("Good")]
         XCTAssertEqual(try OutboundSkip.generate(few, check: refusingBogus).proxies.map(\.tag), ["Good"])
     }
+
+    func testAReadyConfigIsNotCutDownToTheDirectWayOut() throws {
+        // sing-box's own example: the server first, then direct, no route.final. Without the server the core makes
+        // «direct» the default, and «Connected» would mean everything past the VPN.
+        func server(_ tag: String) -> [String: Any] { ["type": "vless", "tag": tag, "server": "192.0.2.1"] }
+        func selector(_ tag: String, _ members: [String]) -> [String: Any] { ["type": "selector", "tag": tag, "outbounds": members] }
+        func ready(_ final: String?, _ entries: [[String: Any]]) -> String {
+            BridgeAuth.serialize(["outbounds": entries, "route": final.map { ["final": $0] } ?? [:]])!
+        }
+        let direct: [String: Any] = ["type": "direct", "tag": "direct"]
+        XCTAssertNil(OutboundSkip.without(ready(nil, [server("proxy"), direct]), index: 0))
+        XCTAssertNil(OutboundSkip.without(ready(nil, [server("proxy"), direct, server("spare")]), index: 0))
+        XCTAssertNil(OutboundSkip.without(ready("proxy", [server("proxy"), direct]), index: 0))
+        XCTAssertNil(OutboundSkip.without(ready("select", [selector("select", ["proxy", "direct"]), server("proxy"), direct]), index: 1))
+        XCTAssertNil(OutboundSkip.without(
+            ready("select", [selector("select", ["A", "B"]), selector("sites", ["select", "direct"]), server("A"), server("B"), direct]), index: 2
+        ))
+        XCTAssertNil(OutboundSkip.without(ready("nowhere", [selector("select", ["A", "B"]), server("A"), server("B")]), index: 1))
+
+        // A group of servers alone as the way out goes on without one of them, and keeps the last.
+        let first = try XCTUnwrap(OutboundSkip.without(ready(nil, [selector("proxy", ["A", "B"]), server("A"), server("B"), direct]), index: 1))
+        XCTAssertEqual(tags(first.config), ["proxy", "B", "direct"])
+        XCTAssertNil(OutboundSkip.without(first.config, index: 1))
+    }
+
+    func testAServerWithoutANameIsNamedAfterItsAddress() throws {
+        let generated = try ConfigGenerator.generateFull([proxy(""), proxy(" "), proxy("Good")]).singbox
+        let names = members(generated, "auto")
+        XCTAssertEqual(Set(names).count, 3)
+        XCTAssertTrue(names.contains("Good") && names.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+        XCTAssertTrue(Set(tags(generated)).isSuperset(of: names))
+    }
 }

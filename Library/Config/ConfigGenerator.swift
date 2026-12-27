@@ -112,14 +112,18 @@ public enum ConfigGenerator {
         // our own outbounds (buildOutbounds).
         var seen: Set<String> = ["auto", "select", "direct"]
         for i in procs.indices {
-            let orig = procs[i].outbound.str("tag", procs[i].tag)
+            // A link that ends in «#», a vmess «ps» of "": the core gives such a
+            // server its number for a tag, and the groups that name it "" ended the start.
+            let named = procs[i].outbound.str("tag", procs[i].tag)
+            let blank = named.trimmingCharacters(in: .whitespaces).isEmpty
+            let orig = !blank ? named : (procs[i].server.isEmpty ? "server" : procs[i].server)
             var tag = orig
             if seen.contains(tag) {
                 var n = 2
                 while seen.contains("\(orig)_\(n)") { n += 1 }
                 tag = "\(orig)_\(n)"
-                procs[i].outbound["tag"] = tag
             }
+            procs[i].outbound["tag"] = tag
             seen.insert(tag)
         }
 

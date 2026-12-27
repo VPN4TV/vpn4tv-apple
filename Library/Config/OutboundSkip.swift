@@ -52,12 +52,33 @@ enum OutboundSkip {
         let tag: String
     }
 
+    /// Whether all that is not sent elsewhere by a rule goes through servers,
+    /// whichever of them is taken out: the default way out (route.final, else
+    /// the first outbound, as in the core) is a group, and no group has
+    /// «direct» or «block» in it. ConfigGenerator's configs are all of this
+    /// kind. A ready config of another provider need not be: in [server,
+    /// direct] without a group the core makes «direct» the default once the
+    /// server is gone, and the app would say «Connected» while everything goes
+    /// past the VPN with the real address. Such a start ends with the core's error.
+    private static func leadsThroughServers(_ root: [String: Any]) -> Bool {
+        let outbounds = ((root["outbounds"] as? [Any]) ?? []).compactMap { $0 as? [String: Any] }
+        let final = (root["route"] as? [String: Any])?.str("final") ?? ""
+        let way = final.isEmpty ? outbounds.first : outbounds.first { $0.str("tag") == final }
+        guard let way, groups.contains(way.str("type")) else { return false }
+        let others = Set(outbounds.filter { notServers.subtracting(groups).contains($0.str("type")) }.map { $0.str("tag") })
+        return outbounds.filter { groups.contains($0.str("type")) }.allSatisfy { group in
+            (group.arr("outbounds") ?? []).allSatisfy { !others.contains(($0 as? String) ?? "") }
+        }
+    }
+
     /// `config` without its outbound number `index`; nil when that is no way
-    /// out: no such outbound, not a server (a group, direct), or the last
-    /// server of a group, since a start with nothing to go through is no start.
+    /// out: no such outbound, not a server (a group, direct), the last server
+    /// of a group, since a start with nothing to go through is no start, or a
+    /// config where what is left could lead past the VPN (`leadsThroughServers`).
     static func without(_ config: String, index: Int) -> Result? {
         guard let root = JSON.object(config), let outbounds = root["outbounds"] as? [Any],
-              index >= 0, index < outbounds.count, let failed = outbounds[index] as? [String: Any]
+              index >= 0, index < outbounds.count, let failed = outbounds[index] as? [String: Any],
+              leadsThroughServers(root)
         else { return nil }
         let tag = failed.str("tag")
         if tag.isEmpty || notServers.contains(failed.str("type")) { return nil }
