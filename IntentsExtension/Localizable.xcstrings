@@ -1666,7 +1666,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra se o VPN4TV está ligado, a qual servidor e há quanto tempo."
+            "value" : "Mostra se o VPN4TV está ligado, a que servidor e há quanto tempo."
           }
         },
         "ru" : {
@@ -2640,7 +2640,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تبديل"
+            "value" : "تشغيل أو إيقاف"
           }
         },
         "es" : {
@@ -2698,7 +2698,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تبديل VPN4TV"
+            "value" : "تشغيل VPN4TV أو إيقافه"
           }
         },
         "es" : {
@@ -2930,7 +2930,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متصل."
+            "value" : "اتصال VPN قائم."
           }
         },
         "es" : {
@@ -2988,7 +2988,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متصل. الخادم: %@."
+            "value" : "اتصال VPN قائم. الخادم: %@."
           }
         },
         "es" : {
@@ -3046,7 +3046,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متصل. الخادم: %@. مدة الاتصال: %@."
+            "value" : "اتصال VPN قائم. الخادم: %@. مدة الاتصال: %@."
           }
         },
         "es" : {
@@ -3104,7 +3104,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متصل. مدة الاتصال: %@."
+            "value" : "اتصال VPN قائم. مدة الاتصال: %@."
           }
         },
         "es" : {
@@ -3162,7 +3162,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN يتصل الآن."
+            "value" : "جارٍ اتصال VPN."
           }
         },
         "es" : {
@@ -3220,7 +3220,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN يقطع الاتصال الآن."
+            "value" : "جارٍ قطع اتصال VPN."
           }
         },
         "es" : {
@@ -3278,7 +3278,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متوقف."
+            "value" : "اتصال VPN متوقف."
           }
         },
         "es" : {
@@ -3336,7 +3336,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متوقف. افتح VPN4TV واسمح بـ VPN أولًا."
+            "value" : "اتصال VPN متوقف. افتح VPN4TV واسمح بـ VPN أولًا."
           }
         },
         "es" : {
@@ -3394,7 +3394,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VPN متوقف. افتح VPN4TV واضغط «اتصال» للسماح بـ VPN."
+            "value" : "اتصال VPN متوقف. افتح VPN4TV واضغط «اتصال» للسماح بـ VPN."
           }
         },
         "es" : {
@@ -3534,7 +3534,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qual chave?"
+            "value" : "Que chave?"
           }
         },
         "ru" : {
@@ -3593,7 +3593,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qual servidor?"
+            "value" : "Que servidor?"
           }
         },
         "ru" : {

@@ -108,8 +108,9 @@ public enum ConfigGenerator {
             procs[i].outbound = ob
         }
 
-        // Dedupe tags (sing-box requires unique outbound tags)
-        var seen = Set<String>()
+        // Dedupe tags (sing-box requires unique outbound tags); these three are
+        // our own outbounds (buildOutbounds).
+        var seen: Set<String> = ["auto", "select", "direct"]
         for i in procs.indices {
             let orig = procs[i].outbound.str("tag", procs[i].tag)
             var tag = orig

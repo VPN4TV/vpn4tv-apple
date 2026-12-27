@@ -64,23 +64,28 @@ final class OutboundSkipTests: XCTestCase {
         XCTAssertEqual(outbounds(kept.config)[1].str("default"), "A")
     }
 
-    func testAReloadStartsWithoutTheServersLeftOutBeforeAndWithAllOfThemWhenNoneWas() {
-        let c = config(["A", "B", "C"])
-        XCTAssertEqual(OutboundSkip.withoutTags(c, []), c)
-        XCTAssertEqual(tags(OutboundSkip.withoutTags(c, ["B", "C"])), ["auto", "select", "A", "direct"])
-        // A key that changed and no longer has the server is left as it is.
-        XCTAssertEqual(tags(OutboundSkip.withoutTags(c, ["Z"])), ["auto", "select", "A", "B", "C", "direct"])
-        // Leaving out every server is not done: the config comes back whole, and the core says what is wrong.
-        XCTAssertEqual(OutboundSkip.withoutTags(c, ["A", "B", "C"]), c)
+    func testARefusalAtTheReadingStageNamesTheServerToo() {
+        // The words of the core itself, taken from a running client on 2026-12-27.
+        let transport = "decode config: outbounds[3].transport: unknown transport type: xhttp"
+        XCTAssertEqual(OutboundSkip.failedIndex(transport), 3)
+        XCTAssertEqual(OutboundSkip.reason(transport), "transport: unknown transport type: xhttp")
+        XCTAssertEqual(OutboundSkip.reason("decode config: outbounds[12]: unknown outbound type: nosuchtype"), "unknown outbound type: nosuchtype")
+        XCTAssertNil(OutboundSkip.failedIndex("decode config: duplicate outbound/endpoint tag: auto"))
+        XCTAssertNil(OutboundSkip.failedIndex("decode config: inbounds[0].address: bad"))
+        XCTAssertEqual(OutboundSkip.reason("another error"), "another error")
     }
 
-    func testLeavingOutOneByOneIsTheSameAsLeavingOutTogether() throws {
-        // The start leaves them out one by one; a reload of the same session, all at once.
-        let c = config(["A", "B", "C", "D"])
-        let first = try XCTUnwrap(OutboundSkip.without(c, index: 3))
+    func testServersGoOneByOneTheNumbersFollowTheShortenedConfig() throws {
+        let first = try XCTUnwrap(OutboundSkip.without(config(["A", "B", "C", "D"]), index: 3))
         let second = try XCTUnwrap(OutboundSkip.without(first.config, index: 3))
         XCTAssertEqual([first.tag, second.tag], ["B", "C"])
-        XCTAssertEqual(second.config, OutboundSkip.withoutTags(c, ["B", "C"]))
+        XCTAssertEqual(tags(second.config), ["auto", "select", "A", "D", "direct"])
+    }
+
+    func testAServerNamedAsOneOfOurOwnOutboundsGetsAnotherName() throws {
+        let generated = try ConfigGenerator.generateFull([proxy("auto"), proxy("select"), proxy("direct"), proxy("Good")]).singbox
+        XCTAssertEqual(tags(generated), ["auto", "select", "auto_2", "select_2", "direct_2", "Good", "direct"])
+        XCTAssertEqual(members(generated, "auto"), ["auto_2", "select_2", "direct_2", "Good"])
     }
 
     // MARK: - the check when a key is added or refreshed

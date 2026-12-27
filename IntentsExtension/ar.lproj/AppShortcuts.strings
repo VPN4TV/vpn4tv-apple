@@ -11,7 +11,7 @@
 "Turn off ${applicationName}" = "أوقف ${applicationName}";
 "Disconnect ${applicationName}" = "اقطع اتصال ${applicationName}";
 "Restart ${applicationName}" = "إعادة تشغيل ${applicationName}";
-"Toggle ${applicationName}" = "تبديل ${applicationName}";
+"Toggle ${applicationName}" = "شغّل ${applicationName} أو أوقفه";
 "Update ${applicationName} key" = "تحديث مفتاح ${applicationName}";
 "Connect ${applicationName} to a server" = "صِل ${applicationName} بخادم";
 "Change ${applicationName} server" = "غيّر خادم ${applicationName}";

@@ -97,4 +97,14 @@ final class RealityKeyFilterTests: XCTestCase {
         XCTAssertTrue(try parse("xhttp", [:]).isEmpty)
         XCTAssertTrue(try parse("xhttp", ["publicKey": key, "password": "short"]).isEmpty)
     }
+
+    func testRealityOverXrayIsLookedAtHoweverTheWordIsWritten() {
+        func over(_ stream: [String: Any]) -> ProxyConfig {
+            ProxyConfig(tag: "X", type: "vless", server: "192.0.2.1", serverPort: 443, outbound: [:], xrayOutbound: ["streamSettings": stream])
+        }
+        XCTAssertFalse(ProxyParser.usableReality(over(["security": "reality"])), "Xray refuses REALITY without settings")
+        XCTAssertFalse(ProxyParser.usableReality(over(["security": "Reality", "realitySettings": ["publicKey": ""]])))
+        XCTAssertTrue(ProxyParser.usableReality(over(["security": "Reality", "realitySettings": ["publicKey": key]])))
+        XCTAssertTrue(ProxyParser.usableReality(over(["security": "tls"])))
+    }
 }

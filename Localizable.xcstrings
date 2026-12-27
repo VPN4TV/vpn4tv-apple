@@ -100,7 +100,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem anúncios nem rastreadores. Não registamos o seu tráfego nem os sites que visita e não repassamos os seus dados a ninguém."
+            "value": "Sem anúncios nem rastreadores. Não registamos o seu tráfego nem os sites que visita e não transmitimos os seus dados a ninguém."
           }
         },
         "uk": {
@@ -274,7 +274,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "**Se defendi a sua vida moderna, considere me patrocinar.**"
+            "value": "**Se defendi a sua vida moderna, considere patrocinar-me.**"
           }
         },
         "uk": {
@@ -500,13 +500,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ativo"
+            "value": "Ativa"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ativo"
+            "value": "Ativa"
           }
         },
         "uk": {
@@ -971,7 +971,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todas as condições indicadas precisam coincidir para a regra valer. Deixe vazio para valer em qualquer rede."
+            "value": "Todas as condições indicadas têm de coincidir para a regra se aplicar. Deixe vazio para se aplicar a qualquer rede."
           }
         },
         "uk": {
@@ -3383,7 +3383,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выключено"
+            "value": "Закрыто"
           }
         },
         "zh-Hans": {
@@ -3407,25 +3407,25 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desligado"
+            "value": "Fechada"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desligado"
+            "value": "Fechada"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Вимкнено"
+            "value": "Закрито"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "متوقف"
+            "value": "مغلق"
           }
         }
       }
@@ -3477,7 +3477,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Закрито о"
+            "value": "Час закриття"
           }
         },
         "ar": {
@@ -5048,7 +5048,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Створено о"
+            "value": "Час створення"
           }
         },
         "ar": {
@@ -7246,19 +7246,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixar"
+            "value": "Download"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transferir"
+            "value": "Download"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завантажити"
+            "value": "Завантаження"
           }
         },
         "ar": {
@@ -7304,19 +7304,19 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixar RPM"
+            "value": "RPM de download"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transferir RPM"
+            "value": "RPM de download"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Завантажити RPM"
+            "value": "Завантаження RPM"
           }
         },
         "ar": {
@@ -8424,7 +8424,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تقييم الوجهة قبل تقرير الاتصال."
+            "value": "تقييم الوجهة قبل اتخاذ قرار الاتصال."
           }
         }
       }
@@ -9340,7 +9340,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "NomeDoArquivo"
+            "value": "NomeDoFicheiro"
           }
         },
         "uk": {
@@ -9631,7 +9631,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fonte"
+            "value": "Tipo de letra"
           }
         },
         "uk": {
@@ -9689,7 +9689,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuração de fonte"
+            "value": "Configuração do tipo de letra"
           }
         },
         "uk": {
@@ -9747,7 +9747,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fontes"
+            "value": "Tipos de letra"
           }
         },
         "uk": {
@@ -9996,13 +9996,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do outbound"
+            "value": "Saída de origem"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Do outbound"
+            "value": "Saída de origem"
           }
         },
         "uk": {
@@ -10486,25 +10486,25 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "URL desconhecida tratada: %@"
+            "value": "URL desconhecida: %@"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "URL desconhecida tratada: %@"
+            "value": "URL desconhecido: %@"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Оброблено невідомий URL %@"
+            "value": "Не вдалося обробити URL: %@"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تمت معالجة رابط غير معروف %@"
+            "value": "تعذّرت معالجة الرابط: %@"
           }
         }
       }
@@ -10953,7 +10953,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ідентифікатор"
+            "value": "Ідентифікація"
           }
         },
         "ar": {
@@ -11005,7 +11005,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ocioso"
+            "value": "Inativo"
           }
         },
         "uk": {
@@ -11237,7 +11237,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se definido, uma solicitação é enviada a esta URL. Se ela não retornar HTTP 200, a VPN é iniciada."
+            "value": "Se definido, é enviado um pedido a este URL. Se não devolver HTTP 200, a VPN é iniciada."
           }
         },
         "uk": {
@@ -11521,13 +11521,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importado"
+            "value": "Importadas"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importado"
+            "value": "Importados"
           }
         },
         "uk": {
@@ -11643,7 +11643,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na versão independente do SFM, ler o estado do Wi-Fi exige que esta app esteja em execução. Depois de sair da app SFM, o serviço sing-box não consegue mais fornecer as regras de encaminhamento `wifi_ssid` e `wifi_bssid`."
+            "value": "Na versão independente do SFM, ler o estado do Wi-Fi exige que esta app esteja em execução. Depois de sair da app SFM, o serviço sing-box já não consegue fornecer as regras de encaminhamento `wifi_ssid` e `wifi_bssid`."
           }
         },
         "uk": {
@@ -12299,7 +12299,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "إبقاء شريط القوائم في الخلفية"
+            "value": "البقاء في شريط القوائم في الخلفية"
           }
         }
       }
@@ -12357,7 +12357,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "صلاحية المفتاح"
+            "value": "انتهاء صلاحية المفتاح"
           }
         }
       }
@@ -12415,7 +12415,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "صلاحية المفتاح معطّلة"
+            "value": "انتهاء صلاحية المفتاح معطّل"
           }
         }
       }
@@ -12693,7 +12693,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Visto por último"
+            "value": "Visto pela última vez"
           }
         },
         "uk": {
@@ -12861,25 +12861,25 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir o aplicativo ao iniciar a sessão no sistema. Se ativado junto com `Show in Menu Bar` e `Keep Menu Bar in Background`, a interface do aplicativo não será aberta automaticamente."
+            "value": "Abrir o aplicativo ao iniciar a sessão no sistema. Se ativado junto com `Mostrar na barra de menus` e `Manter a barra de menus em segundo plano`, a interface do aplicativo não será aberta automaticamente."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir a aplicação ao iniciar a sessão no sistema. Se ativado junto com `Show in Menu Bar` e `Keep Menu Bar in Background`, a interface da aplicação não será aberta automaticamente."
+            "value": "Abrir a aplicação ao iniciar a sessão no sistema. Se ativado junto com `Mostrar na barra de menus` e `Manter a barra de menus em segundo plano`, a interface da aplicação não será aberta automaticamente."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Запускати застосунок під час входу в систему. Якщо ввімкнено разом із `Show in Menu Bar` і `Keep Menu Bar in Background`, інтерфейс застосунку не відкриватиметься автоматично."
+            "value": "Запускати застосунок під час входу в систему. Якщо ввімкнено разом із `Показувати в рядку меню` і `Залишати в рядку меню у фоні`, інтерфейс застосунку не відкриватиметься автоматично."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تشغيل التطبيق عند تسجيل الدخول إلى النظام. إذا فُعّل مع `Show in Menu Bar` و`Keep Menu Bar in Background` فلن تُفتح واجهة التطبيق تلقائيًا."
+            "value": "تشغيل التطبيق عند تسجيل الدخول إلى النظام. إذا فُعّل مع `إظهار في شريط القوائم` و`البقاء في شريط القوائم في الخلفية` فلن تُفتح واجهة التطبيق تلقائيًا."
           }
         }
       }
@@ -13564,7 +13564,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gerir fontes importadas"
+            "value": "Gerir tipos de letra importados"
           }
         },
         "uk": {
@@ -15221,7 +15221,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sem regras de ligação. Adicione regras para indicar quais domínios acionam a ligação da VPN."
+            "value": "Sem regras de ligação. Adicione regras para indicar que domínios acionam a ligação da VPN."
           }
         },
         "uk": {
@@ -15920,7 +15920,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Regras sob demanda"
+            "value": "Regras a pedido"
           }
         },
         "uk": {
@@ -16036,7 +16036,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Só são permitidas URLs HTTP e HTTPS"
+            "value": "Só são permitidos URLs HTTP e HTTPS"
           }
         },
         "uk": {
@@ -18098,25 +18098,25 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lido da conexão: %@"
+            "value": "Erro ao ler da conexão: %@"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lido da ligação: %@"
+            "value": "Erro ao ler da ligação: %@"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Прочитано зі з’єднання: %@"
+            "value": "Помилка читання зі з’єднання: %@"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قُرئ من الاتصال: %@"
+            "value": "خطأ في القراءة من الاتصال: %@"
           }
         }
       }
@@ -19816,7 +19816,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Envia as últimas linhas do registo e o relatório de falha mais recente ao suporte do VPN4TV, sem chaves nem o ID da instalação, e mostra um código para informar ao @vpn4tv_support."
+            "value": "Envia as últimas linhas do registo e o relatório de falha mais recente ao suporte do VPN4TV, sem chaves nem o ID da instalação, e mostra um código para indicar ao @vpn4tv_support."
           }
         },
         "uk": {
@@ -20681,25 +20681,25 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compartilhado em"
+            "value": "Compartilhado com você"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Partilhado em"
+            "value": "Partilhado consigo"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Надано в"
+            "value": "Спільний"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تمت المشاركة في"
+            "value": "مُشارَك"
           }
         }
       }
@@ -23560,7 +23560,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta app precisa ficar na pasta Aplicações para funcionar."
+            "value": "Esta app tem de estar na pasta Aplicações para funcionar."
           }
         },
         "uk": {
@@ -23794,7 +23794,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O tempo acabou: este endereço não funciona mais."
+            "value": "O tempo acabou: este endereço já não funciona."
           }
         },
         "uk": {
@@ -24201,7 +24201,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rastreamento"
+            "value": "Rastreio"
           }
         },
         "uk": {
@@ -25297,13 +25297,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviar RPM"
+            "value": "RPM de envio"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviar RPM"
+            "value": "RPM de envio"
           }
         },
         "uk": {
@@ -28216,7 +28216,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cole o link de uma chave (https://…) ou uma chave de servidor (vless:// / vmess:// / trojan:// / ss://). Várias linhas são aceitas."
+            "value": "Cole o link de uma chave (https://…) ou uma chave de servidor (vless:// / vmess:// / trojan:// / ss://). São aceites várias linhas."
           }
         },
         "uk": {
@@ -29337,7 +29337,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O seu código: %@. Informe-o ao @vpn4tv_support no Telegram."
+            "value": "O seu código: %@. Indique-o ao @vpn4tv_support no Telegram."
           }
         },
         "uk": {
@@ -30582,7 +30582,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Інтернет-трафік потрапляє у VPN кількома маршрутами замість одного типового. Допомагає, коли аксесуари HomeKit перестають відповідати з увімкненим VPN. На Mac через це перестає працювати «Спільний інтернет»."
+            "value": "Інтернет-трафік потрапляє у VPN кількома маршрутами замість одного типового. Допомагає, коли аксесуари HomeKit перестають відповідати з увімкненим VPN. На Mac через це перестає працювати «Інтернет-шлюз»."
           }
         },
         "ar": {
@@ -30647,7 +30647,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تُستعلَم عناوين المواقع على خادم VPN، فلا يستطيع مزوّد الإنترنت تزويرها. أوقفه إذا علِق الاتصال."
+            "value": "يُستعلَم عن عناوين المواقع على خادم VPN، فلا يستطيع مزوّد الإنترنت تزويرها. أوقفه إذا علِق الاتصال."
           }
         }
       }
@@ -31172,7 +31172,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Мову застосунку вибирають у системних Параметрах, на сторінці VPN4TV. Якщо вибору мови там немає, додайте другу мову в розділі «Загальні» › «Мова та регіон»."
+            "value": "Мову застосунку вибирають у системних Параметрах, на сторінці VPN4TV. Якщо вибору мови там немає, додайте другу мову в розділі «Загальні» › «Мова і регіон»."
           }
         },
         "ar": {
@@ -31709,7 +31709,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "VPN4TV لا يفتح روابط كهذه: %@"
+            "value": "لا يفتح VPN4TV روابط كهذه: %@"
           }
         }
       }
@@ -32464,7 +32464,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qual chave?"
+            "value": "Que chave?"
           }
         },
         "uk": {
@@ -32700,7 +32700,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qual servidor?"
+            "value": "Que servidor?"
           }
         },
         "uk": {
@@ -36128,7 +36128,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Відкрити на телефоні"
+            "value": "Відкрийте на телефоні"
           }
         },
         "ar": {
@@ -39716,13 +39716,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rede local fora da VPN"
+            "value": "Dispositivos da rede local fora da VPN"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rede local fora da VPN"
+            "value": "Dispositivos da rede local fora da VPN"
           }
         },
         "uk": {
@@ -40076,7 +40076,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todo o tráfego do dispositivo passa pela VPN, exceto o pouco de que a própria rede precisa: obter um endereço, páginas de início de sessão do Wi-Fi, um Apple Watch emparelhado. Os interruptores “… fora da VPN” abaixo abrem exceções. Quais sites ficam fora da VPN continua a ser definido por “Tudo pela VPN” nas Definições."
+            "value": "Todo o tráfego do dispositivo passa pela VPN, exceto o pouco de que a própria rede precisa: obter um endereço, páginas de início de sessão do Wi-Fi, um Apple Watch emparelhado. Os interruptores “… fora da VPN” abaixo abrem exceções. Que sites ficam fora da VPN continua a ser definido por “Tudo pela VPN” nas Definições."
           }
         },
         "uk": {
@@ -40088,7 +40088,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "كل حركة بيانات الجهاز تمرّ عبر VPN، عدا القليل الذي تحتاجه الشبكة نفسها: الحصول على عنوان، وصفحات تسجيل الدخول إلى Wi-Fi، وساعة Apple Watch المقترنة. مفاتيح «… خارج VPN» أدناه تضع استثناءات لذلك. أما المواقع التي تبقى خارج VPN فيحدّدها كما في السابق «كل شيء عبر VPN» في الإعدادات."
+            "value": "كل حركة بيانات الجهاز تمرّ عبر VPN، عدا القليل الذي تحتاجه الشبكة نفسها: الحصول على عنوان، وصفحات تسجيل الدخول إلى Wi-Fi، وساعة Apple Watch المقترنة. خيارات «… خارج VPN» أدناه تضع استثناءات لذلك. أما المواقع التي تبقى خارج VPN فيحدّدها كما في السابق «كل شيء عبر VPN» في الإعدادات."
           }
         }
       }
@@ -40265,7 +40265,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "AirPlay وAirDrop وCarPlay والطابعات والأجهزة الأخرى على شبكتك تعمل مباشرةً لا عبر VPN. فقط ما دام «حركة بيانات النظام عبر VPN أيضًا» أو «الأولوية لمسارات VPN» مفعّلًا. هذا استثناء النظام للأوضاع أعلاه؛ أما التجاوز المعتاد للشبكة المحلية فهو «تجاوز الشبكة المحلية» في الإعدادات."
+            "value": "تعمل AirPlay وAirDrop وCarPlay والطابعات والأجهزة الأخرى على شبكتك مباشرةً لا عبر VPN. فقط ما دام «حركة بيانات النظام عبر VPN أيضًا» أو «الأولوية لمسارات VPN» مفعّلًا. هذا استثناء النظام للأوضاع أعلاه؛ أما التجاوز المعتاد للشبكة المحلية فهو «تجاوز الشبكة المحلية» في الإعدادات."
           }
         }
       }
@@ -40312,7 +40312,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "O tráfego coberto pelas rotas da VPN passa pela VPN mesmo quando uma app escolhe sozinho o Wi-Fi ou a rede móvel; o restante usa a rede principal. Vale enquanto “Tráfego do sistema também pela VPN” estiver desativado."
+            "value": "O tráfego coberto pelas rotas da VPN passa pela VPN mesmo quando uma app escolhe sozinha o Wi-Fi ou a rede móvel; o restante usa a rede principal. Vale enquanto “Tráfego do sistema também pela VPN” estiver desativado."
           }
         },
         "uk": {
@@ -40784,7 +40784,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iniciar ao iniciar sessão"
+            "value": "Abrir ao iniciar sessão"
           }
         },
         "uk": {
@@ -41727,7 +41727,7 @@
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A compra na App Store não está disponível no momento: %@"
+            "value": "A compra na App Store não está disponível neste momento: %@"
           }
         },
         "uk": {
@@ -42146,7 +42146,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "На цьому обліковому записі Apple покупок не знайдено."
+            "value": "У цьому обліковому записі Apple покупок не знайдено."
           }
         },
         "ar": {
@@ -43290,7 +43290,7 @@
               "two": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld جهازان"
+                  "value": "جهازان"
                 }
               },
               "few": {
@@ -43433,13 +43433,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld dia grátis primeiro"
+                  "value": "Primeiro, %lld dia grátis"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld dias grátis primeiro"
+                  "value": "Primeiro, %lld dias grátis"
                 }
               }
             }
@@ -43451,13 +43451,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld dia grátis primeiro"
+                  "value": "Primeiro, %lld dia grátis"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld dias grátis primeiro"
+                  "value": "Primeiro, %lld dias grátis"
                 }
               }
             }
@@ -43505,7 +43505,7 @@
               "two": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld يومان مجانًا أولًا"
+                  "value": "يومان مجانًا أولًا"
                 }
               },
               "few": {

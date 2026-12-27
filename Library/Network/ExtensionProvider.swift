@@ -58,9 +58,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// The options the service last started or reloaded with: a reload that
     /// fails goes back to them.
     private var lastGoodOptions: [String: NSObject]?
-    /// VPN4TV: the servers the core refused in this session, with its words:
-    /// the starts and reloads go on without them (OutboundSkip). A fresh start
-    /// forgets them: a provider may have mended its key since.
+    /// VPN4TV: the servers the core refused in the last start or reload, with
+    /// its words: it went on without them (OutboundSkip). Each start and reload
+    /// tries all the servers anew: a refresh may have mended one.
     private var refusedServers: [String: String] = [:]
     /// The newest reload request a reload has served, and its answer. A burst
     /// of requests is one reload, with the newest options; every request it
@@ -249,7 +249,6 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // A stop or the watchdog may have come while it waited for the gate.
         try checkStop()
         setPhase("setup")
-        refusedServers = [:]
         let basePath: String
         let workingPath: String
         let tempPath: String
@@ -653,26 +652,30 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             fetchEntry = entry
             return with
         }
-        // VPN4TV: the core's start with `whole`, without the servers it refused
-        // earlier in this session. One server the core cannot set up used to
-        // end the whole start (Android report 3UAWQN, 2026-12-25): the start
-        // goes once more without the outbound its error names, and so on up to
-        // OutboundSkip.max. Any other error, or one that leaves no way out (not
-        // a server, the last one of a group), is thrown as it came.
+        // VPN4TV: the core's start with `whole`. One server the core refuses
+        // used to end the whole start (Android report 3UAWQN, 2026-12-25): the
+        // start goes once more without the outbound its error names, and so on
+        // up to OutboundSkip.max. Any other error, or one that leaves no way
+        // out (not a server, the last one of a group), is thrown as it came.
+        // The entry for the Outline keys adds no outbound: the numbers hold.
+        refusedServers = [:]
         func startWithoutRefused(_ whole: String) async throws {
+            var attempt = whole
+            var leftOut = 0
             while true {
-                let handed = withFetchEntry(OutboundSkip.withoutTags(whole, Set(refusedServers.keys)))
                 do {
-                    try await startOrReloadService(handed, options)
+                    try await startOrReloadService(withFetchEntry(attempt), options)
                     return
                 } catch let error as StartAbandoned {
                     throw error
                 } catch {
                     let words = error.localizedDescription
-                    guard !abandoned, refusedServers.count < OutboundSkip.max,
+                    guard !abandoned, leftOut < OutboundSkip.max,
                           let index = OutboundSkip.failedIndex(words),
-                          let next = OutboundSkip.without(handed, index: index)
+                          let next = OutboundSkip.without(attempt, index: index)
                     else { throw error }
+                    leftOut += 1
+                    attempt = next.config
                     let reason = LogPrivacy.redactLinks(OutboundSkip.reason(words))
                     refusedServers[next.tag] = reason
                     Self.logger.warning("the core refused one server, starting without it: \(reason, privacy: .public)")

@@ -164,7 +164,8 @@ public enum ProxyParser {
         if let reality = proxy.outbound.obj("tls")?.obj("reality"), reality.bool("enabled") {
             usable = usableRealityKey(reality.str("public_key"), reality.str("short_id"))
         }
-        if usable, let stream = proxy.xrayOutbound?.obj("streamSettings"), stream.str("security") == "reality" {
+        // Xray lowers the case of «security».
+        if usable, let stream = proxy.xrayOutbound?.obj("streamSettings"), stream.str("security").lowercased() == "reality" {
             let settings = stream.obj("realitySettings") ?? [:]
             usable = usableRealityKey(xrayRealityPublicKey(settings), settings.str("shortId"))
         }

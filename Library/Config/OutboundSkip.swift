@@ -18,22 +18,33 @@ import Libbox
 /// such server kept the whole key from being added or refreshed: `generate`
 /// is that check, which leaves the refused server out and generates again.
 enum OutboundSkip {
-    /// No more servers than this are left out of one session: beyond it the key itself is wrong, and the error is shown.
+    /// No more servers than this are left out of one start: beyond it the key itself is wrong, and the error is shown.
     static let max = 8
 
     private static let groups: Set<String> = ["selector", "urltest"]
     private static let notServers: Set<String> = ["selector", "urltest", "direct", "block", "dns"]
 
-    /// Which outbound of the config the core could not set up, by its error; nil for any other error.
-    static func failedIndex(_ error: String) -> Int? {
-        guard let match = error.range(of: #"initialize outbound\[\d+\]"#, options: .regularExpression) else { return nil }
-        return Int(error[match].dropFirst("initialize outbound[".count).dropLast())
+    /// The core's words: «initialize outbound[3]: invalid public_key» when it
+    /// sets a server up, «decode config: outbounds[3].transport: unknown
+    /// transport type: xhttp» when it reads the config (taken from the core
+    /// itself). The number is the outbound's place in the config it was given.
+    private static let refusal = try! NSRegularExpression(
+        pattern: #"(?:initialize outbound|\boutbounds)\[(\d+)\](?:\.([^\s:]+))?(?:: (.*))?"#, options: [.dotMatchesLineSeparators]
+    )
+
+    private static func parts(_ error: String) -> (index: Int, field: String, words: String)? {
+        guard let match = refusal.firstMatch(in: error, range: NSRange(error.startIndex..., in: error)) else { return nil }
+        func group(_ number: Int) -> String { Range(match.range(at: number), in: error).map { String(error[$0]) } ?? "" }
+        return Int(group(1)).map { ($0, group(2), group(3)) }
     }
 
-    /// The core's own words after «initialize outbound[N]: », for a log line.
+    /// Which outbound of the config the core refused, by its error; nil for any other error.
+    static func failedIndex(_ error: String) -> Int? { parts(error)?.index }
+
+    /// The core's own words about that outbound, for a log line.
     static func reason(_ error: String) -> String {
-        guard let at = error.range(of: "]: ") else { return String(error.prefix(160)) }
-        return String(error[at.upperBound...].prefix(160))
+        guard let parts = parts(error), !parts.words.isEmpty else { return String(error.prefix(160)) }
+        return String((parts.field.isEmpty ? parts.words : "\(parts.field): \(parts.words)").prefix(160))
     }
 
     struct Result: Equatable {
@@ -105,13 +116,6 @@ enum OutboundSkip {
             leftOut.append(LeftOut(tag: gone.tag, reason: LogPrivacy.redactLinks(reason(words))))
             NSLog("[VPN4TV] skipping '\(gone.tag)': the core refused it: \(LogPrivacy.redactLinks(reason(words)))")
         }
-    }
-
-    /// `config` without the servers tagged `tags`, left out earlier in this
-    /// session; as it is when that cannot be done.
-    static func withoutTags(_ config: String, _ tags: Set<String>) -> String {
-        guard !tags.isEmpty, let root = JSON.object(config) else { return config }
-        return remove(root, tags) ?? config
     }
 
     private static func remove(_ root: [String: Any], _ tags: Set<String>) -> String? {

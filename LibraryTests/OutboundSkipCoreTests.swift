@@ -73,6 +73,26 @@ final class OutboundSkipCoreTests: XCTestCase {
         }
     }
 
+    func testServersTheCoreRefusesWhileReadingTheConfigAreLeftOutToo() throws {
+        // Another stage and other words of the core: «decode config: outbounds[N]…».
+        let xhttp = ["type": "trojan", "tag": "TrojanXhttp", "server": "192.0.2.3", "server_port": 443, "password": "x",
+                     "tls": ["enabled": true], "transport": ["type": "xhttp", "path": "/x"]] as [String: Any]
+        var port = shadowsocks("Port", method: "aes-128-gcm")
+        port["server_port"] = 70000
+        let obfs = ["type": "hysteria2", "tag": "Obfs", "server": "192.0.2.4", "server_port": 443, "password": "x",
+                    "tls": ["enabled": true], "obfs": ["type": "none", "password": ""]] as [String: Any]
+        var attempt = config([xhttp, shadowsocks("Good", method: "aes-128-gcm"), port, obfs])
+        var leftOut: [String] = []
+        while let words = check(attempt) {
+            let index = try XCTUnwrap(OutboundSkip.failedIndex(words), "the core's words: \(words)")
+            let next = try XCTUnwrap(OutboundSkip.without(attempt, index: index), "nothing to leave out for: \(words)")
+            leftOut.append(next.tag)
+            attempt = next.config
+            XCTAssertLessThanOrEqual(leftOut.count, OutboundSkip.max)
+        }
+        XCTAssertEqual(leftOut, ["TrojanXhttp", "Port", "Obfs"])
+    }
+
     func testAKeyWithOneServerTheCoreRefusesIsGeneratedWithoutIt() throws {
         // The generator's whole config (tun, DNS, routes) through the core's check, as when a key is added.
         let lines = [
