@@ -148,6 +148,14 @@ public enum ProxyParser {
             && shortId.range(of: "^([0-9a-fA-F]{2}){0,8}$", options: .regularExpression) != nil
     }
 
+    /// The server's public key in Xray's REALITY settings. «password» is Xray's
+    /// newer name for it and wins over «publicKey», as in Xray itself
+    /// (REALITYConfig.Build): other providers' configs carry either.
+    static func xrayRealityPublicKey(_ settings: [String: Any]) -> String {
+        let password = settings.str("password")
+        return password.isEmpty ? settings.str("publicKey") : password
+    }
+
     /// False for a server whose REALITY settings, its own or its Xray bridge's,
     /// are ones no start survives (see usableRealityKey); it is left out with a
     /// line in the log, and the rest of the key works.
@@ -158,7 +166,7 @@ public enum ProxyParser {
         }
         if usable, let stream = proxy.xrayOutbound?.obj("streamSettings"), stream.str("security") == "reality" {
             let settings = stream.obj("realitySettings") ?? [:]
-            usable = usableRealityKey(settings.str("publicKey"), settings.str("shortId"))
+            usable = usableRealityKey(xrayRealityPublicKey(settings), settings.str("shortId"))
         }
         if !usable {
             NSLog("[VPN4TV] skipping '\(proxy.tag)': its REALITY key or short id is not one the core takes")
@@ -763,7 +771,7 @@ public enum ProxyParser {
         case "reality":
             let r = stream.obj("realitySettings") ?? [:]
             var t: [String: Any] = ["enabled": true, "server_name": r.str("serverName")]
-            t["reality"] = ["enabled": true, "public_key": r.str("publicKey"), "short_id": r.str("shortId")]
+            t["reality"] = ["enabled": true, "public_key": xrayRealityPublicKey(r), "short_id": r.str("shortId")]
             let fp = r.str("fingerprint", "chrome")
             t["utls"] = ["enabled": true, "fingerprint": fp]
             obj["tls"] = t

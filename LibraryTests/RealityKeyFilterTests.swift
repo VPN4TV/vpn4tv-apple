@@ -70,4 +70,31 @@ final class RealityKeyFilterTests: XCTestCase {
         XCTAssertEqual(parsed.map(\.tag), ["Bridged"])
         XCTAssertNotNil(parsed.first?.xrayOutbound)
     }
+
+    func testXraysNewerNameForTheKeyIsReadAsXrayReadsIt() throws {
+        // «password» in realitySettings; the filter knew «publicKey» only and dropped working servers (Android 5.8.6).
+        func parse(_ network: String, _ keys: [String: String]) throws -> [ProxyConfig] {
+            var reality: [String: Any] = ["serverName": "example.com", "fingerprint": "chrome", "shortId": "ab12"]
+            reality.merge(keys) { $1 }
+            var stream: [String: Any] = ["network": network, "security": "reality", "realitySettings": reality]
+            if network == "xhttp" { stream["xhttpSettings"] = ["path": "/"] }
+            let user: [String: Any] = ["id": "11111111-2222-3333-4444-555555555555", "encryption": "none"]
+            let outbound: [String: Any] = [
+                "tag": "S", "protocol": "vless", "streamSettings": stream,
+                "settings": ["vnext": [["address": "192.0.2.10", "port": 443, "users": [user]] as [String: Any]]],
+            ]
+            return ProxyParser.parseSubscription(try XCTUnwrap(BridgeAuth.serialize(["outbounds": [outbound]])))
+        }
+        func publicKey(_ servers: [ProxyConfig]) -> String? {
+            servers.first?.outbound.obj("tls")?.obj("reality")?.str("public_key")
+        }
+        XCTAssertNotNil(try parse("xhttp", ["password": key]).first?.xrayOutbound, "an xhttp server goes to the bridge as written")
+        XCTAssertNotNil(try parse("xhttp", ["publicKey": key]).first?.xrayOutbound)
+        XCTAssertEqual(publicKey(try parse("tcp", ["password": key])), key)
+        XCTAssertEqual(publicKey(try parse("tcp", ["publicKey": key])), key)
+        XCTAssertEqual(publicKey(try parse("tcp", ["publicKey": "A" + key.dropFirst(), "password": key])), key, "password wins, as in Xray")
+        XCTAssertEqual(publicKey(try parse("tcp", ["publicKey": key, "password": ""])), key)
+        XCTAssertTrue(try parse("xhttp", [:]).isEmpty)
+        XCTAssertTrue(try parse("xhttp", ["publicKey": key, "password": "short"]).isEmpty)
+    }
 }
