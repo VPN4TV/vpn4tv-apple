@@ -61,8 +61,18 @@ public enum StorePlans {
     /// What the bot is started with. Where the key is bought in the app the
     /// screen's id carries the mark as_, and the bot answers by its App Store
     /// rules (the head's side; Android's mark is gp_).
-    public static func botStart(uuid: String, inStore: Bool) -> String {
-        inStore ? "as_\(uuid)" : uuid
+    /// The app's version stands behind the id: the phone brings it to the
+    /// bot, so support knows it also where this device never gets through to
+    /// our server (Android 5.9.0, which adds Android's level).
+    public static func botStart(uuid: String, inStore: Bool, version: String = Bundle.main.version) -> String {
+        (inStore ? "as_\(uuid)" : uuid) + appMark(version)
+    }
+
+    /// "_v5-9-0". The bot knows the id only if what follows it is exactly this
+    /// (parseStart of the head), so a version of another form is left out.
+    static func appMark(_ version: String) -> String {
+        guard let numbers = version.range(of: #"^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,3}(?![0-9])"#, options: .regularExpression) else { return "" }
+        return "_v" + version[numbers].replacingOccurrences(of: ".", with: "-")
     }
 
     /// The same for the polls: the server learns that the ten digits typed by

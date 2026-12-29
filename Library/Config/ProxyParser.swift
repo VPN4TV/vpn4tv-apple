@@ -21,7 +21,7 @@ public enum ProxyParser {
     // MARK: - dispatch
 
     static func parse(_ line: String) -> ProxyConfig? {
-        guard let proxy = parseAny(line), usableReality(proxy) else { return nil }
+        guard let proxy = parseAny(line).map(ServerNames.plain), usableReality(proxy) else { return nil }
         return proxy
     }
 
@@ -176,7 +176,7 @@ public enum ProxyParser {
     }
 
     public static func parseSubscription(_ content: String) -> [ProxyConfig] {
-        parseSubscription0(content).filter { knownFingerprint($0) && usableReality($0) }
+        parseSubscription0(content).map(ServerNames.plain).filter { knownFingerprint($0) && usableReality($0) }
     }
 
     private static func parseSubscription0(_ content: String) -> [ProxyConfig] {

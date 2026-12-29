@@ -25,14 +25,21 @@ final class StoreKeysTests: XCTestCase {
 
     func testTheBotIsMarkedOnlyWhereTheKeyIsBoughtInTheApp() {
         let uuid = "11111111-2222-3333-4444-555555555555"
-        XCTAssertEqual(StorePlans.botStart(uuid: uuid, inStore: true), "as_" + uuid)
-        XCTAssertEqual(StorePlans.botStart(uuid: uuid, inStore: false), uuid)
+        XCTAssertEqual(StorePlans.botStart(uuid: uuid, inStore: true, version: "5.9.0"), "as_" + uuid + "_v5-9-0")
+        XCTAssertEqual(StorePlans.botStart(uuid: uuid, inStore: false, version: "5.9.0"), uuid + "_v5-9-0")
         XCTAssertEqual(StorePlans.pollSource(inStore: true), "&src=as")
         XCTAssertEqual(StorePlans.pollSource(inStore: false), "")
         // Telegram takes at most 64 characters of [A-Za-z0-9_-] as a start value.
-        let start = StorePlans.botStart(uuid: UUID().uuidString, inStore: true)
+        let start = StorePlans.botStart(uuid: UUID().uuidString, inStore: true, version: "15.10.100")
         XCTAssertLessThanOrEqual(start.count, 64)
         XCTAssertNil(start.range(of: "[^A-Za-z0-9_-]", options: .regularExpression))
+    }
+
+    func testTheVersionBehindTheIdIsOneTheBotTakesOrNone() {
+        // The bot's own rule (parseStart of the head, 2026-12-28): with anything else behind it the id is lost.
+        XCTAssertEqual(StorePlans.appMark("5.9.0"), "_v5-9-0")
+        XCTAssertEqual(StorePlans.appMark("5.9.0-beta2"), "_v5-9-0")
+        for other in ["", "unknown", "5.9", "v5.9.0", "5.9.1000", "125.9.0"] { XCTAssertEqual(StorePlans.appMark(other), "", other) }
     }
 
     func testProductsAreTheFourTermsWeekToYear() {

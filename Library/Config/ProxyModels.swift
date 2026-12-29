@@ -17,7 +17,8 @@ public struct ProxyConfig {
     var tag: String
     /// "vless", "vmess", "hysteria2", "trojan", "shadowsocks", "singbox" (passthrough marker)
     let type: String
-    let server: String
+    /// VPN4TV: cleaned after the link was read (ServerNames).
+    var server: String
     let serverPort: Int
     /// Full sing-box outbound JSON (mutable — ConfigGenerator rewrites bridge cases).
     var outbound: [String: Any]

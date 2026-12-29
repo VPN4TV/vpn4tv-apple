@@ -120,7 +120,8 @@ struct ProxyURI {
         }
         // host:port ([ipv6]:port supported)
         if let (h, spec) = ProxyURI.splitHostPortSpec(s) {
-            u.host = h.isEmpty ? nil : h
+            // Encoded like the rest of a link: «пример.рф» may stand as %D0%BF…, and Android's Uri decodes it as well.
+            u.host = h.isEmpty ? nil : (h.removingPercentEncoding ?? h)
             u.portSpec = spec
             u.port = spec.flatMap { Int($0) } ?? -1
         } else {
