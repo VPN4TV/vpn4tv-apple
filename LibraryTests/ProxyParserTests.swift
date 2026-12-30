@@ -175,4 +175,19 @@ final class ProxyParserTests: XCTestCase {
         let proxy = ProxyParser.parse("vless://11111111-2222-3333-4444-555555555555@example.com:443?security=reality&sni=www.apple.com&fp=chrome&pbk=Xj9-3kQw7Z_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV&sid=ab12&flow=xtls-rprx-vision-udp443&type=tcp#Z")
         XCTAssertEqual(proxy?.outbound["flow"] as? String, "xtls-rprx-vision")
     }
+
+    /// UDP inside the connection of a naive server, where its link says so (uot=2); without a word TCP only.
+    func testNaiveCarriesUdpWhereItsLinkSaysSo() throws {
+        func outbound(_ query: String) throws -> [String: Any] {
+            try XCTUnwrap(ProxyParser.parseSubscription("naive+https://user:pass@nl.example.net:443\(query)#NL1N").first).outbound
+        }
+        let uot = try XCTUnwrap(outbound("?sni=a.example&uot=2")["udp_over_tcp"] as? [String: Any])
+        XCTAssertEqual(uot["enabled"] as? Bool, true)
+        XCTAssertEqual(uot["version"] as? Int, 2)
+        XCTAssertTrue(ConfigGenerator.carriesUdp(try outbound("?uot=2")))
+        for query in ["", "?sni=a.example", "?uot=0", "?uot=3", "?uot=yes"] {
+            XCTAssertNil(try outbound(query)["udp_over_tcp"], query)
+            XCTAssertFalse(ConfigGenerator.carriesUdp(try outbound(query)), query)
+        }
+    }
 }

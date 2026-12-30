@@ -390,6 +390,11 @@ public enum ProxyParser {
             "tls": ["enabled": true, "server_name": sni],
         ]
         if isQuic { ob["quic"] = true }
+        // UDP inside the server's own connection, where the link says the server takes it (uot=2, the version of
+        // sing-box's protocol). Without a word naive carries TCP only (ConfigGenerator.carriesUdp).
+        if let uot = u.query["uot"].flatMap(Int.init), (1 ... 2).contains(uot) {
+            ob["udp_over_tcp"] = ["enabled": true, "version": uot]
+        }
         return ProxyConfig(tag: name, type: "naive", server: host, serverPort: port, outbound: ob)
     }
 
