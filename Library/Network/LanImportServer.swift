@@ -19,6 +19,16 @@ public final class LanImportServer {
         self.onImport = onImport
     }
 
+    /// The address of the page itself (`importURL`, this app's or another's), or
+    /// of anything else at this device: put where the key belongs it is no key.
+    /// Android: 7 of 289 support reports by 2026-12-30.
+    static func isPageAddress(_ line: String) -> Bool {
+        guard line.hasPrefix("http://") else { return false }
+        if line.range(of: "^http://(\\d{1,3}\\.){3}\\d{1,3}:\\d{4,5}/[a-z0-9]{4}/?$", options: .regularExpression) != nil { return true }
+        guard let own = lanIPv4() else { return false }
+        return line.dropFirst("http://".count).prefix { $0 != ":" && $0 != "/" } == own[...]
+    }
+
     /// http://<lan-ip>:<port>/<token>, or nil until started / no LAN IP.
     public var importURL: String? {
         guard port > 0, let ip = Self.lanIPv4() else { return nil }

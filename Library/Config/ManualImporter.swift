@@ -23,7 +23,13 @@ public enum ManualImporter {
     /// Returns the profile name. Throws on empty/invalid input.
     @discardableResult
     public static func importText(_ raw: String) async throws -> String {
-        try await importEntries(lines(of: raw)).name
+        let entries = lines(of: raw)
+        if entries.contains(where: LanImportServer.isPageAddress) {
+            throw NSError(domain: "ManualImporter", code: -3, userInfo: [
+                NSLocalizedDescriptionKey: String(localized: "This is the address of the page itself, not a key. Paste your key or a link to it."),
+            ])
+        }
+        return try await importEntries(entries).name
     }
 
     /// VPN4TV: what a paste holds before it is added, as the import will read
@@ -45,7 +51,7 @@ public enum ManualImporter {
             return .empty
         }
         if let link = entries.first(where: isURL) {
-            return .link(URL(string: link)?.host ?? link)
+            return .link(host(of: link))
         }
         // As importEntries puts them together.
         let count = ProxyParser.parseSubscription(entries.map { $0 + "\n" }.joined()).count
@@ -60,6 +66,8 @@ public enum ManualImporter {
         return split(raw).flatMap { line in
             ProxyParser.decodeVpn4tvLink(line).map(split) ?? [line]
         }
+        // A key page (VPN Generator's): its link is the key's address, or its servers if it has no more.
+        .flatMap(KeyPage.unfold)
     }
 
     /// Entries as onboarding gets them from the bot, or the lines of a paste:
@@ -71,7 +79,7 @@ public enum ManualImporter {
     public static func importEntries(_ raw: [String], fallbackName: String? = nil, attempts: Int = 1,
                                      onAttempt: ((Int) async -> Void)? = nil) async throws -> Imported
     {
-        let entries = raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        let entries = raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.flatMap(KeyPage.unfold)
         guard !entries.isEmpty else {
             throw NSError(domain: "ManualImporter", code: -1,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "Paste a key or a link to it")])
@@ -95,8 +103,9 @@ public enum ManualImporter {
         var fetchedFirst: SubscriptionFetchResult?
         for entry in entries {
             if isURL(entry) {
-                let fetched = try await SubscriptionInfo.fetch(entry, headers: headers, attempts: attempts, onAttempt: onAttempt)
-                combined += fetched.content + "\n"
+                let fetched = try await SubscriptionInfo.fetch(entry, headers: headers, attempts: attempts, onAttempt: onAttempt, adding: true)
+                // In base64 it would be lost beside the server links the bot may send with it.
+                combined += ProxyParser.plainList(fetched.content) + "\n"
                 if remoteURL == nil {
                     remoteURL = entry
                     fetchedFirst = fetched
@@ -142,7 +151,13 @@ public enum ManualImporter {
 
     private static func isURL(_ entry: String) -> Bool {
         let lower = entry.lowercased()
-        return lower.hasPrefix("http://") || lower.hasPrefix("https://")
+        return lower.hasPrefix("http://") || lower.hasPrefix("https://") || KeyPage.read(entry) != nil
+    }
+
+    /// Of a key page the host its subscription is at: the page's own is a store of files, or none.
+    private static func host(of link: String) -> String {
+        let link = KeyPage.read(link)?.subscription ?? link
+        return URL(string: link)?.host ?? link
     }
 
     private static func writeConfig(_ generated: GeneratedConfig) async throws -> String {

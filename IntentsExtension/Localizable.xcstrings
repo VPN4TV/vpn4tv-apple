@@ -3621,6 +3621,65 @@
           }
         }
       }
+    },
+    "This is the address of the page itself, not a key. Paste your key or a link to it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا عنوان الصفحة نفسها وليس مفتاحًا. الصق مفتاحك أو رابطًا إليه."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta es la dirección de la propia página, no una clave. Pega tu clave o un enlace a ella."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "این نشانی خود صفحه است، نه کلید. کلید یا پیوند آن را بچسبانید."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o endereço da própria página, não uma chave. Cole a chave ou um link para ela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o endereço da própria página, não uma chave. Cole a chave ou uma ligação para ela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это адрес самой страницы, а не ключ. Вставьте ключ или ссылку на него."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це адреса самої сторінки, а не ключ. Вставте ключ або посилання на нього."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是页面本身的地址，不是密钥。请粘贴您的密钥或其链接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是頁面本身的位址，不是金鑰。請貼上您的金鑰或其連結。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

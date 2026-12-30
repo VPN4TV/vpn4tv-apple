@@ -216,6 +216,13 @@ public enum ProxyParser {
         return decoded.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).compactMap { parse(String($0)) }
     }
 
+    /// The body of a subscription for putting other servers beside it: a list in
+    /// base64 is opened first. With a link after it the whole text reads as
+    /// links, and the list as one line that is none (2026-12-30).
+    static func plainList(_ body: String) -> String {
+        tryBase64Subscription(body) ?? body
+    }
+
     private static func tryBase64Subscription(_ input: String) -> String? {
         let t = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.contains("://") { return nil }

@@ -58,9 +58,56 @@ public enum SubscriptionInfo {
     /// `pastTunnelFirst` the other way round: the download the key server
     /// itself called for (GenerationWatch), most likely because the servers of
     /// the key in use are gone, and the tunnel with them.
+    ///
+    /// A key page (KeyPage) gives its subscription with the page's own servers
+    /// after it; `adding` as in `throughPage`.
     public static func fetch(_ urlString: String, headers: [String: String], attempts: Int = 1,
                              onAttempt: ((Int) async -> Void)? = nil,
-                             pastTunnelFirst: Bool = false) async throws -> SubscriptionFetchResult
+                             pastTunnelFirst: Bool = false, adding: Bool = false) async throws -> SubscriptionFetchResult
+    {
+        guard let page = KeyPage.read(urlString) else {
+            return try await fetchLink(urlString, headers: headers, attempts: attempts, onAttempt: onAttempt, pastTunnelFirst: pastTunnelFirst)
+        }
+        return try await throughPage(page, adding: adding) { link in
+            try await fetchLink(link, headers: headers, attempts: attempts, onAttempt: onAttempt, pastTunnelFirst: pastTunnelFirst)
+        }
+    }
+
+    /// The subscription of a key page with the page's own servers after its
+    /// servers, both every time: the main server is only in the page. While the
+    /// key is being added the page's servers do without a subscription that
+    /// gives nothing, a later refresh brings the rest. At a refresh they do not:
+    /// the servers of the subscription would go out of the key.
+    static func throughPage(_ page: KeyPage, adding: Bool,
+                            download: (String) async throws -> SubscriptionFetchResult) async throws -> SubscriptionFetchResult
+    {
+        let alone = SubscriptionFetchResult(content: page.links.joined(separator: "\n"), title: adding ? page.name : nil,
+                                            updateIntervalHours: nil, userInfo: nil)
+        guard let link = page.subscription else { return alone }
+        let aloneWillDo = adding && !page.links.isEmpty
+        let answer: SubscriptionFetchResult
+        do {
+            answer = try await download(link)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            guard aloneWillDo else { throw error }
+            NSLog("VPN4TV: key page: its subscription did not answer, the servers of the page alone")
+            return alone
+        }
+        let own = ProxyParser.parseSubscription(answer.content).count
+        guard own > 0 else { return aloneWillDo ? alone : answer }
+        let both = ([ProxyParser.plainList(answer.content).trimmingCharacters(in: .whitespacesAndNewlines)] + page.links).joined(separator: "\n")
+        // A subscription may be a whole config instead of a list: with links after it one of the two is lost. It stays as it is.
+        let whole = ProxyParser.parseSubscription(both).count == own + ProxyParser.parseSubscription(alone.content).count
+        return SubscriptionFetchResult(
+            content: whole ? both : answer.content, title: answer.title ?? alone.title, updateIntervalHours: answer.updateIntervalHours,
+            userInfo: answer.userInfo, ruDirect: answer.ruDirect, generation: answer.generation, hasHeaders: answer.hasHeaders
+        )
+    }
+
+    private static func fetchLink(_ urlString: String, headers: [String: String], attempts: Int,
+                                  onAttempt: ((Int) async -> Void)?, pastTunnelFirst: Bool) async throws -> SubscriptionFetchResult
     {
         guard URL(string: urlString) != nil else {
             throw NSError(domain: "SubscriptionInfo", code: -1, userInfo: [NSLocalizedDescriptionKey: String(localized: "The key link is not valid.")])
