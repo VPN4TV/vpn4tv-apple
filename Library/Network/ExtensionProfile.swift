@@ -483,6 +483,8 @@ public class ExtensionProfile: ObservableObject {
         if await SharedPreferences.bypassLan.get() {
             configContent = ConfigTransforms.injectBypassLanRule(configContent)
         }
+        // VPN4TV: the device sets its clock past the tunnel.
+        configContent = ConfigTransforms.timePastTunnel(configContent)
         options["configContent"] = NSString(string: configContent)
         // VPN4TV: Russia direct goes into the config in the extension, at every
         // start and reload (RussiaDirectRuntime), so a start from the system's
