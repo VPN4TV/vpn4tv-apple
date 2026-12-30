@@ -16,6 +16,13 @@ public struct VPN4TVOnboardingView: View {
     /// purchase comes first and the bot is the way to a key one already has
     /// (VPN4TVPurchaseSection; Android's inPlay).
     @ObservedObject private var billing = StoreBilling.shared
+    #if os(tvOS)
+        /// VPN4TV: the page with our proxy for Telegram stands in the bot's place (never two codes side by side: nobody
+        /// would know which one is for what).
+        @State private var showsProxy = false
+        @FocusState private var proxyFocus: ProxyButton?
+        private enum ProxyButton { case ask, back }
+    #endif
     #if os(iOS)
         @State private var codeCopied = false
         @State private var copiedReset: Task<Void, Never>?
@@ -209,6 +216,8 @@ public struct VPN4TVOnboardingView: View {
                             otherWaysText
                         }
                     }
+                } else if let proxy = shownProxy {
+                    proxyPage(proxy)
                 } else {
                     HStack(alignment: .center, spacing: 40) {
                         qr.frame(width: 300, height: 300)
@@ -244,13 +253,19 @@ public struct VPN4TVOnboardingView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                // VPN4TV: the server names the proxy some seconds after the screen has opened: its place is kept, so
+                // that nothing moves under a finger. Without the Telegram app: the page that says what it is.
                 Button {
-                    open(viewModel.telegramProxyURL, else: viewModel.telegramProxyWebURL)
+                    guard let proxy = viewModel.proxy else { return }
+                    open(proxy.link, else: proxy.page(viewModel.code10))
                 } label: {
                     Label("Telegram won't open? Use our proxy", systemImage: "shield.lefthalf.filled")
                 }
                 .buttonStyle(.bordered)
                 .font(.footnote)
+                .opacity(viewModel.proxy == nil ? 0 : 1)
+                .disabled(viewModel.proxy == nil)
+                .accessibilityHidden(viewModel.proxy == nil)
                 otherWaysText
                 qr.frame(width: 200, height: 200)
             #endif
@@ -268,12 +283,54 @@ public struct VPN4TVOnboardingView: View {
             // VPN4TV: tvOS looks for the way out in the content, not on the top
             // bar (HIG, modality); Back on the remote closes it too.
             #if os(tvOS)
-                Button("Close") { dismiss() }
-                    .padding(.top, 16)
+                HStack(spacing: 40) {
+                    if viewModel.proxy != nil, shownProxy == nil, !showsPurchase, viewModel.phase != .adding, !viewModel.isDone {
+                        Button("Telegram won't open?") { showsProxy = true }
+                            .focused($proxyFocus, equals: .ask)
+                    }
+                    Button("Close") { dismiss() }
+                }
+                .padding(.top, 16)
             #endif
         }
         .padding()
     }
+
+    #if os(tvOS)
+        private var shownProxy: TelegramProxy? {
+            showsProxy && viewModel.phase != .adding && !viewModel.isDone ? viewModel.proxy : nil
+        }
+
+        /// VPN4TV: the QR of the page with our proxy, and what to do with it. Back on the remote returns to the code.
+        private func proxyPage(_ proxy: TelegramProxy) -> some View {
+            HStack(alignment: .center, spacing: 60) {
+                ExternalQRCodeView(
+                    content: proxy.page(viewModel.code10),
+                    foregroundColor: CGColor(gray: 0, alpha: 1),
+                    backgroundColor: CGColor(gray: 1, alpha: 1)
+                )
+                .frame(width: 300, height: 300)
+                VStack(alignment: .leading, spacing: 20) {
+                    Text("Proxy for Telegram")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Scan the QR code with your phone and open the page. The button on it turns on our proxy in Telegram. Then come back to the code for the bot.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Button("Back to the Code") { closeProxy() }
+                        .focused($proxyFocus, equals: .back)
+                }
+                .frame(maxWidth: 760, alignment: .leading)
+            }
+            .onAppear { proxyFocus = .back }
+            .onExitCommand { closeProxy() }
+        }
+
+        private func closeProxy() {
+            showsProxy = false
+            Task { proxyFocus = .ask }
+        }
+    #endif
 
     /// VPN4TV: the purchase is offered until a key is on its way in.
     private var showsPurchase: Bool {

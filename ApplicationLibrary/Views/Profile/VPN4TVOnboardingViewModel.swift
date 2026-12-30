@@ -96,9 +96,8 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// polls themselves keep the plain id: the server strips the mark.
     @Published public var inStore = false
     private var botStart: String { StorePlans.botStart(uuid: uuid, inStore: inStore) }
-    /// MTProto proxy fallback for when Telegram itself can't connect.
-    public let telegramProxyURL = "tg://proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
-    public let telegramProxyWebURL = "https://t.me/proxy?server=77.68.23.139&port=443&secret=eeda00e3c1b13bc091d0dde284f09a1dd27275747562652e7275"
+    /// VPN4TV: our proxy for those whose Telegram does not open, while the server names one.
+    @Published public private(set) var proxy: TelegramProxy?
     /// "D DDD DDD DDD" grouping for the on-screen code.
     public var codeDisplay: String {
         let c = Array(code10)
@@ -340,7 +339,8 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     private enum PollOutcome {
         case data([String: Any])
-        case empty          // server reached, nothing queued (type=timeout)
+        case nothing(TelegramProxy?) // our server's own word: nothing queued (type=timeout), and the proxy it names
+        case empty          // no answer to go by: a time limit, a page of the network's own
         case networkError   // endpoint threw
     }
 
@@ -368,13 +368,14 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         if response.status == 504 { return .empty }
         guard response.isSuccess else { return .networkError }
         guard let json = (try? JSONSerialization.jsonObject(with: response.body)) as? [String: Any] else { return .empty }
-        if (json["type"] as? String) == "timeout" { return .empty }
+        if (json["type"] as? String) == "timeout" { return .nothing(TelegramProxy(answer: json, url: response.url)) }
         return .data(json)
     }
 
     /// Returns true when onboarding is complete (stop the loop).
     @discardableResult
     private func handle(_ outcome: PollOutcome) async -> Bool {
+        if case let .nothing(named) = outcome, proxy != named { proxy = named }
         guard case let .data(json) = outcome else { return false }
         switch json["type"] as? String {
         case "user_info":

@@ -38,6 +38,20 @@ public enum InfraAnchor {
         public let status: Int
         public let headers: [String: String]
         public let body: Data
+        /// VPN4TV: where it came from, the mirror's address when that one answered (`fetch`).
+        public private(set) var url = ""
+
+        public init(status: Int, headers: [String: String], body: Data) {
+            self.status = status
+            self.headers = headers
+            self.body = body
+        }
+
+        fileprivate func from(_ url: String) -> Response {
+            var answer = self
+            answer.url = url
+            return answer
+        }
 
         public var isSuccess: Bool { (200 ..< 300).contains(status) }
 
@@ -87,7 +101,7 @@ public enum InfraAnchor {
                 return try await urlSessionGet(urlString, headers: headers, timeout: timeout)
             }
             if let response {
-                if response.isSuccess { return response }
+                if response.isSuccess { return response.from(urlString) }
                 answer = response
                 break
             }
@@ -100,14 +114,14 @@ public enum InfraAnchor {
             if target != urlString,
                let response = try await attempt({ try await urlSessionGet(target, headers: headers, timeout: timeout) })
             {
-                if response.isSuccess { return response }
+                if response.isSuccess { return response.from(target) }
                 answer = response
                 mirrorAnswered = true
             }
             if !mirrorAnswered,
                let response = try await attempt({ try await anchoredGet(target, headers: headers, timeout: timeout) })
             {
-                if response.isSuccess { return response }
+                if response.isSuccess { return response.from(target) }
                 answer = response
             }
         }
