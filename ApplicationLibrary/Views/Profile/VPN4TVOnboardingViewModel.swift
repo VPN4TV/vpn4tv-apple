@@ -7,13 +7,16 @@ import SwiftUI
 #endif
 
 // VPN4TV: Swift port of the Android AddProfileScreen onboarding logic.
-// Generates a uuid + a 10-digit code, shows a QR to the Telegram bot, and polls
+// Takes a uuid + a 10-digit code, shows a QR to the Telegram bot, and polls
 // api.vpn4tv.com/poll for both keys until the bot pushes a config, which is run
 // through ProxyParser + ConfigGenerator and saved as the active profile.
 @MainActor
 public final class VPN4TVOnboardingViewModel: ObservableObject {
-    public let uuid = UUID().uuidString
-    public let code10: String = (0 ..< 10).map { _ in String(Int.random(in: 0 ... 9)) }.joined()
+    /// VPN4TV: the ids outlive the screen: the same ones for half an hour
+    /// (PairingCode).
+    private let ids = PairingCode.current()
+    public var uuid: String { ids.uuid }
+    public var code10: String { ids.digits }
 
     /// VPN4TV: what the screen shows, as Android's AddProfileScreen: waiting
     /// for the bot, adding what it sent, added (shown a moment before the
@@ -49,9 +52,9 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
         /// The loop waits here, between rounds, for the app to come back.
         private var foregroundWaiter: CheckedContinuation<Void, Never>?
-        /// A round of polls is out: it finishes under the background task.
-        private var roundInFlight = false
-        /// The background time ran out with a round out: the loop was stopped
+        /// The loop asks, or is about to: it goes on under the background task.
+        private var loopAtWork = false
+        /// The background time ran out with the loop at work: it was stopped
         /// and starts again when the app is back.
         private var restartOnForeground = false
         /// The extra poll of a return to the app (pokeOnResume): out like a
@@ -71,10 +74,13 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// adding for 3 minutes).
     private var failedConfigs: [String]?
     private var failedRepeats = 0
-    /// VPN4TV: the server holds a poll 25 s (LONG_POLLING_TIMEOUT); the client
-    /// waits longer, so an empty poll ends with the server's own answer
+    /// VPN4TV: the server holds an empty poll (8 s on 2026-12-31, 25 s before);
+    /// the client waits longer, so it ends with the server's own answer
     /// instead of a client timeout a moment before it.
     private static let pollTimeout: TimeInterval = 45
+    /// VPN4TV: how long the server held the last empty poll: what a round in
+    /// the background needs.
+    private var hold: TimeInterval = 8
     /// VPN4TV: the subscription download after the bot's answer: the message is
     /// taken off the server by then, so a failed download means asking the bot again.
     private static let fetchAttempts = 3
@@ -128,6 +134,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// «Key added!» and closes as after a key from the bot.
     public func finishedByPurchase() {
         guard !isDone else { return }
+        PairingCode.used()
         statusText = ""
         phase = .done
         stop()
@@ -165,29 +172,42 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     private func pollLoop(_ generation: Int) async {
         while !Task.isCancelled && !isDone {
             #if os(iOS)
-                // VPN4TV: no new poll in the background (enterBackground).
+                // VPN4TV: in the background only while there is time for it
+                // (enterBackground).
                 await waitForForeground()
                 if Task.isCancelled || isDone { break }
-                roundInFlight = true
+                loopAtWork = true
             #endif
+            // On the screen, or on the way to the bot from it.
+            ids.seen()
             // VPN4TV: both keys at once, each answer handled as it comes: the
             // bot answers on either, and one long poll no longer holds up the other.
             var failures = 0
+            // As on Android: a second after an empty poll and after the user's
+            // name (the key follows it), longer after anything else.
+            var pause: UInt64 = 5
             await withTaskGroup(of: PollOutcome.self) { group in
                 for id in [uuid, code10] {
                     group.addTask { await self.pollServer(id) }
                 }
                 for await outcome in group {
-                    if case .networkError = outcome { failures += 1 }
+                    switch outcome {
+                    case .networkError:
+                        failures += 1
+                    case let .nothing(_, held):
+                        pause = 1
+                        hold = held
+                    case let .data(json):
+                        if json["type"] as? String == "user_info" { pause = 1 }
+                    case .empty:
+                        break
+                    }
                     if await handle(outcome) || isDone {
                         group.cancelAll()
                         break
                     }
                 }
             }
-            #if os(iOS)
-                if generation == loopGeneration { roundInFlight = false }
-            #endif
             // VPN4TV: an import started: the next poll waits for it (a cancel
             // of this loop does not reach it).
             if let importTask {
@@ -195,11 +215,10 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             }
             if isDone || Task.isCancelled { break }
             #if os(iOS)
-                // In the background the round is over and nothing came: the app
-                // may sleep now, with no poll left open on the server; the next
-                // round starts when it is back.
+                // In the background nothing is made of a failure: iOS may have
+                // cut the round off itself.
                 if inBackground {
-                    endBackgroundTaskIfIdle()
+                    try? await Task.sleep(nanoseconds: pause * NSEC_PER_SEC)
                     continue
                 }
             #endif
@@ -217,11 +236,11 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             } else {
                 netFailures = 0
             }
-            try? await Task.sleep(nanoseconds: 5 * NSEC_PER_SEC)
+            try? await Task.sleep(nanoseconds: pause * NSEC_PER_SEC)
         }
         #if os(iOS)
             if generation == loopGeneration {
-                roundInFlight = false
+                loopAtWork = false
                 endBackgroundTaskIfIdle()
             }
         #endif
@@ -234,14 +253,15 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         /// at the bot. iOS freezes an app a few seconds after it leaves the
         /// screen, and an answer that reaches a frozen app is lost — the bot's
         /// key went into a poll open from before, 8 tries out of 9 on
-        /// 2026-11-08. A round out finishes here under a background task, so a
-        /// key sent meanwhile is taken and added in the background; no new
-        /// round starts until the app is back, so when the app does freeze, no
-        /// poll of it is left open on the server to swallow the key.
+        /// 2026-11-08. The rounds go on here under a background task while its
+        /// time (some 30 s) covers one more, so a key sent meanwhile is taken
+        /// and added in the background; after that none starts until the app is
+        /// back, so when the app does freeze, no poll of it is left open on the
+        /// server to swallow the key.
         public func enterBackground() {
             guard !inBackground else { return }
             inBackground = true
-            if roundInFlight || pokeTask != nil {
+            if loopAtWork || pokeTask != nil {
                 beginBackgroundTask()
             }
         }
@@ -268,11 +288,18 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         }
 
         private func waitForForeground() async {
-            guard inBackground else { return }
+            guard inBackground, !roundFitsBackground else { return }
+            loopAtWork = false
             endBackgroundTaskIfIdle()
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 foregroundWaiter = continuation
             }
+        }
+
+        /// The background time that is left covers one more round, with a few
+        /// seconds to spare.
+        private var roundFitsBackground: Bool {
+            backgroundTask != .invalid && UIApplication.shared.backgroundTimeRemaining > hold + 3
         }
 
         private func beginBackgroundTask() {
@@ -295,10 +322,10 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
             backgroundTask = .invalid
         }
 
-        /// Ends the polls' background time once neither a round nor the extra
-        /// poll is out.
+        /// Ends the polls' background time once neither the loop nor the extra
+        /// poll is at work.
         private func endBackgroundTaskIfIdle() {
-            if !roundInFlight, pokeTask == nil {
+            if !loopAtWork, pokeTask == nil {
                 endBackgroundTask()
             }
         }
@@ -325,10 +352,11 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         /// own.
         private func backgroundTimeExpired() {
             pokeTask?.cancel()
-            if !isDone, pollTask != nil, roundInFlight {
+            // During an import the loop only waits for it.
+            if !isDone, pollTask != nil, loopAtWork, importTask == nil {
                 pollTask?.cancel()
                 pollTask = nil
-                roundInFlight = false
+                loopAtWork = false
                 restartOnForeground = true
             }
             endBackgroundTask()
@@ -339,7 +367,8 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
 
     private enum PollOutcome {
         case data([String: Any])
-        case nothing(TelegramProxy?) // our server's own word: nothing queued (type=timeout), and the proxy it names
+        // our server's own word: nothing queued (type=timeout), the proxy it names, and how long it took to say so
+        case nothing(TelegramProxy?, TimeInterval)
         case empty          // no answer to go by: a time limit, a page of the network's own
         case networkError   // endpoint threw
     }
@@ -348,6 +377,7 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         // InfraAnchor: the address, then the bell mirror, then bell's IP with
         // the SNI pinned if DNS is blocked; each once.
         let headers = await HwidService.deviceHeaders()
+        let asked = ProcessInfo.processInfo.systemUptime
         let response: InfraAnchor.Response
         do {
             // VPN4TV: redeliver=1: the server keeps a key it handed out for 3
@@ -368,14 +398,16 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
         if response.status == 504 { return .empty }
         guard response.isSuccess else { return .networkError }
         guard let json = (try? JSONSerialization.jsonObject(with: response.body)) as? [String: Any] else { return .empty }
-        if (json["type"] as? String) == "timeout" { return .nothing(TelegramProxy(answer: json, url: response.url)) }
+        if (json["type"] as? String) == "timeout" {
+            return .nothing(TelegramProxy(answer: json, url: response.url), ProcessInfo.processInfo.systemUptime - asked)
+        }
         return .data(json)
     }
 
     /// Returns true when onboarding is complete (stop the loop).
     @discardableResult
     private func handle(_ outcome: PollOutcome) async -> Bool {
-        if case let .nothing(named) = outcome, proxy != named { proxy = named }
+        if case let .nothing(named, _) = outcome, proxy != named { proxy = named }
         guard case let .data(json) = outcome else { return false }
         switch json["type"] as? String {
         case "user_info":
@@ -428,6 +460,9 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
                         : String(format: String(localized: "Downloading the key… attempt %lld of %lld"), attempt, total)
                 }
             }
+            // The key is there: its ids end now, whether or not the screen is
+            // still there to say so.
+            PairingCode.used()
             statusText = ""
             phase = .done
             stop()
