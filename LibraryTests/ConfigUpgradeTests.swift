@@ -367,17 +367,12 @@ final class ConfigUpgradeTests: XCTestCase {
         }
         // FakeDNS stays.
         XCTAssertNotNil(mixed["experimental"])
-        // With FakeDNS and TrustTunnel, UDP names are resolved on the route right after hijack-dns:
-        // the TrustTunnel relay takes addresses only.
-        if dnsServers(mixed).contains(where: { $0["type"] as? String == "fakeip" }) {
-            let rules = routeRules(mixed)
-            XCTExpectFailure(noTrustTunnelStep) {
-                XCTAssertEqual(actions(Array(rules.prefix(3))), ["sniff", "hijack-dns", "resolve"])
-            }
-            XCTExpectFailure(noTrustTunnelStep) {
-                XCTAssertTrue(rules.count > 2 && same(rules[2], ConfigGenerator.udpResolveRule))
-            }
+        // The TrustTunnel relay takes addresses only: the core resolves names for it, and for it alone.
+        XCTExpectFailure(noTrustTunnelStep) {
+            XCTAssertNotNil(outbound(mixed, "TT 2")["udp_domain_resolver"])
         }
+        for tag in ["SS 1", "OL 2", "AWG 2", "OLC 2"] { XCTAssertNil(outbound(mixed, tag)["udp_domain_resolver"], tag) }
+        XCTAssertFalse(routeRules(mixed).contains { $0["action"] as? String == "resolve" })
     }
 
     func testAnUpgradedConfigNeedsNothingMore() {

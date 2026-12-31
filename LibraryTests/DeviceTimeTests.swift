@@ -30,7 +30,7 @@ final class DeviceTimeTests: XCTestCase {
 
     private func isTime(_ rule: [String: Any]) -> Bool { rule["port"] as? Int == 123 && rule.count == 4 }
 
-    /// The profile most people have: FakeDNS, and the names of UDP flows resolved through the tunnel for TrustTunnel.
+    /// FakeDNS, and the names of UDP flows resolved through the tunnel by a rule of the route (a config of the user's own).
     func testTimeGoesDirectAheadOfTheResolveThroughTheTunnel() throws {
         let out = ConfigTransforms.timePastTunnel(config(route: [sniff, hijack, resolve], dns: [noHints, fake]))
         let route = try rules(out, "route")

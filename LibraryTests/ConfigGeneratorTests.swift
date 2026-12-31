@@ -197,58 +197,59 @@ final class ConfigGeneratorTests: XCTestCase {
         assertCarriesPlainUdp(outbound(config, "TT"))
         XCTAssertEqual(outbound(config, "SS")["type"] as? String, "shadowsocks")
         XCTAssertNil(outbound(config, "SS")["udp_over_tcp"])
-        // TrustTunnel is in it: UDP names are resolved on the route, nothing refused.
-        XCTAssertEqual(actions(udpRules(config)), ["resolve"])
+        // Nothing refused, and no rule for the UDP of every server.
+        XCTAssertTrue(udpRules(config).isEmpty)
         assertNoLeak(config)
         XCTAssertEqual(cacheFile(config)?["store_fakeip"] as? Bool, true)
         XCTAssertNil(dns(config)["strategy"])
     }
 
-    func testFakeDnsProfileWithTrustTunnelResolvesUdpNamesThroughTheTunnel() throws {
+    /// Its relay takes addresses only; a UDP flow to a fake address would reach it with the name.
+    func testNamesOfUdpFlowsAreResolvedForTrustTunnelThroughTheTunnel() throws {
         let config = try generate(TestProxies.native(), TestProxies.trustTunnel())
         assertCarriesPlainUdp(outbound(config, "TT"))
-        // FakeDNS is on (a native outbound is in the profile): a UDP flow to a
-        // fake address would reach TrustTunnel with the name.
+        // FakeDNS is on: a native outbound is in the profile.
         XCTAssertEqual(cacheFile(config)?["store_fakeip"] as? Bool, true)
-        let rules = routeRules(config)
-        XCTAssertEqual(actions(rules), ["sniff", "hijack-dns", "resolve"])
-        let resolve = rules.count > 2 ? rules[2] : [:]
-        XCTAssertEqual(resolve["network"] as? String, "udp")
-        XCTAssertEqual(resolve["server"] as? String, "dns-remote")
-        XCTAssertEqual(resolve["strategy"] as? String, "prefer_ipv4")
-        XCTAssertEqual(Set(resolve.keys), ["network", "action", "server", "strategy"])
+        let resolver = outbound(config, "TT")["udp_domain_resolver"] as? [String: String]
+        XCTAssertEqual(resolver, ["server": "dns-remote", "strategy": "prefer_ipv4"])
         // dns-remote goes through the tunnel.
         XCTAssertEqual(dnsServer(config, "dns-remote")["detour"] as? String, "select")
+        XCTAssertEqual(actions(routeRules(config)), ["sniff", "hijack-dns"])
         assertNoLeak(config)
     }
 
-    func testNoResolveWithoutFakeDnsOrWithoutTrustTunnel() throws {
+    /// Every other server gets the name and goes to the site by the address it takes for TCP too.
+    func testOtherServersGetTheNamesOfUdpFlows() throws {
         let profiles: [[ProxyConfig]] = [
             [TestProxies.trustTunnel()],
             [TestProxies.trustTunnel(), TestProxies.olcrtc()],
             [TestProxies.trustTunnel(), TestProxies.outline(), TestProxies.awg()],
             [TestProxies.native()],
-            [TestProxies.native(), TestProxies.outline(), TestProxies.awg(), TestProxies.olcrtc()],
-            [TestProxies.native(), TestProxies.xray()],
-            // FakeDNS on, but xray takes names in XUDP.
+            [TestProxies.native(), TestProxies.outline(), TestProxies.awg(), TestProxies.olcrtc(), TestProxies.trustTunnel()],
+            [TestProxies.native(), TestProxies.xray(), TestProxies.trustTunnel()],
             [TestProxies.xray()],
         ]
         for profile in profiles {
             let config = try generate(profile)
             let tags = profile.map(\.tag).joined(separator: ", ")
             XCTAssertFalse(routeRules(config).contains { $0["action"] as? String == "resolve" }, tags)
+            for proxy in profile {
+                XCTAssertEqual(outbound(config, proxy.tag)["udp_domain_resolver"] != nil, proxy.ttUrl != nil, "\(tags): \(proxy.tag)")
+            }
         }
     }
 
-    func testRussiaDirectKeepsTheResolveRuleInFront() throws {
+    func testRussiaDirectLeavesTrustTunnelItsAddresses() throws {
         let config = try ConfigGenerator.generateFull([TestProxies.native(), TestProxies.trustTunnel()]).singbox
         let result = RussiaDirect.apply(config, RussiaDirect.Options())
         XCTAssertTrue(result.applied, result.state)
-        let rules = routeRules(jsonObject(result.json))
-        XCTAssertEqual(actions(Array(rules.prefix(3))), ["sniff", "hijack-dns", "resolve"])
-        XCTAssertEqual(rules.filter { $0["action"] as? String == "resolve" }.count, 1)
+        let applied = jsonObject(result.json)
+        let rules = routeRules(applied)
+        XCTAssertEqual(actions(Array(rules.prefix(2))), ["sniff", "hijack-dns"])
+        XCTAssertFalse(rules.contains { $0["action"] as? String == "resolve" })
+        XCTAssertNotNil(outbound(applied, "TT")["udp_domain_resolver"])
         // Its own rules come after: the torrents and the Russian names go direct.
-        XCTAssertTrue(rules.dropFirst(3).contains { $0["outbound"] as? String == "direct" })
+        XCTAssertTrue(rules.dropFirst(2).contains { $0["outbound"] as? String == "direct" })
     }
 
     func testNativeProfileIsUnchanged() throws {

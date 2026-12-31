@@ -96,7 +96,8 @@ public enum ConfigGenerator {
         // and UDP: UDP by plain SOCKS5 UDP ASSOCIATE (the library does not speak
         // sing-box's UDP over TCP); the relay of our build of the library takes
         // datagrams only from sockets of this process (VPN4TV_IN_PROCESS_BRIDGE).
-        // The relay takes addresses only, no names: see resolvesUdpNames.
+        // The relay takes addresses only, no names: the core resolves them for it
+        // (udpDomainResolver).
         var ttUrls: [String] = []
         for i in procs.indices {
             guard let url = procs[i].ttUrl else { continue }
@@ -105,6 +106,7 @@ public enum ConfigGenerator {
             var ob: [String: Any] = ["type": "socks", "tag": procs[i].tag, "server": BridgePorts.socksHost,
                                      "server_port": port, "version": "5"]
             ob["domain_strategy"] = "ipv4_only"
+            ob["udp_domain_resolver"] = udpDomainResolver
             procs[i].outbound = ob
         }
 
@@ -196,17 +198,13 @@ public enum ConfigGenerator {
         p.outlineUrl != nil || p.outlineDynamicUrl != nil || p.awgIni != nil || p.olcrtcUrl != nil || p.ttUrl != nil
     }
 
-    /// A UDP flow to a FakeDNS address reaches the outbound with the name, and
-    /// sing-box's socks client writes that name into every datagram; the TrustTunnel
-    /// relay drops such datagrams (it takes addresses only). So a profile with
-    /// FakeDNS and a TrustTunnel outbound resolves the names of its UDP flows on the
-    /// route, through dns-remote (the tunnel), right after hijack-dns. A profile made
-    /// only of bridges has no FakeDNS. As Android's resolvesUdpNames.
-    private static func resolvesUdpNames(_ proxies: [ProxyConfig]) -> Bool {
-        fakeDnsEnabled(proxies) && proxies.contains { $0.ttUrl != nil }
-    }
-
-    static let udpResolveRule: [String: Any] = ["network": "udp", "action": "resolve", "server": "dns-remote", "strategy": "prefer_ipv4"]
+    /// How the core turns the name of a UDP flow into an address before a TrustTunnel
+    /// outbound (our core's own option): through dns-remote, i.e. the tunnel. A UDP
+    /// flow to a FakeDNS address reaches the outbound with the name, sing-box's socks
+    /// client writes that name into every datagram, and the TrustTunnel relay drops
+    /// such datagrams (it takes addresses only). Every other server gets the name and
+    /// goes to the site by the address it takes for TCP too. As Android's udpDomainResolver.
+    static let udpDomainResolver: [String: Any] = ["server": "dns-remote", "strategy": "prefer_ipv4"]
 
     /// An outbound to one of our local bridges as the generator writes it: a socks
     /// outbound to the bridge host, or the vless outbound to the xray bridge.
@@ -345,9 +343,6 @@ public enum ConfigGenerator {
             ["action": "sniff"],
             ["protocol": "dns", "action": "hijack-dns"],
         ]
-        // Addresses, not names, in UDP to TrustTunnel; never in the same profile as
-        // the refusal below (a TrustTunnel outbound carries UDP).
-        if resolvesUdpNames(proxies) { rules.append(udpResolveRule) }
         if noUdp {
             rules.append(["network": "udp", "port": 123, "action": "route", "outbound": "direct"])
             rules.append(["network": "udp", "action": "reject"])
