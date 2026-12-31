@@ -62,6 +62,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// its words: it went on without them (OutboundSkip). Each start and reload
     /// tries all the servers anew: a refresh may have mended one.
     private var refusedServers: [String: String] = [:]
+    /// VPN4TV: the addresses FakeDNS gave out before stay known (FakeAddresses).
+    private let fakeAddresses = FakeAddresses()
     /// The newest reload request a reload has served, and its answer. A burst
     /// of requests is one reload, with the newest options; every request it
     /// served gets its answer.
@@ -661,7 +663,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // The entry for the Outline keys adds no outbound: the numbers hold.
         refusedServers = [:]
         func startWithoutRefused(_ whole: String) async throws {
-            var attempt = whole
+            var attempt = fakeAddresses.forStart(whole)
             var leftOut = 0
             while true {
                 do {
