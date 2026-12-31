@@ -119,10 +119,10 @@ final class StoreKeysTests: XCTestCase {
 
     func testTheBodyCarriesTheFourFields() throws {
         let body = StoreKeys.requestBody(signedTransaction: "aaa.bbb.ccc", productID: "vpn4tv_premium_p1m",
-                                         accountToken: "11111111-2222-3333-4444-555555555555", bundleID: "com.vpn4tv.app")
+                                         accountToken: "11111111-2222-3333-4444-555555555555", bundleID: "com.vpn4tv.client")
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: String])
         XCTAssertEqual(json, [
-            "bundleId": "com.vpn4tv.app",
+            "bundleId": "com.vpn4tv.client",
             "productId": "vpn4tv_premium_p1m",
             "signedTransaction": "aaa.bbb.ccc",
             "appAccountToken": "11111111-2222-3333-4444-555555555555",
@@ -153,7 +153,7 @@ final class StoreKeysTests: XCTestCase {
 
     private func redeem(_ head: Head) async -> StoreKeys.Outcome {
         await StoreKeys.redeem(signedTransaction: "aaa.bbb.ccc", productID: "vpn4tv_premium_p1m",
-                               accountToken: UUID().uuidString, bundleID: "com.vpn4tv.app", post: head.post)
+                               accountToken: UUID().uuidString, bundleID: "com.vpn4tv.client", post: head.post)
     }
 
     private let keyAnswer = #"{"key":"https://api.vpn4tv.com/configs/1/abc","state":"active"}"#
