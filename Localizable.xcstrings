@@ -42688,6 +42688,301 @@
         }
       }
     },
+    "The key of your subscription is already in the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ вашей подписки уже в приложении."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de tu suscripción ya está en la app."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید اشتراک شما از قبل در برنامه است."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您订阅的密钥已在应用中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您訂閱的金鑰已在 App 中。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chave da sua assinatura já está no app."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A chave da sua subscrição já está na app."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ключ вашої підписки вже в застосунку."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاح اشتراكك موجود بالفعل في التطبيق."
+          }
+        }
+      }
+    },
+    "Couldn't check your purchases. Try again later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить покупки. Попробуйте позже."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron comprobar tus compras. Inténtalo más tarde."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی خریدهای شما ممکن نشد. بعداً دوباره امتحان کنید."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检查您的购买项目。请稍后再试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法檢查您的購買項目。請稍後再試。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível verificar suas compras. Tente novamente mais tarde."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível verificar as suas compras. Tente novamente mais tarde."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося перевірити покупки. Спробуйте пізніше."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر التحقق من مشترياتك. حاول مرة أخرى لاحقًا."
+          }
+        }
+      }
+    },
+    "Paid, but our server has not answered yet. The key will be added by itself in a few minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оплата прошла, но наш сервер пока не ответил. Ключ добавится сам через несколько минут."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pago se realizó, pero nuestro servidor aún no respondió. La clave se agregará sola en unos minutos."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پرداخت انجام شد، اما سرور ما هنوز پاسخ نداده است. کلید تا چند دقیقهٔ دیگر خودبه‌خود اضافه می‌شود."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款成功，但我们的服务器尚未响应。密钥将在几分钟内自动添加。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "付款成功，但我們的伺服器尚未回應。金鑰將在幾分鐘內自動加入。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pagamento foi feito, mas nosso servidor ainda não respondeu. A chave será adicionada sozinha em alguns minutos."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O pagamento foi feito, mas o nosso servidor ainda não respondeu. A chave será adicionada automaticamente dentro de alguns minutos."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оплата пройшла, але наш сервер ще не відповів. Ключ додасться сам за кілька хвилин."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الدفع، لكن خادمنا لم يستجب بعد. سيُضاف المفتاح تلقائيًا خلال بضع دقائق."
+          }
+        }
+      }
+    },
+    "Already have a key? Get it from Telegram": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже есть ключ? Получите его в Telegram"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Ya tienes una clave? Recíbela por Telegram"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "از قبل کلید دارید؟ آن را از تلگرام بگیرید"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有密钥？通过 Telegram 获取"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有金鑰？透過 Telegram 取得"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já tem uma chave? Receba-a pelo Telegram"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já tem uma chave? Receba-a pelo Telegram"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже маєте ключ? Отримайте його в Telegram"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل لديك مفتاح بالفعل؟ احصل عليه من Telegram"
+          }
+        }
+      }
+    },
+    "Manage the subscription in Settings on this Apple TV: Users and Accounts, your name, Subscriptions. Or on your iPhone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управлять подпиской можно в Настройках этого Apple TV: «Пользователи и учетные записи», ваше имя, «Подписки». Или на iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestiona la suscripción en Ajustes de este Apple TV: Usuarios y cuentas, tu nombre, Suscripciones. O en tu iPhone."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اشتراک را در تنظیمات همین Apple TV مدیریت کنید: Users and Accounts، نام شما، Subscriptions. یا در iPhone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此 Apple TV 的“设置”中管理订阅：用户与账户、您的姓名、订阅。也可在 iPhone 上管理。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此 Apple TV 的「設定」中管理訂閱：使用者與帳號、您的姓名、訂閱項目。也可在 iPhone 上管理。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerencie a assinatura nos Ajustes desta Apple TV: Usuários e Contas, seu nome, Assinaturas. Ou no iPhone."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faça a gestão da subscrição nas Definições desta Apple TV: Utilizadores e contas, o seu nome, Subscrições. Ou no iPhone."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Керувати підпискою можна в Параметрах цього Apple TV: «Користувачі та облікові записи», ваше ім’я, «Підписки». Або на iPhone."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدر الاشتراك من إعدادات Apple TV هذا: المستخدمون والحسابات، ثم اسمك، ثم الاشتراكات. أو على iPhone."
+          }
+        }
+      }
+    },
     "The App Store returned no subscriptions. Try again later": {
       "extractionState": "manual",
       "localizations": {
@@ -43156,65 +43451,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "إدارة الاشتراك"
-          }
-        }
-      }
-    },
-    "Manage the subscription on your iPhone: Settings, your name, Subscriptions. Or at account.apple.com.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Управлять подпиской можно на iPhone: «Настройки», ваше имя, «Подписки». Или на странице account.apple.com."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gestiona la suscripción en tu iPhone: Configuración, tu nombre, Suscripciones. O en account.apple.com."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اشتراک را در iPhone مدیریت کنید: تنظیمات، نام شما، اشتراک‌ها. یا در account.apple.com."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 iPhone 上管理订阅：“设置”>您的姓名>“订阅”。或前往 account.apple.com。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 iPhone 上管理訂閱：「設定」> 您的名稱 >「訂閱項目」。或前往 account.apple.com。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gerencie a assinatura no seu iPhone: Ajustes, seu nome, Assinaturas. Ou em account.apple.com."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faça a gestão da subscrição no seu iPhone: Definições, o seu nome, Subscrições. Ou em account.apple.com."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Керувати підпискою можна на iPhone: «Параметри», ваше ім’я, «Підписки». Або на сторінці account.apple.com."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكنك إدارة الاشتراك على iPhone: الإعدادات، ثم اسمك، ثم الاشتراكات. أو من account.apple.com."
           }
         }
       }

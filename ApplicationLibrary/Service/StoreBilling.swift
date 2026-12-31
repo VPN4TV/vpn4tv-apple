@@ -48,8 +48,6 @@ public final class StoreBilling: ObservableObject {
         case pending
         case cancelled
         case failed(String)
-        /// A restore that found nothing to bring back.
-        case nothingToRestore
     }
 
     public let events = PassthroughSubject<Event, Never>()
@@ -77,7 +75,6 @@ public final class StoreBilling: ObservableObject {
     var post: StoreKeys.Post = StoreKeys.post
     private var updatesTask: Task<Void, Never>?
     private var storefrontTask: Task<Void, Never>?
-    private var restoring = false
     private var retrying: Set<UInt64> = []
 
     private init() {
@@ -232,8 +229,10 @@ public final class StoreBilling: ObservableObject {
         case let .gone(reason, _), let .refused(reason):
             await transaction.finish()
             if source == .purchase { events.send(.failed(reason)) }
-        case let .retryLater(why):
-            if source == .purchase { events.send(.failed(why)) }
+        case .retryLater:
+            if source == .purchase {
+                events.send(.failed(String(localized: "Paid, but our server has not answered yet. The key will be added by itself in a few minutes.")))
+            }
             retryLater(result)
         }
     }
@@ -281,16 +280,59 @@ public final class StoreBilling: ObservableObject {
     /// The subscriptions of this Apple account to the head again (at launch,
     /// at most every 6 hours unless `force`): a new device or a reinstall gets
     /// its key back, a renewed one its new term. The key of the latest term is
-    /// added if the app does not have it; `announce` tells the screen.
+    /// added if the app does not have it; `announce` tells the screen, and only
+    /// of a key that was not in the app yet: the add-key screen closes on
+    /// keyAdded, and with the subscription's key already there it would close
+    /// at once, leaving no way to change the term.
     public func restore(force: Bool = false, announce: Bool = false) async {
-        guard Self.isAvailable, !restoring else { return }
-        restoring = true
-        defer { restoring = false }
-        await refreshCountry()
-        guard buysInStore else { return }
-        let now = Date().timeIntervalSince1970
-        if !force, now - (await SharedPreferences.storeRestoredAt.get()) < 6 * 3600 { return }
+        guard Self.isAvailable else { return }
+        let last = await SharedPreferences.storeRestoredAt.get()
+        guard restoring == nil, force || Date().timeIntervalSince1970 - last >= 6 * 3600 else { return }
+        let found = await restoreOnce()
+        guard announce else { return }
+        switch found {
+        case let .added(name): events.send(.keyAdded(name))
+        case let .failed(why): events.send(.failed(why))
+        case .alreadyThere, .nothing, .notChecked: break
+        }
+    }
 
+    /// What «Restore Purchases» found.
+    public enum Restored {
+        case added(String)
+        /// The subscription's key is in the app already.
+        case alreadyThere
+        case nothing
+        /// The App Store has a purchase, but the head gave no answer on it.
+        case notChecked
+        case failed(String)
+    }
+
+    /// «Restore Purchases»: the App Store is asked for this account's
+    /// purchases anew (it may ask to sign in), then they go to the head. The
+    /// button always gets an answer: a restore the screen began by itself ends
+    /// first, and this one asks after it.
+    public func restoreByHand() async -> Restored {
+        try? await AppStore.sync()
+        while let running = restoring { _ = await running.value }
+        return await restoreOnce()
+    }
+
+    /// The restore under way; it takes itself off before it ends, so whoever
+    /// waited for it finds the place free.
+    private var restoring: Task<Restored, Never>?
+
+    private func restoreOnce() async -> Restored {
+        let task = Task { () -> Restored in
+            defer { restoring = nil }
+            return await findPurchases()
+        }
+        restoring = task
+        return await task.value
+    }
+
+    private func findPurchases() async -> Restored {
+        await refreshCountry()
         var keys: [StoreKeys.Key] = []
         var allAnswered = true
         for await result in Transaction.currentEntitlements {
@@ -305,27 +347,14 @@ public final class StoreBilling: ObservableObject {
             }
         }
         // A head that did not answer is asked again at the next launch.
-        if allAnswered { await SharedPreferences.storeRestoredAt.set(now) }
-        guard let latest = StoreKeys.latest(keys) else {
-            if announce { events.send(.nothingToRestore) }
-            return
-        }
-        // Told only when the key was not in the app yet: the add-key screen
-        // closes on keyAdded, and with the subscription's key already there
-        // it would close at once, leaving no way to change the term.
+        if allAnswered { await SharedPreferences.storeRestoredAt.set(Date().timeIntervalSince1970) }
+        guard let latest = StoreKeys.latest(keys) else { return allAnswered ? .nothing : .notChecked }
         do {
             let added = try await addKey(latest)
-            if announce, !added.wasKnown { events.send(.keyAdded(added.name)) }
+            return added.wasKnown ? .alreadyThere : .added(added.name)
         } catch {
-            if announce { events.send(.failed(error.localizedDescription)) }
+            return .failed(error.localizedDescription)
         }
-    }
-
-    /// «Restore Purchases»: the App Store is asked for this account's
-    /// purchases anew (it may ask to sign in), then they go to the head.
-    public func restoreByHand() async {
-        try? await AppStore.sync()
-        await restore(force: true, announce: true)
     }
 
     // MARK: - the key into the app

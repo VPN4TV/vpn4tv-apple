@@ -428,14 +428,20 @@ public struct SettingView: View {
             // VPN4TV: the Telegram app, else t.me in the browser (a tg:// link
             // with no app to take it did nothing); tvOS opens neither, so the
             // handles are text there.
+            // The channel tells of the subscription sold through Telegram, so it
+            // is not named where the key is bought in the app (App Review 3.1.1).
             #if os(tvOS)
-                Label("Telegram Channel @VPN4TV", systemImage: "paperplane")
+                if !StoreBilling.shared.buysInStore {
+                    Label("Telegram Channel @VPN4TV", systemImage: "paperplane")
+                }
                 Label("Support @vpn4tv_support", systemImage: "questionmark.circle")
             #else
-                Button {
-                    openTelegram("VPN4TV")
-                } label: {
-                    Label("Telegram Channel @VPN4TV", systemImage: "paperplane")
+                if !StoreBilling.shared.buysInStore {
+                    Button {
+                        openTelegram("VPN4TV")
+                    } label: {
+                        Label("Telegram Channel @VPN4TV", systemImage: "paperplane")
+                    }
                 }
                 Button {
                     openTelegram("vpn4tv_support")

@@ -83,8 +83,11 @@ public struct VPN4TVOnboardingView: View {
 
     // VPN4TV: Android's wording: the code goes to the bot; the QR is for a
     // phone's camera (not Telegram's scanner); the code also works on the site.
+    // Where the key is bought in the app, the way to the bot is the QR and the
+    // button, whose link says that the person comes from the App Store. Found by
+    // its name, the bot does not know it and offers its own subscription.
     private var sendCodeText: some View {
-        Text("Send this code to @VPN4TV_Bot")
+        (billing.buysInStore ? Text("Already have a key? Get it from Telegram") : Text("Send this code to @VPN4TV_Bot"))
             .font(.headline)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)

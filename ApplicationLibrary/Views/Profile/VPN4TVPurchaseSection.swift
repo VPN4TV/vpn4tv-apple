@@ -30,8 +30,6 @@ public struct VPN4TVPurchaseSection: View {
     @State private var message: String?
     @State private var busy = false
     @State private var subscribed = false
-    /// «Restore Purchases» was pressed: only then «nothing found» is said.
-    @State private var restoredByHand = false
 
     public init(onKeyAdded: @escaping (String) -> Void) {
         self.onKeyAdded = onKeyAdded
@@ -113,8 +111,17 @@ public struct VPN4TVPurchaseSection: View {
             guard !busy else { return }
             busy = true
             message = nil
-            restoredByHand = true
-            Task { await billing.restoreByHand() }
+            Task {
+                let found = await billing.restoreByHand()
+                busy = false
+                switch found {
+                case let .added(name): onKeyAdded(name)
+                case .alreadyThere: tell(String(localized: "The key of your subscription is already in the app."))
+                case .nothing: tell(String(localized: "No purchases found on this Apple account."))
+                case .notChecked: tell(String(localized: "Couldn't check your purchases. Try again later."))
+                case let .failed(why): tell(why)
+                }
+            }
         }
         #if !os(tvOS)
         .buttonStyle(.borderless)
@@ -179,14 +186,13 @@ public struct VPN4TVPurchaseSection: View {
             message = nil
         case let .failed(why):
             message = why
-        case .nothingToRestore:
-            // The quiet restore of the screen's opening says nothing.
-            if restoredByHand {
-                message = String(localized: "No purchases found on this Apple account.")
-            }
         }
-        restoredByHand = false
         if let message { VPN4TVAccessibility.announce(message) }
+    }
+
+    private func tell(_ text: String) {
+        message = text
+        VPN4TVAccessibility.announce(text)
     }
 
     static func termName(_ term: StorePlans.Term?) -> String {
@@ -225,7 +231,7 @@ public struct VPN4TVPurchaseSection: View {
             openURL(manageSubscriptions)
             return nil
         #else
-            return String(localized: "Manage the subscription on your iPhone: Settings, your name, Subscriptions. Or at account.apple.com.")
+            return String(localized: "Manage the subscription in Settings on this Apple TV: Users and Accounts, your name, Subscriptions. Or on your iPhone.")
         #endif
     }
 }

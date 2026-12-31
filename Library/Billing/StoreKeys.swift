@@ -106,10 +106,11 @@ public enum StoreKeys {
         }
     }
 
-    /// The real POST, 20 s to connect and answer; no cached answers.
+    /// The real POST, a minute to answer: a new buyer's key is set up on every
+    /// server first. No cached answers.
     public static let post: Post = { url, body in
         guard let target = URL(string: url) else { throw URLError(.badURL) }
-        var request = URLRequest(url: target, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        var request = URLRequest(url: target, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
