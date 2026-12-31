@@ -121,9 +121,10 @@ enum OlcrtcBridge {
 /// alone on reload since 872eb064), one the profile no longer has is stopped, and
 /// a changed one is restarted, like BoxService.syncBridges on Android. Each
 /// bridge gets the BridgeAuth pair (and Outline/AmneziaWG the BridgeDns servers)
-/// in memory only. A start failure stops only that bridge and rethrows: the
-/// others keep running, the unchanged ones the running service still routes
-/// to among them. A failed reload goes back to the old configs, a failed start
+/// in memory only. A start failure stops only that bridge; the VPN goes on
+/// without it while the profile has other servers (BridgeServers), otherwise it
+/// is rethrown: the others keep running, the unchanged ones the running service
+/// still routes to among them. A failed reload goes back to the old configs, a failed start
 /// stops them all (ExtensionProvider). stopAll() runs after the service stops.
 enum BridgeOrchestrator {
     static let optionXray = "vpn4tvXrayConfig"
@@ -165,6 +166,13 @@ enum BridgeOrchestrator {
     )
     private static let probeLogger = Logger(category: "TrustTunnel")
 
+    /// VPN4TV: the bridges the last sync went on without (BridgeServers), a line for each.
+    private static var leftOutLines: [String] = []
+    static var leftOut: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return leftOutLines
+    }
+
     static var outlineOutcomes: [OutlineDynamicKeys.Outcome] {
         lock.lock(); defer { lock.unlock() }
         return outlineKeys
@@ -202,7 +210,7 @@ enum BridgeOrchestrator {
         // VPN4TV: the LibboxStart* calls block: on BlockingIO's queue, not on
         // the Swift concurrency pool.
         try await BlockingIO.run {
-            try apply(wanted, resolvedOutline: resolvedOutline, outlineKeys: outlineKeys, generation: generation)
+            try apply(wanted, resolvedOutline: resolvedOutline, outlineKeys: outlineKeys, servers: servers ?? "", generation: generation)
         }
     }
 
@@ -225,9 +233,12 @@ enum BridgeOrchestrator {
     }
 
     private static func apply(
-        _ wanted: [Kind: String], resolvedOutline: String?, outlineKeys: [OutlineDynamicKeys.Outcome]?, generation: Int
+        _ wanted: [Kind: String], resolvedOutline: String?, outlineKeys: [OutlineDynamicKeys.Outcome]?, servers: String,
+        generation: Int
     ) throws {
         lock.lock(); defer { lock.unlock() }
+        var failed: [String] = []
+        leftOutLines = []
         guard generation == self.generation else {
             throw NSError(domain: "BridgeOrchestrator", code: 1, userInfo: [
                 NSLocalizedDescriptionKey: "the bridges were stopped meanwhile",
@@ -252,7 +263,10 @@ enum BridgeOrchestrator {
                 // its kind); the others stay as they are.
                 running[kind] = nil
                 if kind == .outline { outlineResolved = nil }
-                throw error
+                // The profile has other servers: the VPN goes on with them.
+                failed.append(config)
+                guard BridgeServers.othersLeft(profile: servers, failed: failed) else { throw error }
+                leftOutLines.append("the \(kind) bridge did not start, its servers are left out: \(error.localizedDescription)")
             }
         }
     }

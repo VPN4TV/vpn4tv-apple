@@ -1,26 +1,7 @@
-import Compression
 import Foundation
 
-// zlib (RFC 1950) inflate for the AmneziaVPN vpn:// payload. Apple's
-// COMPRESSION_ZLIB is raw DEFLATE (RFC 1951), so skip the 2-byte zlib header;
-// the trailing adler32 is ignored by the decoder.
-enum Zlib {
-    static func inflate(_ data: Data, expectedSize: Int) -> Data? {
-        guard data.count > 2 else { return nil }
-        let deflate = data.subdata(in: 2 ..< data.count)
-        let cap = max(expectedSize, 8192)
-        var dst = Data(count: cap)
-        let n = dst.withUnsafeMutableBytes { (dstPtr: UnsafeMutableRawBufferPointer) -> Int in
-            deflate.withUnsafeBytes { (srcPtr: UnsafeRawBufferPointer) -> Int in
-                guard let d = dstPtr.bindMemory(to: UInt8.self).baseAddress,
-                      let s = srcPtr.bindMemory(to: UInt8.self).baseAddress else { return 0 }
-                return compression_decode_buffer(d, cap, s, deflate.count, nil, COMPRESSION_ZLIB)
-            }
-        }
-        guard n > 0 else { return nil }
-        return dst.prefix(n)
-    }
-}
+/// zlib (RFC 1950), for the vpn:// links of AmneziaVPN: AmneziaLinks.swift.
+enum Zlib {}
 
 // VPN4TV: support helpers for the Swift port of the Android config converter.
 // JSON is modeled as [String: Any] / [Any] (order-insensitive; sing-box parses

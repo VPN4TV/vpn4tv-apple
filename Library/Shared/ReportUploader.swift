@@ -375,7 +375,7 @@ public enum ReportUploader {
         options: [.caseInsensitive]
     )
     private static let keyURI = try! NSRegularExpression(
-        pattern: #"\b(vless|vmess|trojan|ss|ssr|ssconf|hy2|hysteria2?|tuic|naive\+https|tt|wg|awg|olcrtc|vpn4tv)://\S+"#,
+        pattern: #"\b(vless|vmess|trojan|ss|ssr|ssconf|hy2|hysteria2?|tuic|naive\+https|tt|wg|awg|amneziawg|vpn|olcrtc|vpn4tv)://\S+"#,
         options: [.caseInsensitive]
     )
     private static let linkPath = try! NSRegularExpression(pattern: #"\b(https?://[^/\s"']+)[^\s"']*"#, options: [.caseInsensitive])

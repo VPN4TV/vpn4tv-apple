@@ -604,6 +604,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             writeLog(2, "ERROR (packet-tunnel) start bridges: \(error.localizedDescription)")
             throw ExtensionStartupError("(packet-tunnel) error: start bridges: \(error.localizedDescription)")
         }
+        for line in BridgeOrchestrator.leftOut { writeLog(3, "WARN " + line) }
         try checkStop()
 
         // VPN4TV: a server whose Outline key never came has no bridge, and

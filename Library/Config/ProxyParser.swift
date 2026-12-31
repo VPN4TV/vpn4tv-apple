@@ -36,6 +36,8 @@ public enum ProxyParser {
         if t.hasPrefix("ssconf://") { return parseOutlineDynamicKey(t) }
         if t.hasPrefix("naive+https://") || t.hasPrefix("naive+quic://") { return parseNaive(t) }
         if t.hasPrefix("wg://") { return parseWgUri(t) }
+        if AmneziaLinks.isAwgLink(t) { return AmneziaLinks.awgConfig(t).flatMap(parseWgIni) }
+        if AmneziaLinks.isVPNLink(t) { return parseAmneziaVpn(t).first }
         if t.hasPrefix("tt://") { return parseTrustTunnel(t) }
         // olcRTC is out of the core (2026-11-02, as in Native 5.4.2): such a key is
         // left out, the rest of the profile works.
@@ -184,15 +186,15 @@ public enum ProxyParser {
         let source = decodeVpn4tvLink(content) ?? content
         let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        // AmneziaVPN vpn:// (base64url + 4-byte length + zlib JSON). Legacy path —
-        // the bot now forwards wg:// verbatim. TODO: port zlib inflate (Compression).
-        if trimmed.hasPrefix("vpn://") || looksLikeAmneziaVpn(trimmed) {
-            let r = parseAmneziaVpn(trimmed.hasPrefix("vpn://") ? String(trimmed.dropFirst(6)) : trimmed)
-            if !r.isEmpty { return r }
+        // AmneziaVPN vpn:// as the whole key. In a subscription, one line among others, it is read with them below:
+        // taken here it hid every server after it.
+        if !trimmed.contains(where: \.isNewline), AmneziaLinks.isVPNLink(trimmed) || looksLikeAmneziaVpn(trimmed) {
+            let servers = parseAmneziaVpn(AmneziaLinks.isVPNLink(trimmed) ? trimmed : "vpn://" + trimmed)
+            if !servers.isEmpty { return servers }
         }
 
         // wg-quick / AmneziaWG INI
-        if looksLikeWgIni(trimmed) {
+        if AmneziaLinks.looksLikeWgIni(trimmed) {
             if let c = parseWgIni(trimmed) { return [c] }
             return []
         }
@@ -525,12 +527,6 @@ public enum ProxyParser {
 
     // MARK: - AmneziaWG (wg-quick INI / wg:// URI)
 
-    private static func looksLikeWgIni(_ text: String) -> Bool {
-        let low = text.lowercased()
-        guard low.contains("[interface]"), low.contains("privatekey") else { return false }
-        return low.contains("[peer]") || low.contains("publickey")
-    }
-
     private static func parseWgIni(_ ini: String) -> ProxyConfig? {
         guard let m = try? NSRegularExpression(pattern: "(?im)^\\s*Endpoint\\s*=\\s*(\\S+?):(\\d+)\\s*$"),
               let match = m.firstMatch(in: ini, range: NSRange(ini.startIndex..., in: ini)),
@@ -589,52 +585,25 @@ public enum ProxyParser {
         return ProxyConfig(tag: name, type: "wireguard", server: serverHost, serverPort: serverPort, outbound: [:], awgIni: sb)
     }
 
-    // AmneziaVPN vpn:// : base64url(4-byte big-endian length + zlib JSON) with
-    // nested containers[].awg.last_config (wg-quick INI) or .xray.last_config.
+    /// The body of a vpn:// link pasted without its scheme.
     private static func looksLikeAmneziaVpn(_ text: String) -> Bool {
         if text.contains("://") || text.count < 50 { return false }
         if !text.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" || $0 == "=" }) { return false }
         return text.hasPrefix("AAA")
     }
 
-    private static func parseAmneziaVpn(_ body: String) -> [ProxyConfig] {
-        guard let bytes = B64.decode(body), bytes.count >= 5 else { return [] }
-        let b = [UInt8](bytes.prefix(4))
-        let expectedLen = (Int(b[0]) << 24) | (Int(b[1]) << 16) | (Int(b[2]) << 8) | Int(b[3])
-        if expectedLen <= 0 || expectedLen > 16 * 1024 * 1024 { return [] }
-        guard let inflated = Zlib.inflate(bytes.subdata(in: 4 ..< bytes.count), expectedSize: expectedLen),
-              let s = String(data: inflated, encoding: .utf8), let root = JSON.object(s),
-              let containers = root.objArr("containers"), !containers.isEmpty else { return [] }
-        let dns1 = root.str("dns1", directDnsFallback)
-        let dns2 = root.str("dns2", directDnsFallback2)
-        let description = { () -> String in
-            let d = root.str("description"); return d.isEmpty ? root.str("hostName", "AmneziaVPN") : d
-        }()
-        // Prefer wg/awg with an embedded INI.
-        for c in containers {
-            guard let wg = c.obj("awg") ?? c.obj("wg") else { continue }
-            let lastRaw = wg.str("last_config"); if lastRaw.isEmpty { continue }
-            guard let lastConfig = JSON.object(lastRaw) else { continue }
-            var ini = lastConfig.str("config"); if ini.isEmpty { continue }
-            ini = ini.replacingOccurrences(of: "$PRIMARY_DNS", with: dns1)
-                     .replacingOccurrences(of: "$SECONDARY_DNS", with: dns2)
-            if let cfg = parseWgIni("# \(description)\n\(ini)") { return [cfg] }
-            return []
-        }
-        // Fallback: amnezia-xray container carries a full Xray JSON.
-        for c in containers {
-            guard let xray = c.obj("xray") else { continue }
-            let lastRaw = xray.str("last_config"); if lastRaw.isEmpty { continue }
-            guard let xrayJson = JSON.object(lastRaw) else { continue }
-            let results = parseXrayConfig(xrayJson)
-            if !results.isEmpty {
-                if description.isEmpty { return results }
-                return results.enumerated().map { i, p in
-                    var pp = p; pp.tag = i == 0 ? description : "\(description) \(i + 1)"; return pp
-                }
+    /// The servers of a vpn:// link: see AmneziaLinks. Several only from an amnezia-xray container.
+    private static func parseAmneziaVpn(_ uri: String) -> [ProxyConfig] {
+        switch AmneziaLinks.vpnContent(uri, dns1: directDnsFallback, dns2: directDnsFallback2) {
+        case let .config(ini): return parseWgIni(ini).map { [$0] } ?? []
+        case let .xray(json, name):
+            return parseXrayConfig(json).enumerated().map { index, proxy in
+                var named = proxy
+                named.tag = index == 0 ? name : "\(name) \(index + 1)"
+                return named
             }
+        case nil: return []
         }
-        return []
     }
 
     // MARK: - Xray JSON config
