@@ -118,16 +118,15 @@ public struct VPN4TVOnboardingView: View {
             .navigationTitle(billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key"))
             .navigationBarTitleDisplayMode(.inline)
         #endif
-            // VPN4TV: the App Store country kept from the last time at once,
-            // then StoreKit's answer; the bot's links and the polls follow it.
-            .onReceive(billing.$country) { country in
-                viewModel.inStore = StoreBilling.buys(in: country)
-            }
             .task { await billing.refreshCountry() }
             // VPN4TV: while a key is being added the sheet stays (the import would
             // go on without it, but the result would not be seen).
             .interactiveDismissDisabled(viewModel.phase == .adding)
-            .onAppear { viewModel.start(environments: environments) }
+            .onAppear {
+                // The bot's links and the polls say that the key is bought here.
+                viewModel.inStore = billing.buysInStore
+                viewModel.start(environments: environments)
+            }
             .onDisappear { viewModel.stop() }
             .onChangeCompat(of: viewModel.isDone) { done in
                 guard done else { return }

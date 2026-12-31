@@ -42688,61 +42688,61 @@
         }
       }
     },
-    "The subscription is not on sale in this country": {
+    "The App Store returned no subscriptions. Try again later": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Подписка в этой стране не продаётся"
+            "value": "App Store не вернул подписок. Попробуйте позже"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La suscripción no está en venta en este país"
+            "value": "El App Store no devolvió suscripciones. Inténtalo más tarde"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "اشتراک در این کشور فروخته نمی‌شود"
+            "value": "App Store هیچ اشتراکی برنگرداند. بعداً دوباره امتحان کنید"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此国家或地区不销售该订阅"
+            "value": "App Store 未返回任何订阅。请稍后再试"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "此國家或地區不販售該訂閱"
+            "value": "App Store 未傳回任何訂閱。請稍後再試"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A assinatura não é vendida neste país"
+            "value": "A App Store não retornou assinaturas. Tente novamente mais tarde"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "A subscrição não é vendida neste país"
+            "value": "A App Store não devolveu subscrições. Tente novamente mais tarde"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "У цій країні підписка не продається"
+            "value": "App Store не повернув підписок. Спробуйте пізніше"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "الاشتراك غير متاح للبيع في هذا البلد"
+            "value": "لم يُرجع App Store أي اشتراكات. حاول مرة أخرى لاحقًا"
           }
         }
       }

@@ -10,19 +10,6 @@ import XCTest
 final class StoreKeysTests: XCTestCase {
     // MARK: - StorePlans
 
-    func testOnlyRussiaKeepsTheBot() {
-        XCTAssertFalse(StorePlans.buysInStore("RUS"))
-        XCTAssertFalse(StorePlans.buysInStore("rus"))
-        // India buys in the app here, unlike Play.
-        XCTAssertTrue(StorePlans.buysInStore("IND"))
-        XCTAssertTrue(StorePlans.buysInStore("USA"))
-        XCTAssertTrue(StorePlans.buysInStore("ARG"))
-    }
-
-    func testAnAppStoreThatNeverAnsweredKeepsTheBot() {
-        XCTAssertFalse(StorePlans.buysInStore(""))
-    }
-
     func testTheBotIsMarkedOnlyWhereTheKeyIsBoughtInTheApp() {
         let uuid = "11111111-2222-3333-4444-555555555555"
         XCTAssertEqual(StorePlans.botStart(uuid: uuid, inStore: true, version: "5.9.0"), "as_" + uuid + "_v5-9-0")

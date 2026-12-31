@@ -1,10 +1,10 @@
 import Foundation
 
 // VPN4TV: the key bought as an App Store subscription, the part that needs no
-// StoreKit: which products are on sale, which countries buy in the App Store
-// and how the bot is told that the app comes from there. As Android's
-// PlayBilling (owner, 2026-12-13, through the head: «Делаем аналогично Гуглу»
-// and «Витрина покупок в эпле показывается везде кроме рф»).
+// StoreKit: which products are on sale and how the bot is told that the app
+// comes from the App Store. As Android's PlayBilling (owner, 2026-12-13,
+// through the head: «Делаем аналогично Гуглу»), in every country alike
+// (2026-12-31).
 //
 // The App Store has no base plans: a term is a product of its own. One
 // subscription group holds the four, so a person has one of them at a time and
@@ -44,18 +44,6 @@ public enum StorePlans {
     /// Where a product stands on the screen: week to year, unknown ones last.
     public static func order(of productID: String) -> Int {
         term(of: productID).flatMap { Term.allCases.firstIndex(of: $0) } ?? Int.max
-    }
-
-    /// The storefronts that keep the bot, by the three-letter code StoreKit
-    /// gives (Storefront.countryCode): Russia only. India buys in the app
-    /// here, unlike Play, where it was approved with the bot.
-    static let botCountries: Set<String> = ["RUS"]
-
-    /// Whether this App Store country buys the key in the app. An empty code
-    /// (the App Store has not answered, or there is no account) keeps the bot,
-    /// as before.
-    public static func buysInStore(_ country: String) -> Bool {
-        !country.isEmpty && !botCountries.contains(country.uppercased())
     }
 
     /// What the bot is started with. Where the key is bought in the app the

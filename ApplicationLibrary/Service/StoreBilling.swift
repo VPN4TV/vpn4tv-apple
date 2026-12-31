@@ -8,9 +8,9 @@ import StoreKit
 // approved, «в том числе по биллингу и внутренним покупкам»; through the head
 // the same day: «Делаем аналогично Гуглу»). After Android's PlayBilling.
 //
-// Who buys here: an App Store country other than Russia
-// (StorePlans.buysInStore), which keeps the bot, and so does a device whose
-// App Store has not answered.
+// Who buys here: every App Store country alike (owner, 2026-12-31; Russia kept
+// the bot before). An app that sells its key past the App Store in one country
+// is against App Review 3.1.1, and hiding it from the reviewers against 2.3.1.
 //
 // Four subscriptions of one group, a term each (StorePlans.Term), with a
 // 3-day free trial as the group's introductory offer, which the App Store
@@ -54,20 +54,15 @@ public final class StoreBilling: ObservableObject {
 
     public let events = PassthroughSubject<Event, Never>()
 
-    /// The App Store country: the one kept from the last time at once, then
-    /// StoreKit's answer ("" if it never answered).
+    /// The App Store country, for the report to support: the one kept from
+    /// the last time at once, then StoreKit's answer ("" if it never
+    /// answered).
     @Published public private(set) var country: String
 
     /// Whether this device buys the key in the app; where it does, nothing in
     /// the app says «add a key through Telegram» (as on Android).
     public var buysInStore: Bool {
-        Self.buys(in: country)
-    }
-
-    /// The same for a country just given by `$country`, whose new value the
-    /// object does not hold yet while it is being published.
-    public static func buys(in country: String) -> Bool {
-        isAvailable && StorePlans.buysInStore(country)
+        Self.isAvailable
     }
 
     /// The App Store sells nothing to a build that did not come from it: the
@@ -171,7 +166,7 @@ public final class StoreBilling: ObservableObject {
 
         public var errorDescription: String? {
             switch self {
-            case .notOnSale: String(localized: "The subscription is not on sale in this country")
+            case .notOnSale: String(localized: "The App Store returned no subscriptions. Try again later")
             }
         }
     }
