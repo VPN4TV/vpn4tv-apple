@@ -117,64 +117,6 @@
         }
       }
     },
-    "No ads or trackers. We do not record your traffic or the sites you visit and do not pass your data to anyone.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Никакой рекламы и трекеров. Мы не записываем ваш трафик и посещённые сайты и никому не передаём ваши данные."
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "بدون تبلیغ و ردیاب. ما ترافیک شما یا سایت‌هایی را که بازدید می‌کنید ثبت نمی‌کنیم و داده‌های شما را به هیچ‌کس نمی‌دهیم."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有广告，也没有跟踪器。我们不记录您的流量或您访问的网站，也不会把您的数据交给任何人。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沒有廣告，也沒有追蹤器。我們不記錄您的流量或您造訪的網站，也不會把您的資料交給任何人。"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin anuncios ni rastreadores. No registramos tu tráfico ni los sitios que visitas, y no pasamos tus datos a nadie."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem anúncios nem rastreadores. Não registramos o seu tráfego nem os sites que você visita e não repassamos os seus dados a ninguém."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sem anúncios nem rastreadores. Não registamos o seu tráfego nem os sites que visita e não transmitimos os seus dados a ninguém."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без реклами та трекерів. Ми не записуємо ваш трафік і сайти, які ви відвідуєте, та нікому не передаємо ваші дані."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا إعلانات ولا أدوات تتبّع. لا نسجّل حركة بياناتك ولا المواقع التي تزورها، ولا نعطي بياناتك لأحد."
-          }
-        }
-      }
-    },
     "A key update sends a random number made at install, the system name and the app version. The VPN4TV server does not keep them.": {
       "localizations": {
         "ru": {
@@ -15350,6 +15292,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "نافذة جديدة"
+          }
+        }
+      }
+    },
+    "No ads or trackers. We do not record the contents of your traffic and do not pass your data to anyone. To stop spam and attacks, our VPN servers keep a connection log for up to 3 days: the time, your IP address, the subscription number and the addresses you connected to. The amount of traffic is counted too.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا إعلانات ولا أدوات تتبّع. لا نسجّل محتوى حركة بياناتك، ولا نعطي بياناتك لأحد. ولإيقاف الرسائل المزعجة والهجمات، تحتفظ خوادم VPN لدينا بسجل الاتصالات لمدة تصل إلى 3 أيام: الوقت، وعنوان IP الخاص بك، ورقم الاشتراك، والعناوين التي اتصلت بها. ويُحتسب أيضًا حجم حركة البيانات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin anuncios ni rastreadores. No registramos el contenido de tu tráfico y no pasamos tus datos a nadie. Para frenar el spam y los ataques, nuestros servidores VPN guardan hasta 3 días un registro de conexiones: la hora, tu dirección IP, el número de suscripción y las direcciones a las que te conectaste. También se cuenta el volumen de tráfico."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون تبلیغ و ردیاب. ما محتوای ترافیک شما را ثبت نمی‌کنیم و داده‌های شما را به هیچ‌کس نمی‌دهیم. برای جلوگیری از هرزنامه و حمله، سرورهای VPN ما تا 3 روز گزارش اتصال‌ها را نگه می‌دارند: زمان، نشانی IP شما، شمارهٔ اشتراک و نشانی‌هایی که به آن‌ها وصل شده‌اید. حجم ترافیک هم شمرده می‌شود."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem anúncios nem rastreadores. Não registramos o conteúdo do seu tráfego e não repassamos os seus dados a ninguém. Para impedir spam e ataques, nossos servidores VPN guardam por até 3 dias um registro de conexões: a hora, o seu endereço IP, o número da assinatura e os endereços aos quais você se conectou. O volume de tráfego também é contado."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem anúncios nem rastreadores. Não registamos o conteúdo do seu tráfego e não transmitimos os seus dados a ninguém. Para impedir spam e ataques, os nossos servidores VPN guardam até 3 dias um registo de ligações: a hora, o seu endereço IP, o número da subscrição e os endereços a que se ligou. O volume de tráfego também é contado."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без рекламы и трекеров. Мы не записываем содержимое вашего трафика и никому не передаём ваши данные. Чтобы останавливать спам и атаки, VPN-серверы до 3 дней хранят журнал соединений: время, ваш IP-адрес, номер подписки и адреса, к которым вы подключались. Объём трафика тоже считается."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без реклами та трекерів. Ми не записуємо вміст вашого трафіку та нікому не передаємо ваші дані. Щоб зупиняти спам і атаки, наші VPN-сервери до 3 днів зберігають журнал з’єднань: час, вашу IP-адресу, номер підписки та адреси, до яких ви підключалися. Обсяг трафіку теж враховується."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有广告，也没有跟踪器。我们不记录您的流量内容，也不会把您的数据交给任何人。为了阻止垃圾邮件和攻击，我们的 VPN 服务器会保留最多 3 天的连接日志：时间、您的 IP 地址、订阅编号以及您连接的地址。流量大小也会被统计。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有廣告，也沒有追蹤器。我們不記錄您的流量內容，也不會把您的資料交給任何人。為了阻止垃圾郵件和攻擊，我們的 VPN 伺服器會保留最多 3 天的連線日誌：時間、您的 IP 位址、訂閱編號以及您連線的位址。流量大小也會被統計。"
           }
         }
       }
@@ -34773,65 +34773,6 @@
         }
       }
     },
-    "What We Do Not Do": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чего мы не делаем"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "کارهایی که انجام نمی‌دهیم"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我们不做的事"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我們不做的事"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que no hacemos"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O que não fazemos"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O que não fazemos"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Чого ми не робимо"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ما لا نفعله"
-          }
-        }
-      }
-    },
     "Stays on this device. It reaches support only when you press Send to Support.": {
       "extractionState": "manual",
       "localizations": {
@@ -44462,6 +44403,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "هذا عنوان الصفحة نفسها وليس مفتاحًا. الصق مفتاحك أو رابطًا إليه."
+          }
+        }
+      }
+    },
+    "Your Traffic": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حركة بياناتك"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu tráfico"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ترافیک شما"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu tráfego"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O seu tráfego"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш трафик"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш трафік"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的流量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的流量"
           }
         }
       }

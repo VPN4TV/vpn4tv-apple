@@ -91,20 +91,22 @@ public struct VPN4TVDataNoticeView: View {
         #endif
     }
 
+    // The VPN's own data first: what App Review asks of a VPN app (5.4). On the
+    // TV four items fit one screen in every language, five do not.
     private static let items: [(String, LocalizedStringKey, LocalizedStringKey)] = [
+        ("hand.raised", "Your Traffic",
+         "No ads or trackers. We do not record the contents of your traffic and do not pass your data to anyone. To stop spam and attacks, our VPN servers keep a connection log for up to 3 days: the time, your IP address, the subscription number and the addresses you connected to. The amount of traffic is counted too."),
         ("arrow.triangle.2.circlepath", "Key Updates",
          "A key update sends a random number made at install, the system name and the app version. The VPN4TV server does not keep them."),
         ("exclamationmark.triangle", "Crash Reports",
          "After a crash: the device model, the system and app versions and the error text, without account data or traffic. Kept up to 90 days."),
         ("doc.text", "The Log",
          "Stays on this device. It reaches support only when you press Send to Support."),
-        ("hand.raised", "What We Do Not Do",
-         "No ads or trackers. We do not record your traffic or the sites you visit and do not pass your data to anyone."),
     ]
 
     /// VPN4TV: the crash reports' item, where the iPhone and the iPad say how
     /// to stop them (crashReportsChoice).
-    private static let crashReportsIndex = 1
+    private static let crashReportsIndex = 2
 
     #if os(tvOS)
         private var tvContent: some View {
