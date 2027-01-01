@@ -8,7 +8,8 @@
     /// windows past the edge of the screen, saves each one after some seconds
     /// (<file>.png, and <file>-sheet.png for a sheet over it) and quits.
     /// VPN4TV_SNAPSHOT_LOOK=dark, VPN4TV_SNAPSHOT_AFTER=<seconds>,
-    /// VPN4TV_SNAPSHOT_HOME=<folder> for its data.
+    /// VPN4TV_SNAPSHOT_HOME=<folder> for its data, VPN4TV_SNAPSHOT_SIZE=1200x750
+    /// for the window. The windows are drawn as the active one's are.
     @MainActor
     public enum WindowSnapshot {
         private nonisolated static let environment = ProcessInfo.processInfo.environment
@@ -28,11 +29,18 @@
             guard let file else { return }
             NSApp.setActivationPolicy(.accessory)
             NSApp.appearance = NSAppearance(named: environment["VPN4TV_SNAPSHOT_LOOK"] == "dark" ? .darkAqua : .aqua)
+            drawAsActive()
+            let size = (environment["VPN4TV_SNAPSHOT_SIZE"] ?? "").split(separator: "x").compactMap { Double($0) }
             let end = Date(timeIntervalSinceNow: Double(environment["VPN4TV_SNAPSHOT_AFTER"] ?? "") ?? 4)
             Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { timer in
                 MainActor.assumeIsolated {
                     for window in NSApp.windows where window.sheetParent == nil && window.frame.minX > -5000 {
                         window.setFrameOrigin(aside)
+                        if size.count == 2, window.styleMask.contains(.resizable) {
+                            window.setFrame(NSRect(origin: aside, size: NSSize(width: size[0], height: size[1])), display: true)
+                        }
+                        window.becomeKey()
+                        window.becomeMain()
                     }
                     guard Date() >= end else { return }
                     timer.invalidate()
@@ -41,6 +49,16 @@
                     }
                     exit(0)
                 }
+            }
+        }
+
+        /// Coloured window buttons and a sidebar that is not greyed out, without
+        /// taking the keyboard from whoever is at the Mac.
+        private static func drawAsActive() {
+            let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
+            for name in ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "_hasActiveControls", "_hasKeyAppearance", "_hasMainAppearance", "hasKeyAppearance", "hasMainAppearance"] {
+                guard let method = class_getInstanceMethod(NSWindow.self, NSSelectorFromString(name)) else { continue }
+                method_setImplementation(method, imp_implementationWithBlock(yes))
             }
         }
 
