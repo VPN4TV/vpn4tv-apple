@@ -3,6 +3,8 @@ import NetworkExtension
 import SwiftUI
 #if os(iOS)
     import UIKit
+#elseif os(macOS)
+    import AppKit
 #endif
 
 // VPN4TV: Settings > Diagnostics, what was the Tools tab: Send to support, the
@@ -190,6 +192,54 @@ public struct SendToSupportButton: View {
         guard !sending else { return }
         sending = true
         defer { sending = false }
+        let code = await Self.report(environments)
+        #if os(iOS)
+            if let code, !inToolbar {
+                // VPN4TV: under the button, with what to do with it; VoiceOver
+                // hears it as the alert said it.
+                copiedReset?.cancel()
+                codeCopied = false
+                sentCode = code
+                VPN4TVAccessibility.announce(String(localized: "Sent to Support") + ". " + Self.told(code))
+                return
+            }
+        #endif
+        alert = Self.outcome(code)
+    }
+
+    private static func told(_ code: String) -> String {
+        String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), code)
+    }
+
+    /// What came of it, for an alert: the code, which the text of an alert does
+    /// not let copy, or what to do.
+    static func outcome(_ code: String?) -> AlertState {
+        guard let code else {
+            // VPN4TV: what happened as the title, what to do as the message.
+            return AlertState(errorTitle: String(localized: "Couldn't Send"), message: String(localized: "Check the internet connection and try again."))
+        }
+        #if os(tvOS)
+            return AlertState(title: String(localized: "Sent to Support"), message: told(code))
+        #else
+            return AlertState(
+                title: String(localized: "Sent to Support"),
+                message: told(code),
+                primaryButton: .default(String(localized: "Copy Code")) {
+                    #if os(macOS)
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(code, forType: .string)
+                    #else
+                        UIPasteboard.general.string = code
+                    #endif
+                },
+                secondaryButton: .cancel(String(localized: "OK"))
+            )
+        #endif
+    }
+
+    /// Gathers the report and sends it: the code support finds it by, nil when
+    /// it was not sent.
+    static func report(_ environments: ExtensionEnvironments) async -> String? {
         let client = environments.commandClient
         let status = environments.extensionProfile?.status
         if status?.isConnected == true {
@@ -202,7 +252,7 @@ public struct SendToSupportButton: View {
         }
         let lines = client.logBuffer.entries.suffix(1000).map(\.message)
         let hwid = await HwidService.get()
-        let tunnel = Self.describe(status)
+        let tunnel = describe(status)
         // VPN4TV: xray's lines and the bridges' check come from the running
         // extension; the previous session from the storage (RunJournal).
         let tunnelUp = status?.isConnected == true
@@ -219,30 +269,11 @@ public struct SendToSupportButton: View {
             state += store
         }
         let report = state
-        let code = await BlockingIO.run {
+        return await BlockingIO.run {
             ReportUploader.sendUserReport(
                 logLines: lines, hwid: hwid, tunnel: tunnel, state: report,
                 previousSession: RunJournal.previousSession(in: FilePath.workingDirectory, tunnelUp: tunnelUp)
             )
-        }
-        if let code {
-            #if os(iOS)
-                // VPN4TV: under the button, with what to do with it; VoiceOver
-                // hears it as the alert said it.
-                copiedReset?.cancel()
-                codeCopied = false
-                sentCode = code
-                VPN4TVAccessibility.announce(String(localized: "Sent to Support") + ". "
-                    + String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), code))
-            #else
-                alert = AlertState(
-                    title: String(localized: "Sent to Support"),
-                    message: String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), code)
-                )
-            #endif
-        } else {
-            // VPN4TV: what happened as the title, what to do as the message.
-            alert = AlertState(errorTitle: String(localized: "Couldn't Send"), message: String(localized: "Check the internet connection and try again."))
         }
     }
 

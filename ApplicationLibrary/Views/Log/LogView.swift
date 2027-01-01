@@ -26,6 +26,8 @@ private struct LogViewContent: View {
         @State private var confirmClear = false
     #endif
     #if os(iOS)
+        /// VPN4TV: a report is on its way to support.
+        @State private var sendingToSupport = false
         @State private var remoteServers: [RemoteServer] = []
         /// VPN4TV: the menu bar's Find in Log… (⌘F), taken once.
         @Environment(\.vpn4tvLogSearchRequested) private var searchRequested
@@ -136,6 +138,7 @@ private struct LogViewContent: View {
                             HStack {
                                 pauseButton
                                 shareButton
+                                supportButton
                                 clearButton
                             }
                         }
@@ -161,6 +164,7 @@ private struct LogViewContent: View {
                     ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItemGroup(placement: .topBarTrailing) {
                         shareButton
+                        supportButton
                         clearButton
                     }
                     if !remoteServers.isEmpty {
@@ -187,6 +191,9 @@ private struct LogViewContent: View {
                     }
                     pauseButton
                     shareButton
+                    #if os(iOS)
+                        supportButton
+                    #endif
                     clearButton
                     #if os(iOS)
                         if !remoteServers.isEmpty {
@@ -227,6 +234,32 @@ private struct LogViewContent: View {
         private var shareButton: some View {
             LogShareButton(dataModel: viewModel.dataModel)
         }
+
+        #if os(iOS)
+            /// VPN4TV: Send to support where Android and the desktop program
+            /// have it. The code comes in the page's alert, not the button's,
+            /// which iOS 26 may move into the bar's overflow menu.
+            private var supportButton: some View {
+                Button {
+                    Task { await sendToSupport() }
+                } label: {
+                    if sendingToSupport {
+                        ProgressView()
+                    } else {
+                        Label("Send to Support", systemImage: "paperplane")
+                    }
+                }
+                .disabled(sendingToSupport)
+            }
+
+            private func sendToSupport() async {
+                guard !sendingToSupport else { return }
+                sendingToSupport = true
+                let code = await SendToSupportButton.report(environments)
+                sendingToSupport = false
+                viewModel.alert = SendToSupportButton.outcome(code)
+            }
+        #endif
 
         private var clearButton: some View {
             Button(role: .destructive) {
