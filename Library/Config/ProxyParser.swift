@@ -16,18 +16,34 @@ public enum ProxyParser {
     static var lastDns = SubscriptionDns(remoteDns: "https://8.8.8.8/dns-query", directDns: directDnsFallback)
 
     // Transports sing-box handles natively; anything else on vless/xray goes via the xray bridge.
-    private static let singboxTransports: Set<String> = ["tcp", "raw", "ws", "websocket", "grpc", "http", "h2", "httpupgrade", "quic"]
+    private static let singboxTransports: Set<String> = ["tcp", "raw", "ws", "grpc", "http", "h2", "httpupgrade", "quic"]
+
+    /// A transport's name as the rest of the parser knows it: lower case, «tcp»
+    /// for none, «ws» for «websocket».
+    private static func transportName(_ name: String?) -> String {
+        let low = ProxyURI.bare(name ?? "").lowercased()
+        return low.isEmpty ? "tcp" : low == "websocket" ? "ws" : low
+    }
+
+    /// «h2,http/1.1» taken apart, nil for none: an empty name in the list fails
+    /// the whole TLS handshake.
+    private static func alpnList(_ list: String?) -> [String]? {
+        let names = (list ?? "").split(separator: ",").map(String.init)
+        return names.isEmpty ? nil : names
+    }
 
     // MARK: - dispatch
 
     static func parse(_ line: String) -> ProxyConfig? {
-        guard let proxy = parseAny(line).map(ServerNames.plain), usableReality(proxy) else { return nil }
+        guard let proxy = parseAny(line).map(ServerNames.plain), knownFingerprint(proxy), usableReality(proxy) else { return nil }
         return proxy
     }
 
     private static func parseAny(_ line: String) -> ProxyConfig? {
-        let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.isEmpty || t.hasPrefix("#") || t.hasPrefix("//") { return nil }
+        let written = ProxyURI.bare(line)
+        if written.isEmpty || written.hasPrefix("#") || written.hasPrefix("//") { return nil }
+        // A scheme has no case: «Vless://» is what a phone's keyboard makes of it.
+        let t = written.range(of: "://").map { written[..<$0.lowerBound].lowercased() + written[$0.lowerBound...] } ?? written
         if t.hasPrefix("vless://") { return parseVless(t) }
         if t.hasPrefix("vmess://") { return parseVmess(t) }
         if t.hasPrefix("hysteria2://") || t.hasPrefix("hy2://") { return parseHysteria2(t) }
@@ -178,13 +194,15 @@ public enum ProxyParser {
     }
 
     public static func parseSubscription(_ content: String) -> [ProxyConfig] {
-        parseSubscription0(content).map(ServerNames.plain).filter { knownFingerprint($0) && usableReality($0) }
+        // Not the servers of another provider's key parsed before this one in the same process.
+        lastDns = SubscriptionDns(remoteDns: "https://8.8.8.8/dns-query", directDns: directDnsFallback)
+        return parseSubscription0(content).map(ServerNames.plain).filter { knownFingerprint($0) && usableReality($0) }
     }
 
     private static func parseSubscription0(_ content: String) -> [ProxyConfig] {
         // Our own link carries the real payload; everything below works on that.
         let source = decodeVpn4tvLink(content) ?? content
-        let trimmed = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = ProxyURI.bare(source)
 
         // AmneziaVPN vpn:// as the whole key. In a subscription, one line among others, it is read with them below:
         // taken here it hid every server after it.
@@ -214,8 +232,9 @@ public enum ProxyParser {
         }
 
         // base64-wrapped subscription, else newline-separated URIs
-        let decoded = tryBase64Subscription(source) ?? source
-        return decoded.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).compactMap { parse(String($0)) }
+        // By scalars: «\r\n» is one Character of Swift's, equal to neither of the two, and a list with Windows' line
+        // ends came out as one server with all the others in its name.
+        return plainList(trimmed).unicodeScalars.split { $0 == "\n" || $0 == "\r" }.compactMap { parse(String($0)) }
     }
 
     /// The body of a subscription for putting other servers beside it: a list in
@@ -226,28 +245,28 @@ public enum ProxyParser {
     }
 
     private static func tryBase64Subscription(_ input: String) -> String? {
-        let t = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        if t.contains("://") { return nil }
-        guard let s = B64.decodeToString(t), s.contains("://") else { return nil }
+        if input.contains("://") { return nil }
+        guard let s = B64.decodeToString(input), s.contains("://") else { return nil }
         return s
     }
 
     // MARK: - VLESS
 
     private static func parseVless(_ uri: String) -> ProxyConfig? {
-        guard let u = ProxyURI.parse(uri), let uuid = u.userInfo, let host = u.host else { return nil }
+        guard let u = ProxyURI(uri), let uuid = u.user, !uuid.isEmpty, !u.host.isEmpty else { return nil }
+        let host = u.host
         let port = u.port > 0 ? u.port : 443
-        let name = u.fragment ?? host
+        let name = u.name
         let p = u.query
         let security = p["security"] ?? ""
         let sni = p["sni"] ?? host
         let flow = p["flow"] ?? ""
         let fp = p["fp"] ?? "chrome"
-        let alpn = p["alpn"]?.split(separator: ",").map(String.init)
+        let alpn = alpnList(p["alpn"])
         let pbk = p["pbk"] ?? ""
         let sid = p["sid"] ?? ""
         let spx = p["spx"] ?? ""
-        let transportType = p["type"] ?? "tcp"
+        let transportType = transportName(p["type"])
 
         if !singboxTransports.contains(transportType) {
             // xhttp/splithttp → xray bridge
@@ -279,11 +298,11 @@ public enum ProxyParser {
     // MARK: - HYSTERIA2
 
     private static func parseHysteria2(_ uri: String) -> ProxyConfig? {
-        let normalized = uri.replacingOccurrences(of: "hy2://", with: "hysteria2://")
-        guard let u = ProxyURI.parse(normalized), let password = u.userInfo, let host = u.host else { return nil }
-        let hopPorts = u.portSpec.flatMap(hysteria2HopPorts)
-        let port = hopPorts?.first?.lowerBound ?? hysteria2SinglePort(u.portSpec) ?? 443
-        let name = u.fragment ?? host
+        guard let u = ProxyURI(uri), let password = u.user, !password.isEmpty, !u.host.isEmpty else { return nil }
+        let host = u.host
+        let hopPorts = hysteria2HopPorts(u.portText)
+        let port = hopPorts?.first?.lowerBound ?? (u.port > 0 ? u.port : 443)
+        let name = u.name
         let p = u.query
         let sni = p["sni"] ?? host
         let obfsType = p["obfs"] ?? ""
@@ -338,34 +357,28 @@ public enum ProxyParser {
         return ranges
     }
 
-    /// A single port as the link writes it: ASCII digits in 1...65535, the same
-    /// rule as each hop entry. Anything else (65536, +8443) keeps the 443
-    /// fallback, as on Android and the desktop, instead of a server_port the
-    /// core rejects together with the whole subscription.
-    private static func hysteria2SinglePort(_ spec: String?) -> Int? {
-        guard let spec, !spec.isEmpty, spec.allSatisfy({ $0.isASCII && $0.isNumber }),
-              let port = Int(spec), (1 ... 65535).contains(port) else { return nil }
-        return port
-    }
-
     // MARK: - TROJAN
 
     private static func parseTrojan(_ uri: String) -> ProxyConfig? {
-        guard let u = ProxyURI.parse(uri), let password = u.userInfo, let host = u.host else { return nil }
+        guard let u = ProxyURI(uri), let password = u.user, !password.isEmpty, !u.host.isEmpty else { return nil }
+        let host = u.host
         let port = u.port > 0 ? u.port : 443
-        let name = u.fragment ?? host
+        let name = u.name
         let p = u.query
         let security = p["security"] ?? "tls"
         let sni = p["sni"] ?? host
-        let fp = p["fp"] ?? ""
-        let alpn = p["alpn"]?.split(separator: ",").map(String.init)
-        let transportType = p["type"] ?? "tcp"
+        let fp = p["fp"] ?? (security == "reality" ? "chrome" : "")
+        let alpn = alpnList(p["alpn"])
+        let transportType = transportName(p["type"])
 
         var ob: [String: Any] = ["type": "trojan", "tag": name, "server": host, "server_port": port, "password": password]
         if security != "none" {
             var tls: [String: Any] = ["enabled": true, "server_name": sni]
             if let alpn { tls["alpn"] = alpn }
-            if !fp.isEmpty { tls["utls"] = ["enabled": true, "fingerprint": fp] }
+            if security == "reality" {
+                tls["reality"] = ["enabled": true, "public_key": p["pbk"] ?? "", "short_id": p["sid"] ?? ""]
+            }
+            if !fp.isEmpty || security == "reality" { tls["utls"] = ["enabled": true, "fingerprint": fp] }
             ob["tls"] = tls
         }
         putTransport(&ob, transportType, p)
@@ -376,13 +389,13 @@ public enum ProxyParser {
 
     private static func parseNaive(_ uri: String) -> ProxyConfig? {
         let isQuic = uri.hasPrefix("naive+quic://")
-        let normalized = String(uri.dropFirst("naive+".count))
-        guard let u = ProxyURI.parse(normalized), let host = u.host else { return nil }
+        guard let u = ProxyURI(uri), !u.host.isEmpty else { return nil }
+        let host = u.host
         let port = u.port > 0 ? u.port : 443
-        let name = u.fragment ?? host
-        guard let enc = u.userInfoEncoded, let sep = enc.firstIndex(of: ":") else { return nil }
-        let username = String(enc[enc.startIndex..<sep]).removingPercentEncoding ?? ""
-        let password = String(enc[enc.index(after: sep)...]).removingPercentEncoding ?? ""
+        let name = u.name
+        guard let enc = u.rawUser, let sep = enc.firstIndex(of: ":") else { return nil }
+        let username = ProxyURI.percentDecode(String(enc[..<sep]))
+        let password = ProxyURI.percentDecode(String(enc[enc.index(after: sep)...]))
         if username.isEmpty || password.isEmpty { return nil }
         let sni = u.query["sni"] ?? host
 
@@ -394,7 +407,7 @@ public enum ProxyParser {
         if isQuic { ob["quic"] = true }
         // UDP inside the server's own connection, where the link says the server takes it (uot=2, the version of
         // sing-box's protocol). Without a word naive carries TCP only (ConfigGenerator.carriesUdp).
-        if let uot = u.query["uot"].flatMap(Int.init), (1 ... 2).contains(uot) {
+        if let uot = ["1": 1, "2": 2][u.query["uot"] ?? ""] {
             ob["udp_over_tcp"] = ["enabled": true, "version": uot]
         }
         return ProxyConfig(tag: name, type: "naive", server: host, serverPort: port, outbound: ob)
@@ -410,73 +423,47 @@ public enum ProxyParser {
     /// server links or a config. Returns nil when this is not our link or the
     /// payload decodes to noise, so callers fall through to normal handling.
     public static func decodeVpn4tvLink(_ content: String) -> String? {
-        let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = ProxyURI.bare(content)
         guard trimmed.lowercased().hasPrefix("vpn4tv://") else { return nil }
-        var payload = String(trimmed.dropFirst("vpn4tv://".count))
-        if let hash = payload.firstIndex(of: "#") { payload = String(payload[payload.startIndex ..< hash]) }
-        payload = payload.trimmingCharacters(in: .whitespaces)
-        guard !payload.isEmpty else { return nil }
-        var base64 = payload.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-        while base64.count % 4 != 0 { base64 += "=" }
-        guard let data = Data(base64Encoded: base64),
-              let decoded = String(data: data, encoding: .utf8)?
-              .trimmingCharacters(in: .whitespacesAndNewlines)
-        else { return nil }
+        let payload = trimmed.dropFirst("vpn4tv://".count).prefix { $0 != "#" }
+        guard let decoded = B64.decodeToString(String(payload))?.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
         // Base64 never fails loudly, so check the result is something usable.
         return decoded.contains("://") || decoded.hasPrefix("{") ? decoded : nil
     }
 
     private static func parseOutlineDynamicKey(_ uri: String) -> ProxyConfig? {
-        let withoutFragment = uri.split(separator: "#", maxSplits: 1).first.map(String.init) ?? uri
-        let httpsURL = "https://" + withoutFragment.replacingOccurrences(of: "ssconf://", with: "")
-        guard let host = URL(string: httpsURL)?.host, !host.isEmpty else { return nil }
-        let fragment = uri.split(separator: "#", maxSplits: 1).dropFirst().first.map(String.init)
-        let tag = fragment?.removingPercentEncoding ?? host
-        var config = ProxyConfig(tag: tag.isEmpty ? host : tag, type: "shadowsocks", server: host, serverPort: 0, outbound: [:])
-        config.outlineDynamicUrl = httpsURL
+        guard let u = ProxyURI(uri), !u.host.isEmpty else { return nil }
+        var config = ProxyConfig(tag: u.name, type: "shadowsocks", server: u.host, serverPort: 0, outbound: [:])
+        config.outlineDynamicUrl = "https://" + uri.prefix { $0 != "#" }.dropFirst("ssconf://".count)
         return config
     }
 
     private static func parseShadowsocks(_ uri: String) -> ProxyConfig? {
-        let withoutScheme = String(uri.dropFirst("ss://".count))
-        let fragIdx = withoutScheme.lastIndex(of: "#")
-        let name: String = fragIdx.map { String(withoutScheme[withoutScheme.index(after: $0)...]).removingPercentEncoding ?? "" } ?? ""
-        let mainPart = fragIdx.map { String(withoutScheme[withoutScheme.startIndex..<$0]) } ?? withoutScheme
-
-        var method = "", password = "", host = "", port = 443
-        var ssParams: [String: String] = [:]
-
-        if let atIdx = mainPart.lastIndex(of: "@") {
-            let userInfo = String(mainPart[mainPart.startIndex..<atIdx])
-            var serverPart = String(mainPart[mainPart.index(after: atIdx)...])
-            if let qIdx = serverPart.firstIndex(of: "?") {
-                let query = String(serverPart[serverPart.index(after: qIdx)...])
-                serverPart = String(serverPart[serverPart.startIndex..<qIdx])
-                while serverPart.hasSuffix("/") { serverPart.removeLast() }
-                for pair in query.split(separator: "&") {
-                    let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-                    let k = String(kv[0]).removingPercentEncoding ?? String(kv[0])
-                    let v = kv.count > 1 ? (String(kv[1]).removingPercentEncoding ?? String(kv[1])) : ""
-                    ssParams[k] = v
-                }
-            }
-            let decoded = B64.decodeToString(userInfo) ?? userInfo
-            guard let colon = decoded.firstIndex(of: ":") else { return nil }
-            method = String(decoded[decoded.startIndex..<colon])
-            password = String(decoded[decoded.index(after: colon)...])
-            guard let (h, p) = ProxyURI.splitHostPort(serverPart) else { return nil }
-            host = h; port = p > 0 ? p : 443
+        // ss://BASE64(method:password)@HOST:PORT/?params#NAME (SIP002), ss://method:password@HOST:PORT#NAME with both
+        // percent-encoded (SIP022, the 2022 ciphers), or the old ss://BASE64(method:password@HOST:PORT)#NAME
+        guard let u = ProxyURI(uri) else { return nil }
+        var account: String
+        var host = u.host, port = u.port
+        if let user = u.user {
+            // Base64 knows no «:», so one tells the plain form.
+            guard let decoded = user.contains(":") ? user : B64.decodeToString(user) else { return nil }
+            account = decoded
         } else {
-            guard let decoded = B64.decodeToString(mainPart), let atIdx2 = decoded.lastIndex(of: "@"),
-                  let colon = decoded.firstIndex(of: ":") else { return nil }
-            method = String(decoded[decoded.startIndex..<colon])
-            password = String(decoded[decoded.index(after: colon)..<atIdx2])
-            guard let (h, p) = ProxyURI.splitHostPort(String(decoded[decoded.index(after: atIdx2)...])) else { return nil }
-            host = h; port = p > 0 ? p : 443
+            let body = uri.dropFirst("ss://".count).prefix { $0 != "#" && $0 != "?" }
+            guard let decoded = B64.decodeToString(String(body)), let at = decoded.lastIndex(of: "@"),
+                  let (address, portText) = ProxyURI.hostAndPort(String(decoded[decoded.index(after: at)...].prefix { $0 != "/" }))
+            else { return nil }
+            account = String(decoded[..<at])
+            host = address
+            port = ProxyURI.portNumber(portText)
         }
+        guard let colon = account.firstIndex(of: ":"), !host.isEmpty else { return nil }
+        let method = String(account[..<colon])
+        let password = String(account[account.index(after: colon)...])
+        if port == 0 { port = 443 }
 
-        let tag = name.isEmpty ? host : name
-        let isOutline = !(ssParams["prefix"] ?? "").isEmpty || ssParams["outline"] == "1"
+        let tag = u.name.isEmpty ? host : u.name
+        let isOutline = !(u.query["prefix"] ?? "").isEmpty || u.query["outline"] == "1"
         if isOutline {
             return ProxyConfig(tag: tag, type: "shadowsocks", server: host, serverPort: port,
                                outbound: [:], outlineUrl: uri)
@@ -489,15 +476,16 @@ public enum ProxyParser {
     // MARK: - VMESS
 
     private static func parseVmess(_ uri: String) -> ProxyConfig? {
-        let encoded = String(uri.dropFirst("vmess://".count))
-        guard let s = B64.decodeToString(encoded), let j = JSON.object(s) else { return nil }
+        // vmess://BASE64_JSON, by some with #NAME behind it
+        let parts = uri.dropFirst("vmess://".count).split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+        guard let s = B64.decodeToString(String(parts[0])), let j = JSON.object(s) else { return nil }
         let host = j.str("add")
-        let port = Int(j.str("port", "443")) ?? 443
+        let port = ProxyURI.portNumber(j.str("port")) > 0 ? ProxyURI.portNumber(j.str("port")) : 443
         let uuid = j.str("id")
-        let name = j.str("ps", host)
+        let name = [j.str("ps"), parts.count > 1 ? ProxyURI.decodeName(String(parts[1])) : "", host].first { !$0.isEmpty } ?? ""
         let aid = Int(j.str("aid", "0")) ?? 0
-        let security = j.str("scy", "auto")
-        let net = j.str("net", "tcp")
+        let security = j.str("scy").isEmpty ? "auto" : j.str("scy")
+        let net = transportName(j.str("net"))
         let tls = j.str("tls")
         let sni = j.str("sni", host)
         let fp = j.str("fp")
@@ -512,15 +500,17 @@ public enum ProxyParser {
         ]
         if tls == "tls" {
             var t: [String: Any] = ["enabled": true, "server_name": sni]
-            if !alpn.isEmpty { t["alpn"] = alpn.split(separator: ",").map(String.init) }
+            if let alpn = alpnList(alpn) { t["alpn"] = alpn }
             if !fp.isEmpty { t["utls"] = ["enabled": true, "fingerprint": fp] }
             ob["tls"] = t
         }
         var params: [String: String] = [:]
-        if !path.isEmpty { params["path"] = path }
+        if !path.isEmpty {
+            params["path"] = path
+            // v2rayN writes the service of gRPC into «path».
+            params["serviceName"] = path
+        }
         if !headerHost.isEmpty { params["host"] = headerHost }
-        let htype = j.str("type")
-        if !htype.isEmpty && htype != "none" { params["headerType"] = htype }
         putTransport(&ob, net, params)
         return ProxyConfig(tag: name, type: "vmess", server: host, serverPort: port, outbound: ob)
     }
@@ -528,39 +518,49 @@ public enum ProxyParser {
     // MARK: - AmneziaWG (wg-quick INI / wg:// URI)
 
     private static func parseWgIni(_ ini: String) -> ProxyConfig? {
-        guard let m = try? NSRegularExpression(pattern: "(?im)^\\s*Endpoint\\s*=\\s*(\\S+?):(\\d+)\\s*$"),
+        // wg-quick allows a comment behind a value.
+        guard let m = try? NSRegularExpression(pattern: "(?im)^[ \\t]*Endpoint[ \\t]*=[ \\t]*(\\S+?):([0-9]+)[ \\t]*(?:#.*)?$"),
               let match = m.firstMatch(in: ini, range: NSRange(ini.startIndex..., in: ini)),
               let hostR = Range(match.range(at: 1), in: ini), let portR = Range(match.range(at: 2), in: ini)
         else { return nil }
-        let server = String(ini[hostR])
+        let server = plainAddress(String(ini[hostR]))
         guard let port = Int(ini[portR]) else { return nil }
         var name = server
-        if let nm = try? NSRegularExpression(pattern: "(?im)^\\s*#\\s*(.+?)\\s*$"),
+        if let nm = try? NSRegularExpression(pattern: "(?m)^[ \\t]*#[ \\t]*(\\S.*?)[ \\t]*$"),
            let nmatch = nm.firstMatch(in: ini, range: NSRange(ini.startIndex..., in: ini)),
            let r = Range(nmatch.range(at: 1), in: ini) {
-            name = String(ini[r].prefix(64))
+            // 64 characters, counted as the other programs count them: a flag is two.
+            name = String(String.UnicodeScalarView(ini[r].unicodeScalars.prefix(64)))
         }
         return ProxyConfig(tag: name, type: "wireguard", server: server, serverPort: port, outbound: [:], awgIni: ini)
     }
 
+    /// An IPv6 address without the brackets somebody put it in.
+    private static func plainAddress(_ address: String) -> String {
+        address.hasPrefix("[") && address.hasSuffix("]") ? String(address.dropFirst().dropLast()) : address
+    }
+
     private static func parseWgUri(_ uri: String) -> ProxyConfig? {
-        guard let u = ProxyURI.parse(uri), let host = u.host else { return nil }
+        guard let u = ProxyURI(uri), !u.host.isEmpty else { return nil }
         let port = u.port > 0 ? u.port : 443
-        let name = u.fragment ?? host
-        let p = u.query
+        let name = u.name
+        // An empty parameter is none: «Jc = » stops the bridge.
+        let p = u.query.filter { !$0.value.isEmpty }
         guard let privateKey = p["private_key"], let peerPub = p["peer_public_key"] else { return nil }
         let localAddr = p["local_address"] ?? "10.0.0.2/32"
         let mtu = p["mtu"] ?? "1420"
         let psk = p["pre_shared_key"]
-        let serverHost = p["server"] ?? host
-        let serverPort = p["server_port"].flatMap { Int($0) } ?? port
+        let serverHost = plainAddress(p["server"] ?? u.host)
+        let givenPort = ProxyURI.portNumber(p["server_port"] ?? "")
+        let serverPort = givenPort > 0 ? givenPort : port
         let jc = p["awg_jc"], h1 = p["awg_h1"], h2 = p["awg_h2"], h3 = p["awg_h3"], h4 = p["awg_h4"]
-        let fp = p["fake_packets"]?.split(separator: "-").map(String.init)
-        let jmin = (fp?.count == 2) ? fp?[0] : nil
-        let jmax = (fp?.count == 2) ? fp?[1] : nil
-        let fps = p["fake_packets_size"]?.split(separator: "-").map(String.init)
-        let s1 = (fps?.count == 2) ? fps?[0] : nil
-        let s2 = (fps?.count == 2) ? fps?[1] : nil
+        // «min-max», both or none.
+        func pair(_ key: String) -> (String?, String?) {
+            let parts = (p[key] ?? "").split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+            return parts.count == 2 && !parts.contains("") ? (parts[0], parts[1]) : (nil, nil)
+        }
+        let (jmin, jmax) = pair("fake_packets")
+        let (s1, s2) = pair("fake_packets_size")
 
         var sb = "# \(name)\n[Interface]\n"
         sb += "PrivateKey = \(privateKey)\n"
@@ -580,7 +580,7 @@ public enum ProxyParser {
         sb += "PublicKey = \(peerPub)\n"
         if let psk, !psk.isEmpty { sb += "PresharedKey = \(psk)\n" }
         sb += "AllowedIPs = 0.0.0.0/0, ::/0\n"
-        sb += "Endpoint = \(serverHost):\(serverPort)\n"
+        sb += "Endpoint = \(serverHost.contains(":") ? "[\(serverHost)]" : serverHost):\(serverPort)\n"
         sb += "PersistentKeepalive = 25\n"
         return ProxyConfig(tag: name, type: "wireguard", server: serverHost, serverPort: serverPort, outbound: [:], awgIni: sb)
     }
@@ -608,6 +608,18 @@ public enum ProxyParser {
 
     // MARK: - Xray JSON config
 
+    /// A DoH address the config takes as it is, with the usual port and path. The
+    /// generator keeps the host alone, so one on a port or path of its own never
+    /// answered; ours, through the tunnel as well, does. As Android PLAIN_DOH.
+    private static let plainDoH = try? NSRegularExpression(pattern: "^https(?:\\+local)?://([^/:?#\\[\\]]+)(?::443)?(?:/(?:dns-query/?)?)?$")
+
+    /// The port of a server in Xray's JSON, a number or a text with one; 443 for
+    /// anything that is no port.
+    private static func xrayPort(_ server: [String: Any]) -> Int {
+        let port = server.int("port", 443)
+        return (1 ... 65535).contains(port) ? port : 443
+    }
+
     private static func parseXrayConfig(_ config: [String: Any]) -> [ProxyConfig] {
         guard let outbounds = config.objArr("outbounds") else { return [] }
         var results: [ProxyConfig] = []
@@ -615,8 +627,9 @@ public enum ProxyParser {
         if let dns = config.obj("dns"), let servers = dns.arr("servers"), !servers.isEmpty {
             var remoteDns = "https://8.8.8.8/dns-query"
             var directDns = directDnsFallback
-            for case let s as String in servers where s.hasPrefix("https://") || s.hasPrefix("https+local://") {
-                remoteDns = s.replacingOccurrences(of: "https+local://", with: "https://"); break
+            for case let s as String in servers {
+                guard let match = plainDoH?.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)), let host = Range(match.range(at: 1), in: s) else { continue }
+                remoteDns = "https://\(s[host])/dns-query"; break
             }
             for case let s as String in servers where s.range(of: "^\\d+\\.\\d+\\.\\d+\\.\\d+$", options: .regularExpression) != nil {
                 directDns = s; break
@@ -626,12 +639,12 @@ public enum ProxyParser {
 
         for ob in outbounds {
             let proto = ob.str("protocol")
-            let tag = ob.str("tag", proto)
+            let tag = ob.str("tag").isEmpty ? proto : ob.str("tag")
             guard let settings = ob.obj("settings") else { continue }
             let stream = ob.obj("streamSettings")
 
             if let stream {
-                let network = stream.str("network", "tcp")
+                let network = transportName(stream.str("network"))
                 if !singboxTransports.contains(network) {
                     guard let server = extractXrayServer(ob) else { continue }
                     let port = extractXrayPort(ob)
@@ -646,8 +659,8 @@ public enum ProxyParser {
             switch proto {
             case "vless", "vmess":
                 guard let vnext = settings.objArr("vnext")?.first else { continue }
-                let server = vnext.str("address")
-                let port = vnext.int("port", 443)
+                let server = plainAddress(vnext.str("address"))
+                let port = xrayPort(vnext)
                 guard let user = vnext.objArr("users")?.first else { continue }
                 let uuid = user.str("id")
                 let flow = user.str("flow")
@@ -658,20 +671,20 @@ public enum ProxyParser {
                     sb["packet_encoding"] = "xudp"
                 } else {
                     sb["uuid"] = uuid
-                    sb["security"] = user.str("security", "auto")
+                    sb["security"] = user.str("security").isEmpty ? "auto" : user.str("security")
                     sb["alter_id"] = user.int("alterId", 0)
                 }
                 if let stream { putXrayTls(&sb, stream); putXrayTransport(&sb, stream) }
                 results.append(ProxyConfig(tag: tag, type: proto, server: server, serverPort: port, outbound: sb))
             case "trojan":
                 guard let srv = settings.objArr("servers")?.first else { continue }
-                let server = srv.str("address"); let port = srv.int("port", 443); let password = srv.str("password")
+                let server = plainAddress(srv.str("address")); let port = xrayPort(srv); let password = srv.str("password")
                 var sb: [String: Any] = ["type": "trojan", "tag": tag, "server": server, "server_port": port, "password": password]
                 if let stream { putXrayTls(&sb, stream); putXrayTransport(&sb, stream) }
                 results.append(ProxyConfig(tag: tag, type: "trojan", server: server, serverPort: port, outbound: sb))
             case "shadowsocks":
                 guard let srv = settings.objArr("servers")?.first else { continue }
-                let server = srv.str("address"); let port = srv.int("port", 443)
+                let server = plainAddress(srv.str("address")); let port = xrayPort(srv)
                 let method = srv.str("method"); let password = srv.str("password")
                 let sb: [String: Any] = ["type": "shadowsocks", "tag": tag, "server": server, "server_port": port, "method": method, "password": password]
                 results.append(ProxyConfig(tag: tag, type: "shadowsocks", server: server, serverPort: port, outbound: sb))
@@ -687,7 +700,9 @@ public enum ProxyParser {
                                                security: String, sni: String, flow: String, fp: String,
                                                pbk: String, sid: String, spx: String, transportType: String,
                                                params: [String: String]) -> [String: Any] {
-        var user: [String: Any] = ["id": uuid, "encryption": "none"]
+        // Xray's own encryption of VLESS; other words («auto») it refuses, and the server works without.
+        let encryption = params["encryption"] ?? ""
+        var user: [String: Any] = ["id": uuid, "encryption": encryption.hasPrefix("mlkem768x25519plus.") ? encryption : "none"]
         if !flow.isEmpty { user["flow"] = flow }
         var stream: [String: Any] = ["network": transportType]
         if security == "tls" {
@@ -722,14 +737,14 @@ public enum ProxyParser {
 
     private static func extractXrayServer(_ ob: [String: Any]) -> String? {
         guard let settings = ob.obj("settings") else { return nil }
-        if let v = settings.objArr("vnext")?.first { let a = v.str("address"); return a.isEmpty ? nil : a }
-        if let v = settings.objArr("servers")?.first { let a = v.str("address"); return a.isEmpty ? nil : a }
+        if let v = settings.objArr("vnext")?.first { let a = plainAddress(v.str("address")); return a.isEmpty ? nil : a }
+        if let v = settings.objArr("servers")?.first { let a = plainAddress(v.str("address")); return a.isEmpty ? nil : a }
         return nil
     }
     private static func extractXrayPort(_ ob: [String: Any]) -> Int {
         guard let settings = ob.obj("settings") else { return 443 }
-        if let v = settings.objArr("vnext")?.first { return v.int("port", 443) }
-        if let v = settings.objArr("servers")?.first { return v.int("port", 443) }
+        if let v = settings.objArr("vnext")?.first { return xrayPort(v) }
+        if let v = settings.objArr("servers")?.first { return xrayPort(v) }
         return 443
     }
     private static func isXrayUrlSafe(_ host: String, _ path: String) -> Bool {
@@ -741,7 +756,8 @@ public enum ProxyParser {
     }
 
     private static func putXrayTls(_ obj: inout [String: Any], _ stream: [String: Any]) {
-        switch stream.str("security") {
+        // Xray takes the word in any case.
+        switch stream.str("security").lowercased() {
         case "tls":
             let tls = stream.obj("tlsSettings") ?? [:]
             var t: [String: Any] = ["enabled": true, "server_name": tls.str("serverName")]
@@ -762,12 +778,14 @@ public enum ProxyParser {
     }
 
     private static func putXrayTransport(_ obj: inout [String: Any], _ stream: [String: Any]) {
-        switch stream.str("network", "tcp") {
+        switch transportName(stream.str("network")) {
         case "ws":
             guard let ws = stream.obj("wsSettings") else { return }
             var t: [String: Any] = ["type": "ws"]
             let path = ws.str("path"); if !path.isEmpty { t["path"] = path }
-            if let hh = ws.obj("headers")?.str("Host"), !hh.isEmpty { t["headers"] = ["Host": hh] }
+            // «host» is Xray's newer place for it and wins over the header, as in Xray itself.
+            let hh = ws.str("host").isEmpty ? ws.obj("headers")?.str("Host") ?? "" : ws.str("host")
+            if !hh.isEmpty { t["headers"] = ["Host": hh] }
             obj["transport"] = t
         case "grpc":
             guard let grpc = stream.obj("grpcSettings") else { return }
@@ -784,7 +802,7 @@ public enum ProxyParser {
             var t: [String: Any] = ["type": "httpupgrade"]
             for k in ["path", "host"] { let v = hu.str(k); if !v.isEmpty { t[k] = v } }
             obj["transport"] = t
-        case "h2":
+        case "h2", "http":
             guard let h2 = stream.obj("httpSettings") else { return }
             var t: [String: Any] = ["type": "http"]
             let path = h2.str("path"); if !path.isEmpty { t["path"] = path }
@@ -796,7 +814,9 @@ public enum ProxyParser {
 
     // MARK: - transport (URI)
 
-    private static func putTransport(_ obj: inout [String: Any], _ type: String, _ params: [String: String]) {
+    private static func putTransport(_ obj: inout [String: Any], _ type: String, _ given: [String: String]) {
+        // An empty value is none: an empty Host header is refused by the server behind it.
+        let params = given.filter { !$0.value.isEmpty }
         switch type {
         case "ws":
             var t: [String: Any] = ["type": "ws"]

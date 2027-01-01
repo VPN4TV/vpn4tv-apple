@@ -48,115 +48,154 @@ extension Dictionary where Key == String, Value == Any {
     func objArr(_ k: String) -> [[String: Any]]? { (self[k] as? [Any])?.compactMap { $0 as? [String: Any] } }
 }
 
-// MARK: - URI parsing (android.net.Uri.parse equivalent for proxy links)
+// MARK: - A server link
 
-/// Minimal proxy-URI parser: scheme://[user[:pass]]@host[:port][/path][?query][#fragment].
-/// Handles the fields ProxyParser needs (userInfo raw+decoded, host, port,
-/// fragment, query params). Not a full RFC 3986 parser — targeted at proxy links.
+/// VPN4TV: a server link taken apart: scheme://user@host:port/?query#name.
+///
+/// The rules are the same in all our programs (Android ProxyLink, desktop
+/// parseProxyURI), and the library of samples (vpn4tv-key-samples) holds them to
+/// it:
+///  - «%D0%93» is decoded, a «%» that stands alone stays, a «+» is a plus
+///    everywhere;
+///  - the user ends at the last «@» before the query;
+///  - a port that is none (no number, 0, above 65535) is 443, `port` says 0 for
+///    it;
+///  - several colons without brackets are an IPv6 address without a port;
+///  - of a parameter given twice the first counts.
 struct ProxyURI {
-    var scheme: String = ""
-    var userInfoEncoded: String? = nil
-    var host: String? = nil
-    var port: Int = -1
-    /// Port text as written. Hysteria2 links may carry a port list here
-    /// ("8443,9443,20000-40000"), which leaves `port` at -1.
-    var portSpec: String? = nil
-    var fragment: String? = nil          // percent-decoded
-    var query: [String: String] = [:]    // percent-decoded keys/values
+    /// The user part as it is written: naive and Shadowsocks cut it before they
+    /// decode it.
+    let rawUser: String?
+    /// The address, an IPv6 one without its brackets; empty when there is none.
+    let host: String
+    /// The port, 0 for none.
+    let port: Int
+    /// The port as it is written. Hysteria2 links may carry a port list here
+    /// («8443,9443,20000-40000»).
+    let portText: String
+    private let fragment: String
+    let query: [String: String]
 
-    var userInfo: String? { userInfoEncoded.map { $0.removingPercentEncoding ?? $0 } }
+    var user: String? { rawUser.map(ProxyURI.percentDecode) }
 
-    static func parse(_ raw: String) -> ProxyURI? {
-        var s = raw
-        var u = ProxyURI()
-        guard let schemeRange = s.range(of: "://") else { return nil }
-        u.scheme = String(s[s.startIndex..<schemeRange.lowerBound])
-        s = String(s[schemeRange.upperBound...])
+    /// What the link calls its server; the address when it says nothing.
+    var name: String {
+        let name = ProxyURI.decodeName(fragment)
+        return name.isEmpty ? host : name
+    }
 
-        // fragment
-        if let hashIdx = s.firstIndex(of: "#") {
-            let frag = String(s[s.index(after: hashIdx)...])
-            u.fragment = frag.removingPercentEncoding ?? frag
-            s = String(s[s.startIndex..<hashIdx])
+    init?(_ link: String) {
+        guard let scheme = link.range(of: "://"), scheme.lowerBound > link.startIndex else { return nil }
+        var rest = link[scheme.upperBound...]
+        var fragment = ""
+        if let hash = rest.firstIndex(of: "#") {
+            fragment = String(rest[rest.index(after: hash)...])
+            rest = rest[..<hash]
         }
-        // query
-        if let qIdx = s.firstIndex(of: "?") {
-            let q = String(s[s.index(after: qIdx)...])
-            for pair in q.split(separator: "&") {
-                let kv = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-                let key = String(kv[0]).removingPercentEncoding ?? String(kv[0])
-                let val = kv.count > 1 ? (String(kv[1]).removingPercentEncoding ?? String(kv[1])) : ""
-                if !key.isEmpty { u.query[key] = val }
+        var query: [String: String] = [:]
+        if let mark = rest.firstIndex(of: "?") {
+            for pair in rest[rest.index(after: mark)...].split(separator: "&") {
+                let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                let key = ProxyURI.percentDecode(String(parts[0]))
+                if query[key] == nil { query[key] = parts.count > 1 ? ProxyURI.percentDecode(String(parts[1])) : "" }
             }
-            s = String(s[s.startIndex..<qIdx])
+            rest = rest[..<mark]
         }
-        // userinfo@authority
-        if let atIdx = s.lastIndex(of: "@") {
-            u.userInfoEncoded = String(s[s.startIndex..<atIdx])
-            s = String(s[s.index(after: atIdx)...])
-        }
-        // a path ends the authority: "host:8443/?sni=…" keeps its port
-        if let slashIdx = s.firstIndex(of: "/") {
-            s = String(s[s.startIndex..<slashIdx])
-        }
-        // host:port ([ipv6]:port supported)
-        if let (h, spec) = ProxyURI.splitHostPortSpec(s) {
-            // Encoded like the rest of a link: «пример.рф» may stand as %D0%BF…, and Android's Uri decodes it as well.
-            u.host = h.isEmpty ? nil : (h.removingPercentEncoding ?? h)
-            u.portSpec = spec
-            u.port = spec.flatMap { Int($0) } ?? -1
+        if let at = rest.lastIndex(of: "@") {
+            rawUser = String(rest[..<at])
+            rest = rest[rest.index(after: at)...]
         } else {
-            // VPN4TV: empty, or an unclosed "[": no host, the link is dropped
-            // as on Android (the raw text was a name that never resolves).
-            u.host = nil
+            rawUser = nil
         }
-        return u
+        let (host, portText) = ProxyURI.hostAndPort(String(rest.prefix { $0 != "/" })) ?? ("", "")
+        self.host = ProxyURI.percentDecode(host)
+        self.portText = portText
+        port = ProxyURI.portNumber(portText)
+        self.fragment = fragment
+        self.query = query
     }
 
-    /// host:port or [ipv6]:port → (host, port|-1)
-    static func splitHostPort(_ s: String) -> (String, Int)? {
-        guard let (host, spec) = splitHostPortSpec(s) else { return nil }
-        return (host, spec.flatMap { Int($0) } ?? -1)
+    /// The text without what nobody sees at its ends: spaces, a file's byte
+    /// order mark, and the zero-width signs that come along when a link is copied
+    /// from a page. With one of them in front a server was lost.
+    static func bare(_ text: String) -> String { text.trimmingCharacters(in: unseen) }
+
+    static let unseen = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}\u{200B}\u{200C}\u{200D}\u{200E}\u{200F}\u{2060}"))
+
+    /// host, host:port, [ipv6] and [ipv6]:port in two; the port stays text. nil
+    /// for an unclosed bracket.
+    static func hostAndPort(_ text: String) -> (String, String)? {
+        if text.hasPrefix("[") {
+            guard let close = text.firstIndex(of: "]") else { return nil }
+            let rest = text[text.index(after: close)...]
+            return (String(text[text.index(after: text.startIndex) ..< close]), rest.hasPrefix(":") ? String(rest.dropFirst()) : "")
+        }
+        guard let colon = text.firstIndex(of: ":"), colon == text.lastIndex(of: ":") else { return (text, "") }
+        return (String(text[..<colon]), String(text[text.index(after: colon)...]))
     }
 
-    /// host:port or [ipv6]:port → (host, port text as written|nil)
-    static func splitHostPortSpec(_ s: String) -> (String, String?)? {
-        if s.isEmpty { return nil }
-        if s.hasPrefix("[") {
-            guard let close = s.firstIndex(of: "]") else { return nil }
-            let host = String(s[s.index(after: s.startIndex)..<close])
-            let after = s.index(after: close)
-            if after < s.endIndex, s[after] == ":" {
-                return (host, String(s[s.index(after: after)...]))
+    /// 1…65535, or 0 for anything else.
+    static func portNumber(_ text: String) -> Int {
+        guard !text.isEmpty, text.utf8.allSatisfy({ (0x30 ... 0x39).contains($0) }), let port = Int(text), (1 ... 65535).contains(port) else { return 0 }
+        return port
+    }
+
+    /// Every run of «%XX» that is UTF-8, decoded; all the rest as it is written.
+    static func percentDecode(_ text: String) -> String {
+        let bytes = Array(text.utf8)
+        guard bytes.contains(0x25) else { return text }
+        func digit(_ i: Int) -> UInt8? {
+            guard i < bytes.count else { return nil }
+            switch bytes[i] {
+            case 0x30 ... 0x39: return bytes[i] - 0x30
+            case 0x41 ... 0x46: return bytes[i] - 0x37
+            case 0x61 ... 0x66: return bytes[i] - 0x57
+            default: return nil
             }
-            return (host, nil)
         }
-        // VPN4TV: as Android, one ':' separates host and port; more than one
-        // without brackets is an IPv6 address with no port (RFC 3986 brackets
-        // a v6 host that has one), so 2001:db8::abcd stays whole.
-        if let colon = s.lastIndex(of: ":"), s.firstIndex(of: ":") == colon {
-            return (String(s[s.startIndex..<colon]), String(s[s.index(after: colon)...]))
+        var result: [UInt8] = []
+        var i = 0
+        while i < bytes.count {
+            var run: [UInt8] = []
+            var end = i
+            while end < bytes.count, bytes[end] == 0x25, let high = digit(end + 1), let low = digit(end + 2) {
+                run.append(high << 4 | low)
+                end += 3
+            }
+            if run.isEmpty {
+                result.append(bytes[i])
+                i += 1
+            } else {
+                result += String(bytes: run, encoding: .utf8) == nil ? Array(bytes[i ..< end]) : run
+                i = end
+            }
         }
-        return (s, nil)
+        return String(decoding: result, as: UTF8.self)
     }
+
+    /// A server's name. Some providers encode it twice.
+    static func decodeName(_ text: String) -> String { percentDecode(percentDecode(text)) }
 }
 
-// MARK: - Base64 (matches Android Base64 tolerant decode used by ProxyParser)
+// MARK: - Base64
 
 enum B64 {
-    /// Decode standard or URL-safe base64, with or without padding. Returns nil on failure.
+    /// The text inside base64 of either alphabet, padded or not, on one line or
+    /// many. nil for what is no base64; bytes that are no UTF-8 cost the
+    /// characters they stand for, not the whole text.
     static func decodeToString(_ input: String) -> String? {
-        decode(input).flatMap { String(data: $0, encoding: .utf8) }
-    }
-
-    static func decode(_ input: String) -> Data? {
-        // Subscriptions often come wrapped at 76 columns; Data(base64Encoded:)
-        // rejects any whitespace, and base64 itself never contains it.
-        var s = String(input.unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) })
-        s = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-        // pad to multiple of 4
-        let rem = s.count % 4
-        if rem == 2 { s += "==" } else if rem == 3 { s += "=" } else if rem == 1 { return nil }
-        return Data(base64Encoded: s)
+        var plain: [UInt8] = []
+        for scalar in input.unicodeScalars where !ProxyURI.unseen.contains(scalar) {
+            switch scalar {
+            case "-": plain.append(0x2B)
+            case "_": plain.append(0x2F)
+            case "A" ... "Z", "a" ... "z", "0" ... "9", "+", "/", "=": plain.append(UInt8(scalar.value))
+            default: return nil
+            }
+        }
+        while plain.last == 0x3D { plain.removeLast() }
+        guard !plain.isEmpty, plain.count % 4 != 1, !plain.contains(0x3D) else { return nil }
+        plain += [UInt8](repeating: 0x3D, count: (4 - plain.count % 4) % 4)
+        return Data(base64Encoded: Data(plain)).map { String(decoding: $0, as: UTF8.self) }
     }
 }

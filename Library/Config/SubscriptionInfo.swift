@@ -195,7 +195,7 @@ public enum SubscriptionInfo {
         guard let trimmed = raw?.trimmingCharacters(in: .whitespaces), !trimmed.isEmpty else { return nil }
         guard trimmed.lowercased().hasPrefix("base64:") else { return trimmed }
         let payload = String(trimmed.dropFirst("base64:".count)).trimmingCharacters(in: .whitespaces)
-        guard let data = B64.decode(payload), let s = String(data: data, encoding: .utf8) else { return nil }
+        guard let s = B64.decodeToString(payload) else { return nil }
         let t = s.trimmingCharacters(in: .whitespaces)
         return t.isEmpty ? nil : t
     }
