@@ -94,6 +94,8 @@ public enum ManualImporter {
             if let id = existing.id {
                 await SharedPreferences.selectedProfileID.set(id)
             }
+            // Not a new key, but what the person asked for is done all the same.
+            await KeyArrivals.shared.came()
             return Imported(name: existing.name, profileID: existing.id, existing: true)
         }
 

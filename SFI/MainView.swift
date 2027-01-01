@@ -626,6 +626,7 @@ struct MainView: View {
         let items = VPN4TVShareInbox.pending()
         guard !items.isEmpty else { return }
         Self.addingSharedKeys = true
+        KeyArrivals.shared.expect()
         Task { @MainActor in
             var added = false
             for item in items {
@@ -644,6 +645,7 @@ struct MainView: View {
                 VPN4TVAccessibility.announce(String(localized: "Key added!"))
             }
             Self.addingSharedKeys = false
+            KeyArrivals.shared.settled()
             // Shared while these were being added (not one that could not be
             // removed: each is tried once).
             let tried = Set(items.map(\.file))
@@ -661,6 +663,9 @@ struct MainView: View {
             quickActions.pending = QuickAction(link)
             return
         }
+        // VPN4TV: whatever comes of it, a key, a question or the reason why
+        // not, the add-key screen does not open by itself over it.
+        KeyArrivals.shared.offered()
         if url.host == "import-remote-profile" {
             var error: NSError?
             importRemoteProfile = LibboxParseRemoteProfileImportLink(url.absoluteString, &error)
@@ -676,17 +681,26 @@ struct MainView: View {
                 alert = AlertState(action: "import profile from URL", error: error)
             }
         } else if ProxyURIImporter.canHandle(url) {
+            // VPN4TV: said before the import starts: Home, reading its list
+            // without a key meanwhile, does not open the add-key screen over
+            // the key on its way, and tells that it is being added.
+            KeyArrivals.shared.expect()
             Task {
                 do {
                     try await ProxyURIImporter.importURL(url)
                     environments.profileUpdate.send()
                     environments.selectedProfileUpdate.send()
                     haptic.play(.success)
+                    KeyArrivals.shared.settled()
                 } catch {
+                    KeyArrivals.shared.settled()
                     haptic.play(.error)
                     alert = AlertState(action: "import profile from URL", error: error)
                     return
                 }
+                // VPN4TV: its updates are scheduled now, as after any other
+                // import, not from the next launch.
+                await ProfileUpdateTask.scheduleAfterImport()
                 // VPN4TV: the imported profile is the selected one now: a running
                 // tunnel switches to it, a stopped one starts with it next time.
                 do {

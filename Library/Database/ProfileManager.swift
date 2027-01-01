@@ -7,6 +7,8 @@ public enum ProfileManager {
         try await Database.sharedWriter.write { db in
             try profile.insert(db, onConflict: .fail)
         }
+        // VPN4TV: the add-key screen closes for it, whatever way it came.
+        await KeyArrivals.shared.came()
     }
 
     public nonisolated static func get(_ profileID: Int64) async throws -> Profile? {

@@ -11,7 +11,12 @@ public struct VPN4TVOnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
-    @StateObject private var viewModel = VPN4TVOnboardingViewModel()
+    @StateObject private var viewModel: VPN4TVOnboardingViewModel
+    /// VPN4TV: keys that come by other ways than this screen.
+    @ObservedObject private var arrivals = KeyArrivals.shared
+    /// The screen itself is shown, not one pushed over it (paste, the local
+    /// network), which closes it on its own.
+    @State private var onScreen = false
     /// VPN4TV: where the App Store country buys the key in the app, the
     /// purchase comes first and the bot is the way to a key one already has
     /// (VPN4TVPurchaseSection; Android's inPlay).
@@ -30,7 +35,17 @@ public struct VPN4TVOnboardingView: View {
         @State private var haptic = VPN4TVHapticTrigger()
     #endif
 
-    public init() {}
+    /// `keysBefore`: the count of KeyArrivals when the one who opens the screen
+    /// found no key; without it, the count now.
+    public init(keysBefore: Int? = nil) {
+        _viewModel = StateObject(wrappedValue: VPN4TVOnboardingViewModel(keysBefore: keysBefore))
+    }
+
+    /// VPN4TV: a key on its way by a link or from another app is being added
+    /// as the bot's is.
+    private var phase: VPN4TVOnboardingViewModel.Phase {
+        arrivals.underWay > 0 && !viewModel.isDone ? .adding : viewModel.phase
+    }
 
     private var qr: some View {
         ExternalQRCodeView(
@@ -124,13 +139,23 @@ public struct VPN4TVOnboardingView: View {
             .task { await billing.refreshCountry() }
             // VPN4TV: while a key is being added the sheet stays (the import would
             // go on without it, but the result would not be seen).
-            .interactiveDismissDisabled(viewModel.phase == .adding)
+            .interactiveDismissDisabled(phase == .adding)
             .onAppear {
+                onScreen = true
                 // The bot's links and the polls say that the key is bought here.
                 viewModel.inStore = billing.buysInStore
                 viewModel.start(environments: environments)
+                viewModel.keysCame(arrivals.count)
             }
-            .onDisappear { viewModel.stop() }
+            .onDisappear {
+                onScreen = false
+                viewModel.stop()
+            }
+            .onReceive(arrivals.$count) { count in
+                if onScreen {
+                    viewModel.keysCame(count)
+                }
+            }
             .onChangeCompat(of: viewModel.isDone) { done in
                 guard done else { return }
                 // VPN4TV: the view model applied the new profile and scheduled its
@@ -282,14 +307,14 @@ public struct VPN4TVOnboardingView: View {
                     .foregroundStyle(Color.vpn4tvSuccess)
             }
             phaseView
-            if viewModel.showLanFallback, viewModel.phase != .adding, !viewModel.isDone {
+            if viewModel.showLanFallback, phase != .adding, !viewModel.isDone {
                 fallback
             }
             // VPN4TV: tvOS looks for the way out in the content, not on the top
             // bar (HIG, modality); Back on the remote closes it too.
             #if os(tvOS)
                 HStack(spacing: 40) {
-                    if viewModel.proxy != nil, shownProxy == nil, !showsPurchase, viewModel.phase != .adding, !viewModel.isDone {
+                    if viewModel.proxy != nil, shownProxy == nil, !showsPurchase, phase != .adding, !viewModel.isDone {
                         Button("Telegram won't open?") { showsProxy = true }
                             .focused($proxyFocus, equals: .ask)
                     }
@@ -305,7 +330,7 @@ public struct VPN4TVOnboardingView: View {
 
     #if os(tvOS)
         private var shownProxy: TelegramProxy? {
-            showsProxy && viewModel.phase != .adding && !viewModel.isDone ? viewModel.proxy : nil
+            showsProxy && phase != .adding && !viewModel.isDone ? viewModel.proxy : nil
         }
 
         /// VPN4TV: the QR of the page with our proxy, and what to do with it. Back on the remote returns to the code.
@@ -341,7 +366,7 @@ public struct VPN4TVOnboardingView: View {
 
     /// VPN4TV: the purchase is offered until a key is on its way in.
     private var showsPurchase: Bool {
-        billing.buysInStore && viewModel.phase != .adding && !viewModel.isDone
+        billing.buysInStore && phase != .adding && !viewModel.isDone
     }
 
     private var purchase: some View {
@@ -351,7 +376,7 @@ public struct VPN4TVOnboardingView: View {
     }
 
     @ViewBuilder private var phaseView: some View {
-        switch viewModel.phase {
+        switch phase {
         case .waiting:
             HStack(spacing: 10) {
                 ProgressView()

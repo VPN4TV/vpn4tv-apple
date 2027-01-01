@@ -43,6 +43,8 @@ public class MainViewModel: BaseViewModel {
     }
 
     public func openURL(_ url: URL) {
+        // VPN4TV: as on the iPhone (SFI's MainView).
+        KeyArrivals.shared.offered()
         if url.host == "import-remote-profile" {
             var error: NSError?
             importRemoteProfile = LibboxParseRemoteProfileImportLink(url.absoluteString, &error)
@@ -54,7 +56,11 @@ public class MainViewModel: BaseViewModel {
                 await importURLProfile(url)
             }
         } else if ProxyURIImporter.canHandle(url) {
+            // VPN4TV: as on the iPhone (SFI's MainView): the add-key screen
+            // does not open over a key on its way.
+            KeyArrivals.shared.expect()
             Task {
+                defer { KeyArrivals.shared.settled() }
                 do {
                     try await ProxyURIImporter.importURL(url)
                     environments?.profileUpdate.send()

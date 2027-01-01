@@ -39,6 +39,12 @@ public struct VPN4TVHomeView: View {
     @State private var selectedProfileID: Int64 = -1
     @State private var showOnboarding = false
     @State private var didAutoOnboard = false
+    /// VPN4TV: the keys that had come when the add-key screen was asked for:
+    /// it closes for the next one, also for one that came before its first
+    /// frame (KeyArrivals).
+    @State private var keysBeforeOnboarding = 0
+    /// VPN4TV: a key on its way by a link or from another app.
+    @ObservedObject private var arrivals = KeyArrivals.shared
     @State private var isUpdating = false
     @State private var showServers = false
     @State private var showProfiles = false
@@ -296,8 +302,8 @@ public struct VPN4TVHomeView: View {
         // not a lone Done: nothing in these sheets waits to be confirmed (a
         // server or a key applies when tapped, a key from the bot closes the
         // sheet itself) — HIG, sheets.
-        .platformSheet(isPresented: $showOnboarding, size: .init(minWidth: 520, minHeight: 500), onDismiss: { Task { await reload() } }) {
-            VPN4TVOnboardingView()
+        .platformSheet(isPresented: $showOnboarding, size: .init(minWidth: 520, minHeight: 500), onDismiss: { Task { await reload() } }) { [keysBeforeOnboarding] in
+            VPN4TVOnboardingView(keysBefore: keysBeforeOnboarding)
                 .environmentObject(environments)
             #if !os(tvOS)
                 .toolbar {
@@ -351,7 +357,7 @@ public struct VPN4TVHomeView: View {
         .vpn4tvKeyDrop(isAvailable: UIDevice.current.userInterfaceIdiom == .pad, isBusy: addingDroppedKey) { text in
             addDroppedKey(text)
         }
-        .vpn4tvAddingKey(addingDroppedKey)
+        .vpn4tvAddingKey(addingDroppedKey || arrivals.underWay > 0)
         // VPN4TV: the keys under the key's name rename a key and paste one in
         // Home's navigation, Back returns to Home (the sheet pushes them in its
         // own); here, not in the list, so they stay while Home lays itself
@@ -1052,7 +1058,7 @@ public struct VPN4TVHomeView: View {
         // VPN4TV: with no subscription there is nothing to connect with:
         // onboarding instead of an error.
         if profilesLoaded, profiles.isEmpty, (target?.status ?? .disconnected) == .disconnected {
-            showOnboarding = true
+            openOnboarding()
             return
         }
         guard let target else {
@@ -1189,7 +1195,7 @@ public struct VPN4TVHomeView: View {
 
     private var addButton: some View {
         Button {
-            showOnboarding = true
+            openOnboarding()
         } label: {
             // VPN4TV: wraps at large text sizes instead of shrinking and then
             // cutting the text (HIG, typography › Dynamic Type).
@@ -1313,7 +1319,7 @@ public struct VPN4TVHomeView: View {
         case .keys:
             showProfiles = true
         case .addKey:
-            showOnboarding = true
+            openOnboarding()
         case .connect:
             // The key list read first (a cold launch by the icon's
             // Connect): without a key Connect opens Add Key.
@@ -1476,7 +1482,16 @@ public struct VPN4TVHomeView: View {
         subscriptionInfo = await SubscriptionInfo.load(profileID: id)
     }
 
+    /// The add-key screen; `keysBefore`: see KeyArrivals.
+    private func openOnboarding(keysBefore: Int? = nil) {
+        keysBeforeOnboarding = keysBefore ?? KeyArrivals.shared.count
+        showOnboarding = true
+    }
+
     private func reload() async {
+        // VPN4TV: before the list is read: a key that comes meanwhile is not
+        // in it, and its own reload follows (profileUpdate).
+        let keysBefore = KeyArrivals.shared.count
         var list = (try? await ProfileManager.list()) ?? []
         // VPN4TV: tvOS may have purged the database (Library/Caches) while the
         // app was not running: the subscriptions come back from their backup,
@@ -1496,11 +1511,15 @@ public struct VPN4TVHomeView: View {
             // VPN4TV: the widgets ask for a key when there is none, and show
             // the server recorded for this key only.
             VPN4TVWidgetState.recordKeys(count: list.count, selectedID: list.isEmpty ? nil : selectedProfileID)
-            // VPN4TV: not over a key shared from another app that the app
-            // is adding (VPN4TVShareInbox, MainView): the list gets it.
-            if list.isEmpty, !didAutoOnboard, !sharedKeyWaiting {
+            // VPN4TV: not over a key that the app is adding, from a link or
+            // shared from another app (MainView: KeyArrivals, and until it
+            // begins VPN4TVShareInbox): the list gets it, or the app says why
+            // it was not added.
+            if list.isEmpty, !didAutoOnboard, !sharedKeyWaiting,
+               !KeyArrivals.shared.wasOffered, KeyArrivals.shared.count == keysBefore
+            {
                 didAutoOnboard = true
-                showOnboarding = true
+                openOnboarding(keysBefore: keysBefore)
             }
         }
         await loadSubscriptionInfo()

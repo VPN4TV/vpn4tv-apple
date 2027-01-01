@@ -84,8 +84,13 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// VPN4TV: the subscription download after the bot's answer: the message is
     /// taken off the server by then, so a failed download means asking the bot again.
     private static let fetchAttempts = 3
+    /// VPN4TV: the keys that had come (KeyArrivals) when the screen was asked
+    /// for: one more means that there is nothing left to do here.
+    private let keysBefore: Int
 
-    public init() {}
+    public init(keysBefore: Int? = nil) {
+        self.keysBefore = keysBefore ?? KeyArrivals.shared.count
+    }
 
     /// https link encoded in the QR (a phone camera scan opens the bot via the
     /// t.me universal link).
@@ -133,7 +138,23 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     /// the app already (StoreBilling added and selected it): the screen shows
     /// «Key added!» and closes as after a key from the bot.
     public func finishedByPurchase() {
+        finish()
+    }
+
+    /// VPN4TV: a key came by another way while the screen stood open: a link
+    /// from the bot's page, a key shared from another app, a purchase restored
+    /// at launch. «Key added!» and the screen closes: left open it offered a
+    /// subscription to somebody who has one. The bot's own key tells of itself
+    /// (processConfigs).
+    public func keysCame(_ count: Int) {
+        guard count != keysBefore, phase != .adding else { return }
+        finish()
+    }
+
+    private func finish() {
         guard !isDone else { return }
+        // A key the bot may still send to these ids would only close the next
+        // screen at once.
         PairingCode.used()
         statusText = ""
         phase = .done
