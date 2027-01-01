@@ -19,8 +19,10 @@ import os
 // addresses. At the next start it becomes previous-run.txt with how the
 // session ended: the VPN stopped, the extension gone with the VPN on (the
 // system, its memory limit or a crash), or the device restarted since. A
-// report with the VPN down takes run.txt itself, the last session.
-// Not in the macOS system extension, whose files the app cannot read.
+// report with the VPN down takes run.txt itself, the last session. The macOS
+// system extension's files are out of the app's reach: the running extension
+// gives the previous session with its other lines (SupportState), and a
+// report with the VPN down goes without it.
 public final class RunJournal: @unchecked Sendable {
     static let runFileName = "run.txt"
     static let previousFileName = "previous-run.txt"

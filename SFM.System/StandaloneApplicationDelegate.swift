@@ -11,23 +11,10 @@ class StandaloneApplicationDelegate: ApplicationDelegate {
             if WindowSnapshot.isOn { return }
         #endif
         LibboxSetXPCDialer(CommandXPCDialer.shared)
+        let replacement = SystemExtension.replaceAtLaunch()
         Task {
-            await setupSystemExtension()
+            await replacement.value
             UserServiceEndpointPublisher.shared.start()
-        }
-    }
-
-    private nonisolated func setupSystemExtension() async {
-        do {
-            if await SystemExtension.isInstalled() {
-                if let result = try await SystemExtension.install() {
-                    if result == .willCompleteAfterReboot {
-                        return
-                    }
-                }
-            }
-        } catch {
-            NSLog("setup system extension error: \(error.localizedDescription)")
         }
     }
 }

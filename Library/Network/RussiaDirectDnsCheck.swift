@@ -68,7 +68,7 @@ public enum RussiaDirectDnsCheck {
         if await !isConnected(profile) { return false }
         if await interrupted() { return false }
         if await SharedPreferences.ruDirectDnsFallback.get() { return false }
-        return runningState("usesDnsRu")
+        return await runningState("usesDnsRu", profile)
     }
 
     private static func isConnected(_ profile: ExtensionProfile) async -> Bool {
@@ -76,14 +76,22 @@ public enum RussiaDirectDnsCheck {
     }
 
     /// A flag of state.json, which the extension writes after every start and
-    /// reload: usesDnsRu, usesFakeIp (FakeDnsHealthCheck).
-    static func runningState(_ key: String) -> Bool {
-        let url = FilePath.sharedDirectory
-            .appendingPathComponent(RussiaDirectRuntime.directoryName, isDirectory: true)
-            .appendingPathComponent(RussiaDirectRuntime.stateFileName)
-        guard let data = try? Data(contentsOf: url),
-              let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        else { return false }
+    /// reload: usesDnsRu, usesFakeIp (FakeDnsHealthCheck). The macOS system
+    /// extension keeps it out of the app's reach and is asked for it.
+    static func runningState(_ key: String, _ profile: ExtensionProfile) async -> Bool {
+        let data: Data?
+        if Variant.useSystemExtension {
+            data = await profile.ask(RussiaDirectRuntime.stateRequest, wait: 5)
+        } else {
+            data = try? Data(contentsOf: FilePath.sharedDirectory
+                .appendingPathComponent(RussiaDirectRuntime.directoryName, isDirectory: true)
+                .appendingPathComponent(RussiaDirectRuntime.stateFileName))
+        }
+        return flag(key, in: data)
+    }
+
+    static func flag(_ key: String, in data: Data?) -> Bool {
+        guard let data, let state = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
         return (state[key] as? Bool) ?? false
     }
 

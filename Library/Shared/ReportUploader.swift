@@ -84,6 +84,12 @@ public enum ReportUploader {
     /// has turned automatic reports off (automaticUploadsEnabled): they stay
     /// where they are, and go if it is turned on again within their 30 days.
     public static func uploadPending() {
+        uploadPending { CrashUpload.uploadAndWait($0, kind: $1, report: $2, bridges: $3) }
+    }
+
+    /// Apart from the network, for the tests: `send` is the body, the kind,
+    /// the report's name and the bridges, and says whether the receiver took it.
+    static func uploadPending(send: (String, String, String, String?) -> Bool) {
         guard automaticUploadsEnabled else {
             logger.info("automatic reports are off (Settings › Data and privacy): nothing sent")
             return
@@ -108,7 +114,7 @@ public enum ReportUploader {
                 fm.createFile(atPath: report.url.appendingPathComponent(uploadedMarker).path, contents: nil)
                 continue
             }
-            if CrashUpload.uploadAndWait(body, kind: kind, report: report.url.lastPathComponent, bridges: bridges) {
+            if send(body, kind, report.url.lastPathComponent, bridges) {
                 fm.createFile(atPath: report.url.appendingPathComponent(uploadedMarker).path, contents: nil)
             } else {
                 // Offline or the receiver is down: the next run tries again.
@@ -140,7 +146,7 @@ public enum ReportUploader {
                     "startedAt": iso(record.startedAt),
                     "crashedAt": iso(record.lastAlive),
                 ]))
-            if CrashUpload.uploadAndWait(body, kind: "exit-unclean", report: url.lastPathComponent, bridges: record.bridges) {
+            if send(body, "exit-unclean", url.lastPathComponent, record.bridges) {
                 try? fm.removeItem(at: sending)
             } else {
                 _ = rename(sending.path, url.path)
@@ -419,6 +425,10 @@ public enum ReportUploader {
             "core": CrashUpload.coreVersion,
             "process": process,
         ]
+        #if os(macOS)
+            // The App Store's variant (an app extension) or our site's (a system extension).
+            fields["variant"] = Variant.useSystemExtension ? "site" : "store"
+        #endif
         fields.merge(extra) { _, new in new }
         return json(fields)
     }

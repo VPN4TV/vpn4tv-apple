@@ -387,16 +387,12 @@ public class ExtensionEnvironments: ObservableObject {
     /// every launch and return to the foreground. With the tunnel down, a
     /// session the extension did not end becomes an exit-unclean report: a
     /// marker refreshed in the last 75 s may still belong to a live extension
-    /// (it samples every 30 s).
+    /// (it samples every 30 s). The macOS system extension keeps its reports in
+    /// its own home and sends them itself: only the app's are found here.
     private func uploadReports() async {
         if Variant.screenshotMode {
             return
         }
-        #if os(macOS)
-            if Variant.useSystemExtension {
-                return
-            }
-        #endif
         let tunnelDown = extensionProfile.map { $0.status == .disconnected || $0.status == .invalid } ?? true
         await BlockingIO.run {
             if tunnelDown {

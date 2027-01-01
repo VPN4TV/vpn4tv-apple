@@ -53,6 +53,10 @@ public final class RussiaDirectRuntime: @unchecked Sendable {
     /// Folder in the extension's base directory (the App Group container but for the system extension).
     public static let directoryName = "ru-direct"
     public static let stateFileName = "state.json"
+    /// The app's message for state.json, where it cannot read the file: the
+    /// macOS system extension's. Not a property list, so never taken for
+    /// reload options (ExtensionStartOptions).
+    public static let stateRequest = Data("vpn4tv:running-state".utf8)
 
     private static let maxStrikes = 2
     private static let surviveSeconds: Double = 30
@@ -232,6 +236,11 @@ public final class RussiaDirectRuntime: @unchecked Sendable {
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: state, options: [.sortedKeys]) else { return }
         try? data.write(to: directory.appendingPathComponent(Self.stateFileName), options: .atomic)
+    }
+
+    /// state.json as last published: the answer to `stateRequest`.
+    public var publishedState: Data? {
+        locked { directory }.flatMap { try? Data(contentsOf: $0.appendingPathComponent(Self.stateFileName)) }
     }
 
     // MARK: - crash guard

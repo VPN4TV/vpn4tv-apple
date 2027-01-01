@@ -95,7 +95,7 @@ public enum PastTunnel {
         guard await MainActor.run(body: { tunnel.liveStatus }) == .connected else { return nil }
         let wait = min(max(timeout, 1), maximumWait)
         let message = encode(Request(url: urlString, headers: headers, timeout: wait))
-        return decodeAnswer(await tunnel.pastTunnel(message, wait: wait + messageMargin))
+        return decodeAnswer(await tunnel.ask(message, wait: wait + messageMargin))
     }
 
     /// App: `urlString` past the tunnel, then its mirror for our own server,

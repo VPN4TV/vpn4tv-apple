@@ -20,6 +20,7 @@
         @Published public var alert: AlertState?
 
         private var daily: Task<Void, Never>?
+        private var installation: Task<Void, Never>?
 
         public init() {}
 
@@ -67,35 +68,59 @@
             isUpdateSheetPresented = false
         }
 
-        public func downloadAndInstall(environments: ExtensionEnvironments) async {
+        /// The download may be given up, the replacement may not.
+        public func cancel() {
+            guard !isInstalling else { return }
+            installation?.cancel()
+        }
+
+        public func downloadAndInstall(environments: ExtensionEnvironments) {
             guard let updateInfo, !isDownloading else { return }
             isDownloading = true
             isInstalling = false
             downloadProgress = 0
             alert = nil
-            do {
-                let archive = try await MacUpdateInstaller.download(updateInfo) { progress in
-                    Task { @MainActor [weak self] in self?.downloadProgress = progress }
+            installation = Task {
+                do {
+                    try await install(updateInfo, environments: environments)
+                } catch {
+                    isDownloading = false
+                    isInstalling = false
+                    if Task.isCancelled { return }
+                    logger.error("update failed: \(error.localizedDescription)")
+                    alert = AlertState(action: "install update", error: error)
                 }
-                isInstalling = true
-                let app = try await Task.detached { try MacUpdateInstaller.unpack(archive, info: updateInfo) }.value
-                // The new app replaces the system extension when it starts,
-                // which would cut a running tunnel off without a word.
-                if let profile = environments.extensionProfile, profile.status.isConnected {
-                    try? await profile.stop()
-                    for _ in 0 ..< 20 where profile.status != .disconnected {
-                        try? await Task.sleep(nanoseconds: 250 * NSEC_PER_MSEC)
-                    }
-                }
-                try MacUpdateInstaller.replace(with: app)
-                try? MacUpdateInstaller.openWhenGone()
-                exit(0)
-            } catch {
-                logger.error("update failed: \(error.localizedDescription)")
-                isDownloading = false
-                isInstalling = false
-                alert = AlertState(action: "install update", error: error)
             }
+        }
+
+        private func install(_ info: UpdateInfo, environments: ExtensionEnvironments) async throws {
+            let archive = try await MacUpdateInstaller.download(info) { progress in
+                Task { @MainActor [weak self] in self?.downloadProgress = progress }
+            }
+            defer { try? FileManager.default.removeItem(at: archive.deletingLastPathComponent()) }
+            try Task.checkCancellation()
+            isInstalling = true
+            let app = try await Task.detached { try MacUpdateInstaller.unpack(archive, info: info) }.value
+            // The new app replaces the system extension when it starts, which
+            // would cut a running tunnel off without a word: it is stopped in
+            // order, and the new app starts it again (MacApplication).
+            let running = environments.extensionProfile.flatMap { $0.status.isConnected ? $0 : nil }
+            let connected = running.map { $0.status != .disconnecting } ?? false
+            if let running {
+                try? await running.stop()
+                for _ in 0 ..< 40 where running.status != .disconnected {
+                    try? await Task.sleep(nanoseconds: 250 * NSEC_PER_MSEC)
+                }
+            }
+            do {
+                try MacUpdateInstaller.replace(with: app)
+            } catch {
+                if connected { try? await running?.start() }
+                throw error
+            }
+            await SharedPreferences.connectAfterUpdate.set(connected)
+            try? MacUpdateInstaller.openWhenGone()
+            exit(0)
         }
     }
 #endif

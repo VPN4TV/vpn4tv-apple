@@ -48,4 +48,40 @@ final class MacUpdateFeedTests: XCTestCase {
         XCTAssertThrowsError(try MacUpdateInstaller.verify(URL(fileURLWithPath: "/System/Applications/Calculator.app"), identifier: "com.apple.calculator", team: "M2U4H9KLPY"))
         XCTAssertThrowsError(try MacUpdateInstaller.verify(URL(fileURLWithPath: "/usr"), identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))
     }
+
+    /// The whole way of an update on a build of ours (dmg.sh): out of the
+    /// archive, past the checks, into the place of an older app. Only where the
+    /// build is: TEST_RUNNER_VPN4TV_UPDATE_DIR=<its folder>.
+    func testABuildOfOursReplacesAnOlderApp() throws {
+        guard let build = ProcessInfo.processInfo.environment["VPN4TV_UPDATE_DIR"] else {
+            throw XCTSkip("no build to take")
+        }
+        let files = FileManager.default
+        let folder = files.temporaryDirectory.appendingPathComponent("update-\(UUID().uuidString)", isDirectory: true)
+        try files.createDirectory(at: folder.appendingPathComponent("Applications"), withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: folder) }
+        let feed = try Data(contentsOf: URL(fileURLWithPath: build + "/vpn4tv-mac-update.json"))
+        let info = try XCTUnwrap(MacUpdateFeed.read(feed, current: "1.0", languages: ["ru"]))
+        func unpack(_ name: String) throws -> URL {
+            let archive = folder.appendingPathComponent(name).appendingPathComponent("VPN4TV.zip")
+            try files.createDirectory(at: archive.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try files.copyItem(at: URL(fileURLWithPath: build + "/VPN4TV.zip"), to: archive)
+            let app = try MacUpdateInstaller.unpack(archive, info: info, identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY")
+            XCTAssertFalse(files.fileExists(atPath: archive.path), "the archive is not left behind")
+            return app
+        }
+
+        let installed = folder.appendingPathComponent("Applications/VPN4TV.app")
+        try files.createDirectory(at: installed.appendingPathComponent("Contents/old"), withIntermediateDirectories: true)
+        try MacUpdateInstaller.replace(installed, with: unpack("first"))
+        XCTAssertFalse(files.fileExists(atPath: installed.path + "/Contents/old"))
+        XCTAssertEqual(NSDictionary(contentsOfFile: installed.path + "/Contents/Info.plist")?["CFBundleShortVersionString"] as? String, info.versionName)
+        XCTAssertNoThrow(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))
+
+        // The same app under another team, another name, or touched by someone.
+        XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "FKS24GQKG7"))
+        XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client", team: "M2U4H9KLPY"))
+        try Data("x".utf8).write(to: installed.appendingPathComponent("Contents/Resources/added.txt"))
+        XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))
+    }
 }

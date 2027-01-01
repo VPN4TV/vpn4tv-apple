@@ -31,7 +31,7 @@ public enum FakeDnsHealthCheck {
         if await SharedPreferences.fakeDnsAutoDisabled.get() { return }
         // FakeDNS not in the running config (turned off, a profile made only of
         // bridges) → nothing to heal. The extension says what runs.
-        if !RussiaDirectDnsCheck.runningState("usesFakeIp") { return }
+        if await !RussiaDirectDnsCheck.runningState("usesFakeIp", profile) { return }
 
         try? await Task.sleep(nanoseconds: 3 * NSEC_PER_SEC) // let tunnel + bridges settle
         if await !stillWanted(profile, interrupted) { return }

@@ -21,6 +21,12 @@ public enum SupportState {
         return lines
     }
 
+    /// Extension: the previous session (RunJournal) as app.txt has it, for an
+    /// app that cannot read it from the storage.
+    static func previousSession(_ lines: [String]) -> [String] {
+        lines.isEmpty ? [] : [RunJournal.header] + lines
+    }
+
     // Names and addresses as Android's SupportReport takes them out; the
     // bridges' own loopback addresses stay.
     private static let name = try! NSRegularExpression(pattern: #"\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b"#)

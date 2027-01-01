@@ -160,18 +160,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
     override public init() {
         LibboxPrepareCrashSignalHandlers()
-        #if os(macOS)
-            if Variant.useSystemExtension {
-                NativeCrashReporter.installForCurrentProcess(
-                    basePath: FileManager.default.homeDirectoryForCurrentUser
-                        .appendingPathComponent("NativeCrash")
-                )
-            } else {
-                NativeCrashReporter.installForCurrentProcess()
-            }
-        #else
-            NativeCrashReporter.installForCurrentProcess()
-        #endif
+        NativeCrashReporter.installForCurrentProcess()
         LibboxReinstallCrashSignalHandlers()
         super.init()
     }
@@ -222,26 +211,16 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
     }
 
-    /// VPN4TV: the session marker and the report uploads where the app can
-    /// read the extension's files: not in the macOS system extension.
-    private var reportsHere: Bool {
-        #if os(macOS)
-            return !Variant.useSystemExtension
-        #else
-            return true
-        #endif
-    }
-
     private func writeLog(_ level: Int32, _ line: String) {
         commandServer?.writeMessage(level, message: line)
     }
 
     /// VPN4TV: ten seconds after a start, with the tunnel still up, the
     /// reports earlier sessions left go to bell (ReportUploader): from here
-    /// too, since under on-demand the app may never be opened. Off the Swift
-    /// concurrency pool.
+    /// too, since under on-demand the app may never be opened, and only from
+    /// here in the macOS system extension, whose files the app cannot read.
+    /// Off the Swift concurrency pool.
     private func scheduleReportUpload() {
-        guard reportsHere else { return }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, self.commandServer != nil, !self.stopping else { return }
             CrashReportManager.archivePendingExtensionReports()
@@ -261,7 +240,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
             if Variant.useSystemExtension {
                 let containerURL = FileManager.default.homeDirectoryForCurrentUser
                 basePath = containerURL.path
-                workingPath = containerURL.appendingPathComponent("Working").path
+                workingPath = FilePath.workingDirectory.path
                 tempPath = containerURL.appendingPathComponent("Temp").path
             } else {
                 basePath = FilePath.sharedDirectory.relativePath
@@ -337,14 +316,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // (SessionMarker). One an earlier session left (LibboxSetup has just
         // archived a Go crash that may explain it) goes out as an exit-unclean
         // report once the start has settled.
-        if reportsHere {
-            session.begin(directory: URL(fileURLWithPath: workingPath), bridges: CrashUpload.bridges(effectiveOptions)) { [weak self] level, line in
-                self?.writeLog(level, line)
-            }
-            // The core's kept lines exist once the command server below does.
-            journal.begin(directory: URL(fileURLWithPath: workingPath)) { [weak self] in
-                (kept: self?.commandServer?.keptLines() ?? "", xray: LibboxXrayProblems())
-            }
+        session.begin(directory: URL(fileURLWithPath: workingPath), bridges: CrashUpload.bridges(effectiveOptions)) { [weak self] level, line in
+            self?.writeLog(level, line)
+        }
+        // The core's kept lines exist once the command server below does.
+        journal.begin(directory: URL(fileURLWithPath: workingPath)) { [weak self] in
+            (kept: self?.commandServer?.keptLines() ?? "", xray: LibboxXrayProblems())
         }
 
         // VPN4TV: Russia direct. Its crash guard keeps its marks next to the
@@ -909,12 +886,12 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         }
         #if os(macOS)
             if Variant.useSystemExtension {
-                xpcService.markServiceNotReady(NSError(domain: "CommandXPC", code: -1, userInfo: [
+                xpcService?.markServiceNotReady(NSError(domain: "CommandXPC", code: -1, userInfo: [
                     NSLocalizedDescriptionKey: "Command server stopped",
                 ]))
-                xpcListener.invalidate()
+                xpcListener?.invalidate()
                 xpcListener = nil
-                xpcService.commandServer = nil
+                xpcService?.commandServer = nil
                 xpcService = nil
                 UserServiceEndpointRegistry.shared.clear()
             }
@@ -933,8 +910,18 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         if messageData == SupportState.request {
             let ports = locked { lockedBridgePorts }
             return await BlockingIO.run {
-                SupportState.encode(SupportState.lines(bridgePorts: ports, base: BridgePortBase.current, xray: LibboxXrayProblems()))
+                var lines = SupportState.lines(bridgePorts: ports, base: BridgePortBase.current, xray: LibboxXrayProblems())
+                // VPN4TV: the macOS system extension's storage is out of the
+                // app's reach: the previous session goes with the answer.
+                if Variant.useSystemExtension {
+                    lines += SupportState.previousSession(RunJournal.previousSession(in: FilePath.workingDirectory, tunnelUp: true))
+                }
+                return SupportState.encode(lines)
             }
+        }
+        // VPN4TV: and so does what runs, for the app's self-checks (RussiaDirectDnsCheck).
+        if messageData == RussiaDirectRuntime.stateRequest {
+            return russiaDirect.publishedState
         }
         // VPN4TV: a request of the app to one of the key servers, made from
         // here because this process's connections do not ride the tunnel

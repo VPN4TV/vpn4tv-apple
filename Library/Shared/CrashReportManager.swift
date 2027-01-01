@@ -53,8 +53,8 @@ public class CrashReportManager: ObservableObject {
     /// archived that one). In a crash loop under on-demand the app may never
     /// open, and PLCrashReporter keeps one pending report: the next crash
     /// would overwrite it.
-    public nonisolated static func archivePendingExtensionReports() {
-        importPendingNativeCrashReports(including: AppConfiguration.packetTunnelBundleIDs.map { ($0, "NetworkExtension") })
+    public nonisolated static func archivePendingExtensionReports(of bundleIdentifiers: [String] = AppConfiguration.packetTunnelBundleIDs) {
+        importPendingNativeCrashReports(including: bundleIdentifiers.map { ($0, "NetworkExtension") })
         coalesceArchivedCrashReports()
     }
 

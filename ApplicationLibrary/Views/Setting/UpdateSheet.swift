@@ -52,15 +52,14 @@
                     Spacer()
 
                     Button("Cancel", role: .cancel) {
+                        updateManager.cancel()
                         updateManager.dismissUpdateSheet()
                     }
                     .keyboardShortcut(.escape, modifiers: [])
-                    .disabled(updateManager.isDownloading)
+                    .disabled(updateManager.isInstalling)
 
                     Button("Update") {
-                        Task {
-                            await updateManager.downloadAndInstall(environments: environments)
-                        }
+                        updateManager.downloadAndInstall(environments: environments)
                     }
                     .keyboardShortcut(.defaultAction)
                     .disabled(updateManager.isDownloading)

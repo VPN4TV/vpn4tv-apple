@@ -216,6 +216,13 @@ public class ExtensionProfile: ObservableObject {
         guard !isPreparing else { return }
         isPreparing = true
         defer { isPreparing = false }
+        #if os(macOS)
+            // VPN4TV: not in the system extension of an earlier build, which is
+            // being replaced after an update.
+            if Variant.useSystemExtension, let replacement = SystemExtension.replacement {
+                _ = await Self.valueWithin(Self.replacementWait, of: replacement)
+            }
+        #endif
         // VPN4TV: a start the user asks for (Home, Shortcuts, the widget, a
         // restart) tries FakeDNS and dns-ru on this network again: the
         // self-checks' fallbacks hold for one session. Before the options are
@@ -354,29 +361,13 @@ public class ExtensionProfile: ObservableObject {
     /// ports. Empty when the extension does not run or does not answer within
     /// SupportState.answerWait.
     public func supportState() async -> [String] {
-        guard !isMock, let session = connection as? NETunnelProviderSession else { return [] }
-        let gate = ResumeGate()
-        return await withCheckedContinuation { continuation in
-            let timeout = DispatchWorkItem {
-                if gate.open() { continuation.resume(returning: []) }
-            }
-            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + SupportState.answerWait, execute: timeout)
-            do {
-                try session.sendProviderMessage(SupportState.request) { response in
-                    timeout.cancel()
-                    if gate.open() { continuation.resume(returning: SupportState.decode(response)) }
-                }
-            } catch {
-                timeout.cancel()
-                if gate.open() { continuation.resume(returning: []) }
-            }
-        }
+        SupportState.decode(await ask(SupportState.request, wait: SupportState.answerWait))
     }
 
-    /// VPN4TV: a request the running extension makes for the app past the
-    /// tunnel (PastTunnel) and its answer. Nil when the extension does not run
-    /// or does not answer within `wait`.
-    public func pastTunnel(_ message: Data, wait: TimeInterval) async -> Data? {
+    /// VPN4TV: a question of the app to the running extension and its answer:
+    /// SupportState, PastTunnel, RussiaDirectRuntime.stateRequest. Nil when
+    /// the extension does not run or does not answer within `wait`.
+    public func ask(_ message: Data, wait: TimeInterval) async -> Data? {
         guard !isMock, let session = connection as? NETunnelProviderSession else { return nil }
         let gate = ResumeGate()
         return await withCheckedContinuation { continuation in
@@ -421,6 +412,10 @@ public class ExtensionProfile: ObservableObject {
     /// VPN4TV: the budget for resolving the server names, run alongside the DNS
     /// probe (which gives up on a candidate after 3 s).
     private static let resolveBudget: TimeInterval = 4
+    #if os(macOS)
+        /// VPN4TV: what the replacement of the system extension may hold up a start for.
+        private static let replacementWait: TimeInterval = 20
+    #endif
     /// VPN4TV: how long a reload's answer from the extension is waited for.
     private static let reloadAnswerWait: TimeInterval = 60
 

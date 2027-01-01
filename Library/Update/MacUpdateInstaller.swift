@@ -37,14 +37,18 @@
 
         /// The app out of the archive, once it has proved to be ours and the one
         /// the feed speaks of.
-        public static func unpack(_ archive: URL, info: UpdateInfo) throws -> URL {
+        public static func unpack(
+            _ archive: URL, info: UpdateInfo,
+            identifier: String = AppConfiguration.packageName + ".standalone", team: String = AppConfiguration.teamID
+        ) throws -> URL {
             guard try digest(of: archive) == info.sha256 else { throw Failure.damaged }
             let folder = archive.deletingLastPathComponent().appendingPathComponent("new", isDirectory: true)
             try run("/usr/bin/ditto", ["-x", "-k", archive.path, folder.path])
             let apps = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "app" }
             guard apps.count == 1, let app = apps.first else { throw Failure.damaged }
-            try verify(app, identifier: AppConfiguration.packageName + ".standalone", team: AppConfiguration.teamID)
+            try verify(app, identifier: identifier, team: team)
             guard Bundle(url: app)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == info.versionName else { throw Failure.damaged }
+            try? FileManager.default.removeItem(at: archive)
             return app
         }
 
@@ -62,9 +66,11 @@
             else { throw Failure.notOurs }
         }
 
-        public static func replace(with app: URL) throws {
+        /// The new app in the place of the old one, as it came: the marks the
+        /// browser left on the old one are not carried over.
+        public static func replace(_ old: URL = Bundle.main.bundleURL, with app: URL) throws {
             do {
-                _ = try FileManager.default.replaceItemAt(Bundle.main.bundleURL, withItemAt: app)
+                _ = try FileManager.default.replaceItemAt(old, withItemAt: app, options: .usingNewMetadataOnly)
             } catch {
                 throw Failure.cannotReplace(error.localizedDescription)
             }

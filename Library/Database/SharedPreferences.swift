@@ -169,6 +169,8 @@ public enum SharedPreferences {
     #if os(macOS)
         public static let checkUpdateEnabled = Preference<Bool>("check_update_enabled", defaultValue: true)
         public static let lastShownUpdateVersion = Preference<String>("last_shown_update_version", defaultValue: "")
+        /// VPN4TV: the update took the VPN down: the new app brings it up again.
+        public static let connectAfterUpdate = Preference<Bool>("connect_after_update", defaultValue: false)
     #endif
 
     // Core

@@ -95,6 +95,22 @@ public struct MacApplication: Scene {
                 await openMainWindowIfNeeded()
                 await updateManager.showUpdateSheet()
             }
+            await connectAfterUpdate()
+        }
+    }
+
+    /// VPN4TV: the update turned the VPN off (UpdateManager): the new app turns
+    /// it on again, by Home's own profile, whose button shows it.
+    private func connectAfterUpdate() async {
+        guard await SharedPreferences.connectAfterUpdate.get() else { return }
+        await SharedPreferences.connectAfterUpdate.set(false)
+        for _ in 0 ..< 100 where environments.extensionProfile == nil {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        do {
+            try await environments.extensionProfile?.start()
+        } catch {
+            NSLog("connect after the update: \(error.localizedDescription)")
         }
     }
 

@@ -31,8 +31,14 @@ public enum FilePath {
     #endif
 
     #if os(macOS)
+        /// VPN4TV: the home of the system extension's process (root's, in its
+        /// container), set there before anything else and nil in the app: it
+        /// cannot reach the app group of whoever runs the app. What it keeps
+        /// of its sessions and crashes is there, and it sends it by itself.
+        public static var systemExtensionHome: URL?
+
         public static var workingDirectory: URL {
-            cacheDirectory.appendingPathComponent("Working", isDirectory: true)
+            (systemExtensionHome ?? cacheDirectory).appendingPathComponent("Working", isDirectory: true)
         }
     #else
         public static let workingDirectory = cacheDirectory.appendingPathComponent("Working", isDirectory: true)

@@ -128,7 +128,12 @@ public enum CrashReportArchive {
     }
 
     static var pendingNativeCrashBaseDirectory: URL {
-        FilePath.sharedDirectory.appendingPathComponent(pendingNativeCrashDirectoryName, isDirectory: true)
+        #if os(macOS)
+            if let home = FilePath.systemExtensionHome {
+                return home.appendingPathComponent("NativeCrash", isDirectory: true)
+            }
+        #endif
+        return FilePath.sharedDirectory.appendingPathComponent(pendingNativeCrashDirectoryName, isDirectory: true)
     }
 
     static func metadataURL(for artifactURL: URL) -> URL {

@@ -120,6 +120,41 @@
             }.result.get()
         }
 
+        // MARK: - VPN4TV: the replacement at launch
+
+        private static let replacementLock = NSLock()
+        private static var replacementTask: Task<Void, Never>?
+
+        /// This build's extension in the place of an earlier build's, if there
+        /// is one: asked for at launch, before anything can start the tunnel.
+        @discardableResult
+        public nonisolated static func replaceAtLaunch() -> Task<Void, Never> {
+            let task = Task.detached {
+                do {
+                    guard await isInstalled() else { return }
+                    _ = try await install()
+                } catch let error as OSSystemExtensionError where error.code == .requestCanceled {
+                    // This very build runs already (actionForReplacingExtension).
+                } catch {
+                    logger.error("replace at launch: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+            replacementLock.lock()
+            replacementTask = task
+            replacementLock.unlock()
+            return task
+        }
+
+        /// The replacement asked for at launch. A start of the tunnel waits for
+        /// it (ExtensionProfile.start): for some seconds after an update the old
+        /// extension is still there, the tunnel would start in it, the app ask
+        /// the new one for its servers, and the replacement cut it off.
+        public nonisolated static var replacement: Task<Void, Never>? {
+            replacementLock.lock()
+            defer { replacementLock.unlock() }
+            return replacementTask
+        }
+
         public nonisolated static func uninstall() async throws -> OSSystemExtensionRequest.Result? {
             try await Task.detached {
                 try SystemExtension().deactivation()
