@@ -1,6 +1,5 @@
 #if os(macOS)
 
-    import AppKit
     import Library
     import SwiftUI
 
@@ -56,14 +55,6 @@
                 }
 
                 HStack(spacing: 12) {
-                    if let releaseURL = updateManager.updateInfo?.releaseURL,
-                       let url = URL(string: releaseURL)
-                    {
-                        Button("View Release") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-
                     Spacer()
 
                     Button("Cancel", role: .cancel) {
