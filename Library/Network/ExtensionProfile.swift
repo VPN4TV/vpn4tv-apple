@@ -728,6 +728,14 @@ public class ExtensionProfile: ObservableObject {
         try await start()
     }
 
+    /// VPN4TV: only what our own app saved may be dropped. A signed app is
+    /// given nothing else, but a build without our signature on a Mac got the
+    /// settings of every VPN there is, and tried to remove them (macOS refused,
+    /// 2027-01-01).
+    nonisolated static func isOwn(_ providerID: String, package: String = AppConfiguration.packageName) -> Bool {
+        providerID.lowercased().hasPrefix(package.lowercased() + ".")
+    }
+
     public static func load() async throws -> ExtensionProfile? {
         let managers = try await NETunnelProviderManager.loadAllFromPreferences()
         if managers.isEmpty {
@@ -743,10 +751,10 @@ public class ExtensionProfile: ObservableObject {
             : AppConfiguration.extensionBundleID
         var valid: [NETunnelProviderManager] = []
         for manager in managers {
-            let providerID = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier
+            guard let providerID = (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier else { continue }
             if providerID == expected {
                 valid.append(manager)
-            } else {
+            } else if isOwn(providerID) {
                 try? await manager.removeFromPreferences()
             }
         }

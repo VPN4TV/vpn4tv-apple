@@ -11,9 +11,9 @@
     /// VPN4TV_SNAPSHOT_HOME=<folder> for its data.
     @MainActor
     public enum WindowSnapshot {
-        private static let environment = ProcessInfo.processInfo.environment
-        private static let file = environment["VPN4TV_SNAPSHOT"]
-        static var isOn: Bool { file != nil }
+        private nonisolated static let environment = ProcessInfo.processInfo.environment
+        private nonisolated static let file = environment["VPN4TV_SNAPSHOT"]
+        public nonisolated static var isOn: Bool { file != nil }
 
         private static let aside = NSPoint(x: -12000, y: 300)
 

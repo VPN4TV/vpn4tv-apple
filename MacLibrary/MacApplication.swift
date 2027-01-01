@@ -11,7 +11,6 @@ public struct MacApplication: Scene {
     @StateObject private var environments = ExtensionEnvironments()
     @StateObject private var updateManager = UpdateManager()
     @State private var statusBarController: StatusBarController?
-    @State private var showUpdateCheckPrompt = false
 
     private let profileEditor: (Binding<String>, Bool) -> AnyView = { text, isEditable in
         AnyView(ProfileEditorWrapperView(text: text, isEditable: isEditable))
@@ -30,25 +29,6 @@ public struct MacApplication: Scene {
                 .environment(\.menuBarExtraSpeedMode, $menuBarExtraSpeedMode)
                 .environmentObject(environments)
                 .environmentObject(updateManager)
-                .alert(
-                    "Check Update",
-                    isPresented: $showUpdateCheckPrompt
-                ) {
-                    Button("OK") {
-                        Task {
-                            await SharedPreferences.updateCheckPrompted.set(true)
-                            await SharedPreferences.checkUpdateEnabled.set(true)
-                            await runAutomaticUpdateCheck()
-                        }
-                    }
-                    Button("No, thanks", role: .cancel) {
-                        Task {
-                            await SharedPreferences.updateCheckPrompted.set(true)
-                        }
-                    }
-                } message: {
-                    Text("Would you like to enable automatic update checking from **GitHub**?")
-                }
                 .sheet(isPresented: $updateManager.isUpdateSheetPresented, onDismiss: {
                     updateManager.dismissUpdateSheet()
                 }) {
@@ -111,33 +91,11 @@ public struct MacApplication: Scene {
         statusBarController?.updateSpeedMode(menuBarExtraSpeedMode)
 
         if Variant.useSystemExtension {
-            let shouldPresentCachedUpdate = await updateManager.loadCachedUpdate()
-            let checkUpdateEnabled = await SharedPreferences.checkUpdateEnabled.get()
-            let prompted = await SharedPreferences.updateCheckPrompted.get()
-            if !prompted {
-                showUpdateCheckPrompt = true
-            } else if checkUpdateEnabled {
-                if shouldPresentCachedUpdate {
-                    await presentUpdateSheet()
-                }
-                Task {
-                    await runAutomaticUpdateCheck()
-                }
+            updateManager.start {
+                await openMainWindowIfNeeded()
+                await updateManager.showUpdateSheet()
             }
         }
-    }
-
-    private func runAutomaticUpdateCheck() async {
-        let shouldPresent = await updateManager.checkForUpdate(presentIfFound: true, showsAlertOnFailure: false)
-        if shouldPresent {
-            await presentUpdateSheet()
-        }
-    }
-
-    private func presentUpdateSheet() async {
-        guard updateManager.updateInfo != nil else { return }
-        await openMainWindowIfNeeded()
-        await updateManager.showUpdateSheet()
     }
 
     private func openMainWindowIfNeeded() async {

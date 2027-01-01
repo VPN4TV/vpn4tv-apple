@@ -1,18 +1,16 @@
 #if os(macOS)
-
-    import AppKit
     import Foundation
-    import Libbox
     import Library
     import os
     import SwiftUI
 
     private let logger = Logger(category: "UpdateManager")
 
+    /// VPN4TV: the updates of the variant from our site (the App Store updates
+    /// the other one): looked for at launch and once a day, the sheet shown once
+    /// for each new version.
     @MainActor
     public class UpdateManager: ObservableObject {
-        private static let minimumSemver = "0.0.0-0"
-
         @Published public var updateInfo: UpdateInfo?
         @Published public var isUpdateSheetPresented = false
         @Published public var isChecking = false
@@ -21,50 +19,41 @@
         @Published public var downloadProgress: Double = 0
         @Published public var alert: AlertState?
 
+        private var daily: Task<Void, Never>?
+
         public init() {}
 
-        public func updateTrackChanged(to track: UpdateTrack) async {
-            await SharedPreferences.updateTrack.set(track.rawValue)
-            guard let updateInfo, !track.allows(updateInfo) else {
-                return
+        /// `present` is asked to bring the window to the front for the sheet.
+        public func start(present: @escaping () async -> Void) {
+            guard daily == nil else { return }
+            daily = Task { [weak self] in
+                while !Task.isCancelled {
+                    if await SharedPreferences.checkUpdateEnabled.get(), await self?.findNew() == true {
+                        await present()
+                    }
+                    try? await Task.sleep(nanoseconds: 24 * 3600 * NSEC_PER_SEC)
+                }
             }
-            await setUpdateInfo(nil)
         }
 
-        @discardableResult
-        public func loadCachedUpdate() async -> Bool {
-            let cached = await SharedPreferences.cachedUpdateInfo.get()
-            guard !cached.isEmpty,
-                  let data = cached.data(using: .utf8),
-                  let info = try? JSONDecoder().decode(UpdateInfo.self, from: data)
-            else {
-                return false
-            }
-
-            let track = await currentTrack()
-            guard track.allows(info),
-                  shouldKeepCachedUpdate(info.versionName, track: track, currentVersion: Bundle.main.version)
-            else {
-                await setUpdateInfo(nil)
-                return false
-            }
-
-            updateInfo = info
-            return await shouldAutomaticallyPresent(info)
+        /// A version the person has not been shown yet.
+        private func findNew() async -> Bool {
+            guard let info = try? await check(tells: false) else { return false }
+            return await SharedPreferences.lastShownUpdateVersion.get() != info.versionName
         }
 
-        @discardableResult
-        public func checkForUpdate(presentIfFound: Bool = false, force: Bool = false, showsAlertOnFailure: Bool = true) async -> Bool {
+        /// By hand from the settings; `tells`: a failure is shown.
+        public func check(force: Bool = false, tells: Bool = true) async throws -> UpdateInfo? {
+            guard !isChecking else { throw CancellationError() }
+            isChecking = true
+            defer { isChecking = false }
             do {
-                guard let info = try await refreshUpdateInfo(force: force, showsAlertOnFailure: showsAlertOnFailure) else {
-                    return false
-                }
-                guard presentIfFound else {
-                    return false
-                }
-                return await shouldAutomaticallyPresent(info)
+                updateInfo = try await MacUpdateFeed.check(force: force)
+                return updateInfo
             } catch {
-                return false
+                logger.error("check for update failed: \(error.localizedDescription)")
+                if tells { alert = AlertState(action: "check for update", error: error) }
+                throw error
             }
         }
 
@@ -75,138 +64,38 @@
         }
 
         public func dismissUpdateSheet() {
-            guard isUpdateSheetPresented else { return }
             isUpdateSheetPresented = false
         }
 
         public func downloadAndInstall(environments: ExtensionEnvironments) async {
-            guard let updateInfo else { return }
-
+            guard let updateInfo, !isDownloading else { return }
             isDownloading = true
             isInstalling = false
             downloadProgress = 0
             alert = nil
-
             do {
-                let pkgURL = try await PKGDownloader.download(from: updateInfo.downloadURL, expectedSize: updateInfo.fileSize) { [weak self] progress in
-                    Task { @MainActor in
-                        self?.downloadProgress = progress
-                    }
+                let archive = try await MacUpdateInstaller.download(updateInfo) { progress in
+                    Task { @MainActor [weak self] in self?.downloadProgress = progress }
                 }
-
                 isInstalling = true
-
-                let authRef = try PKGInstaller.authorize()
-
-                var profile = environments.extensionProfile
-                if profile == nil {
-                    await environments.reload()
-                    profile = environments.extensionProfile
-                }
-                if let profile, profile.status.isConnected {
+                let app = try await Task.detached { try MacUpdateInstaller.unpack(archive, info: updateInfo) }.value
+                // The new app replaces the system extension when it starts,
+                // which would cut a running tunnel off without a word.
+                if let profile = environments.extensionProfile, profile.status.isConnected {
                     try? await profile.stop()
-                    var waitCount = 0
-                    while profile.status != .disconnected, waitCount < 10 {
-                        try? await Task.sleep(nanoseconds: 500_000_000)
-                        waitCount += 1
+                    for _ in 0 ..< 20 where profile.status != .disconnected {
+                        try? await Task.sleep(nanoseconds: 250 * NSEC_PER_MSEC)
                     }
                 }
-
-                try await Task.detached {
-                    try PKGInstaller.install(pkgPath: pkgURL.path, authorization: authRef)
-                }.value
-
-                do {
-                    try PKGInstaller.scheduleInstalledApplicationRelaunch()
-                } catch {
-                    logger.warning("relaunch failed: \(error.localizedDescription)")
-                }
+                try MacUpdateInstaller.replace(with: app)
+                try? MacUpdateInstaller.openWhenGone()
                 exit(0)
-            } catch PKGInstallerError.authorizationCancelled {
-                isDownloading = false
-                isInstalling = false
             } catch {
+                logger.error("update failed: \(error.localizedDescription)")
                 isDownloading = false
                 isInstalling = false
-                logger.error("update failed: \(error.localizedDescription)")
                 alert = AlertState(action: "install update", error: error)
             }
         }
-
-        func refreshUpdateInfo(force: Bool = false, showsAlertOnFailure: Bool = true) async throws -> UpdateInfo? {
-            guard !isChecking else {
-                throw CancellationError()
-            }
-            isChecking = true
-            if showsAlertOnFailure {
-                alert = nil
-            }
-            defer { isChecking = false }
-
-            do {
-                let track = await currentTrack()
-                let githubToken = await SharedPreferences.githubToken.get()
-                let info = try await GitHubUpdateChecker.checkAsync(track: track, githubToken: githubToken, force: force)
-                let currentTrack = await currentTrack()
-                guard track == currentTrack else {
-                    throw CancellationError()
-                }
-                await setUpdateInfo(info)
-                return info
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                logger.error("check for update failed: \(error.localizedDescription)")
-                if showsAlertOnFailure {
-                    alert = AlertState(action: "check for update", error: error)
-                }
-                throw error
-            }
-        }
-
-        private func currentTrack() async -> UpdateTrack {
-            let trackString = await SharedPreferences.updateTrack.get()
-            return UpdateTrack.resolved(from: trackString)
-        }
-
-        private func shouldAutomaticallyPresent(_ updateInfo: UpdateInfo) async -> Bool {
-            let lastShownVersion = await SharedPreferences.lastShownUpdateVersion.get()
-            return lastShownVersion != updateInfo.versionName
-        }
-
-        private func shouldKeepCachedUpdate(_ version: String, track: UpdateTrack, currentVersion: String) -> Bool {
-            guard Self.isValidSemver(version) else {
-                return false
-            }
-            if LibboxCompareSemver(version, currentVersion) {
-                return true
-            }
-            return track == .stable && Self.isValidPrereleaseSemver(currentVersion)
-        }
-
-        private static func isValidSemver(_ version: String) -> Bool {
-            let trimmedVersion = version.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmedVersion == minimumSemver || LibboxCompareSemver(trimmedVersion, minimumSemver)
-        }
-
-        private static func isValidPrereleaseSemver(_ version: String) -> Bool {
-            let trimmedVersion = version.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmedVersion.contains("-") && isValidSemver(trimmedVersion)
-        }
-
-        private func setUpdateInfo(_ updateInfo: UpdateInfo?) async {
-            self.updateInfo = updateInfo
-
-            guard let updateInfo,
-                  let data = try? JSONEncoder().encode(updateInfo)
-            else {
-                dismissUpdateSheet()
-                await SharedPreferences.cachedUpdateInfo.set("")
-                await SharedPreferences.lastShownUpdateVersion.set("")
-                return
-            }
-            await SharedPreferences.cachedUpdateInfo.set(String(decoding: data, as: UTF8.self))
-        }
     }
-
 #endif

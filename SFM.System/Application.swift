@@ -6,7 +6,11 @@ import SwiftUI
 struct Application: App {
     @NSApplicationDelegateAdaptor private var appDelegate: StandaloneApplicationDelegate
 
-    init() {}
+    init() {
+        #if DEBUG
+            WindowSnapshot.prepare()
+        #endif
+    }
 
     var body: some Scene {
         MacApplication()

@@ -1046,6 +1046,64 @@
         }
       }
     },
+    "Allow VPN4TV in System Settings: Privacy & Security.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح لـ VPN4TV في إعدادات النظام: الخصوصية والأمن."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite VPN4TV en Configuración del Sistema: Privacidad y seguridad."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به VPN4TV در System Settings اجازه دهید: Privacy & Security."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permita o VPN4TV nos Ajustes do Sistema: Privacidade e Segurança."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permita o VPN4TV nas Definições do Sistema: Privacidade e segurança."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите VPN4TV в Системных настройках: «Конфиденциальность и безопасность»."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дозвольте VPN4TV у Системних параметрах: «Приватність і безпека»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“系统设置”中允许 VPN4TV：隐私与安全性。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「系統設定」中允許 VPN4TV：隱私權與安全性。"
+          }
+        }
+      }
+    },
     "Always On": {
       "localizations": {
         "fa": {
@@ -4819,6 +4877,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "النواة"
+          }
+        }
+      }
+    },
+    "Couldn't replace the app: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر استبدال التطبيق: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo reemplazar la app: %@"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جایگزینی برنامه ممکن نشد: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível substituir o app: %@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível substituir a app: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось заменить приложение: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося замінити застосунок: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法替换应用：%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法取代 App：%@"
           }
         }
       }
@@ -16517,6 +16633,64 @@
         }
       }
     },
+    "Open System Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح إعدادات النظام"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Configuración del Sistema"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن System Settings"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes do Sistema"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Definições do Sistema"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Системные настройки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити Системні параметри"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开系统设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟系統設定"
+          }
+        }
+      }
+    },
     "OpenConnect": {
       "shouldTranslate": false
     },
@@ -17049,6 +17223,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "نوع الصادر"
+          }
+        }
+      }
+    },
+    "Outside the App Store, a VPN on the Mac works through a system extension. macOS asks you to allow it once.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خارج App Store، يعمل VPN على Mac من خلال إضافة نظام. سيطلب منك macOS السماح بها مرة واحدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuera del App Store, una VPN en la Mac funciona mediante una extensión del sistema. macOS te pedirá permitirla una vez."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خارج از App Store، VPN در مک از طریق یک افزونهٔ سیستم کار می‌کند. macOS یک بار از شما اجازه می‌خواهد."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora da App Store, uma VPN no Mac funciona por meio de uma extensão do sistema. O macOS pede que você a permita uma vez."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fora da App Store, uma VPN no Mac funciona através de uma extensão do sistema. O macOS pede que a permita uma vez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вне App Store VPN на Mac работает через системное расширение. macOS один раз попросит его разрешить."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поза App Store VPN на Mac працює через системне розширення. macOS один раз попросить його дозволити."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 App Store 之外，Mac 上的 VPN 通过系统扩展工作。macOS 会请您允许一次。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 App Store 之外，Mac 上的 VPN 透過系統延伸功能運作。macOS 會請您允許一次。"
           }
         }
       }
@@ -19242,6 +19474,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "تلزم إعادة التشغيل"
+          }
+        }
+      }
+    },
+    "Restart the Mac to finish the installation.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أعد تشغيل Mac لإكمال التثبيت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinicia la Mac para terminar la instalación."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای پایان نصب، مک را دوباره راه‌اندازی کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinicie o Mac para concluir a instalação."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinicie o Mac para concluir a instalação."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезагрузите Mac, чтобы завершить установку."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перезавантажте Mac, щоб завершити встановлення."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请重新启动 Mac 以完成安装。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請重新啟動 Mac 以完成安裝。"
           }
         }
       }
@@ -23455,6 +23745,122 @@
         }
       }
     },
+    "The download is damaged. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملف الذي تم تنزيله تالف. حاول مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La descarga está dañada. Inténtalo de nuevo."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل دانلودشده خراب است. دوباره تلاش کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O download está corrompido. Tente novamente."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transferência está danificada. Tente novamente."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл скачался с ошибкой. Попробуйте ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл завантажився з помилкою. Спробуйте ще раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的文件已损坏。请重试。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的檔案已損毀。請再試一次。"
+          }
+        }
+      }
+    },
+    "The download is not signed by VPN4TV.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملف الذي تم تنزيله غير موقّع من VPN4TV."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La descarga no está firmada por VPN4TV."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فایل دانلودشده امضای VPN4TV را ندارد."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O download não está assinado pelo VPN4TV."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A transferência não está assinada pelo VPN4TV."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачанный файл не подписан VPN4TV."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завантажений файл не підписано VPN4TV."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载的文件没有 VPN4TV 的签名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載的檔案沒有 VPN4TV 的簽署。"
+          }
+        }
+      }
+    },
     "The key is removed from this device. You can add it again via Telegram.": {
       "extractionState": "manual",
       "localizations": {
@@ -24215,6 +24621,64 @@
         }
       }
     },
+    "This screen goes on by itself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستنتقل هذه الشاشة تلقائيًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta pantalla continuará sola."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "این صفحه خودش ادامه می‌دهد."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta tela continua sozinha."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este ecrã continua sozinho."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экран сам перейдёт дальше."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Екран сам перейде далі."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此页面会自动继续。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此頁面會自動繼續。"
+          }
+        }
+      }
+    },
     "Time is up: this address no longer works.": {
       "extractionState": "manual",
       "localizations": {
@@ -24909,6 +25373,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "نعم"
+          }
+        }
+      }
+    },
+    "Turn on VPN4TV in System Settings: General › Login Items & Extensions › Network Extensions.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فعّل VPN4TV في إعدادات النظام: عام › عناصر الدخول والملحقات › ملحقات الشبكة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa VPN4TV en Configuración del Sistema: General › Elementos de inicio y extensiones › Extensiones de red."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN4TV را در System Settings روشن کنید: General › Login Items & Extensions › Network Extensions."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative o VPN4TV nos Ajustes do Sistema: Geral › Itens de Início de Sessão e Extensões › Extensões de Rede."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative o VPN4TV nas Definições do Sistema: Geral › Início de sessão e extensões › Extensões de rede."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите VPN4TV в Системных настройках: «Основные» › «Объекты входа и расширения» › «Сетевые расширения»."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімкніть VPN4TV у Системних параметрах: «Загальні» › «Автозапуск і розширення» › «Мережеві розширення»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“系统设置”中打开 VPN4TV：通用 › 登录项与扩展 › 网络扩展。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在「系統設定」中開啟 VPN4TV：一般 › 登入項目與延伸功能 › 網路延伸功能。"
           }
         }
       }

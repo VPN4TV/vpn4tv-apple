@@ -1,26 +1,15 @@
-import Foundation
+#if os(macOS)
+    import Foundation
 
-public struct UpdateInfo: Codable {
-    public let versionName: String
-    public let releaseURL: String
-    public let downloadURL: String
-    public let releaseNotes: String?
-    public let isPrerelease: Bool
-    public let fileSize: Int64
-
-    public init(
-        versionName: String,
-        releaseURL: String,
-        downloadURL: String,
-        releaseNotes: String?,
-        isPrerelease: Bool,
-        fileSize: Int64
-    ) {
-        self.versionName = versionName
-        self.releaseURL = releaseURL
-        self.downloadURL = downloadURL
-        self.releaseNotes = releaseNotes
-        self.isPrerelease = isPrerelease
-        self.fileSize = fileSize
+    /// VPN4TV: a newer build for the variant from our site (MacUpdateFeed).
+    public struct UpdateInfo: Codable, Equatable {
+        public let versionName: String
+        /// The page that tells about it, for a download by hand.
+        public let releaseURL: String
+        /// The zipped app.
+        public let downloadURL: String
+        public let releaseNotes: String?
+        public let fileSize: Int64
+        public let sha256: String
     }
-}
+#endif

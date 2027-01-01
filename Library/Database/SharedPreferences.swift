@@ -167,11 +167,7 @@ public enum SharedPreferences {
     // Update (macOS standalone)
 
     #if os(macOS)
-        public static let checkUpdateEnabled = Preference<Bool>("check_update_enabled", defaultValue: false)
-        public static let updateCheckPrompted = Preference<Bool>("update_check_prompted", defaultValue: false)
-        public static let updateTrack = Preference<String>("update_track", defaultValue: "")
-        public static let githubToken = Preference<String>("github_token", defaultValue: "")
-        public static let cachedUpdateInfo = Preference<String>("cached_update_info", defaultValue: "")
+        public static let checkUpdateEnabled = Preference<Bool>("check_update_enabled", defaultValue: true)
         public static let lastShownUpdateVersion = Preference<String>("last_shown_update_version", defaultValue: "")
     #endif
 

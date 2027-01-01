@@ -7,6 +7,9 @@ import MacLibrary
 class StandaloneApplicationDelegate: ApplicationDelegate {
     func applicationWillFinishLaunching(_: Notification) {
         Variant.useSystemExtension = true
+        #if DEBUG
+            if WindowSnapshot.isOn { return }
+        #endif
         LibboxSetXPCDialer(CommandXPCDialer.shared)
         Task {
             await setupSystemExtension()

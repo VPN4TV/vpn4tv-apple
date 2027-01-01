@@ -93,9 +93,6 @@ public struct GlobalChecksModifier: ViewModifier {
                 .onReceive(NotificationCenter.default.publisher(for: .extensionRequiresWIFIState)) { _ in
                     Task { @MainActor in handleWiFiStateNotification() }
                 }
-                .onReceive(NotificationCenter.default.publisher(for: .extensionRequiresHelperService)) { _ in
-                    Task { @MainActor in handleHelperServiceNotification() }
-                }
         #else
             content
         #endif
@@ -236,18 +233,6 @@ public struct GlobalChecksModifier: ViewModifier {
                 )
             }
             wifiLocationManager.requestAuthorizationAndShowWarning()
-        }
-
-        private func handleHelperServiceNotification() {
-            guard Variant.useSystemExtension, HelperServiceManager.rootHelperStatus != .enabled else { return }
-            alert = AlertState(
-                title: String(localized: "Helper Service Required"),
-                message: String(localized: "The sing-box service requires Helper Service to provide process lookup functionality, which supports `process_name` and `process_path` routing rules."),
-                primaryButton: .default(String(localized: "App Settings")) {
-                    NotificationCenter.default.post(name: .navigateToSettingsPage, object: SettingsPage.app)
-                },
-                secondaryButton: .cancel()
-            )
         }
     #endif
 }

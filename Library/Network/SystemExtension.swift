@@ -57,7 +57,7 @@
         }
 
         public func activation() throws -> OSSystemExtensionRequest.Result? {
-            let request = OSSystemExtensionRequest.activationRequest(forExtensionWithIdentifier: FilePath.packageName + ".system", queue: .main)
+            let request = OSSystemExtensionRequest.activationRequest(forExtensionWithIdentifier: AppConfiguration.systemExtensionBundleID, queue: .main)
             request.delegate = self
             OSSystemExtensionManager.shared.submitRequest(request)
             semaphore.wait()
@@ -68,7 +68,7 @@
         }
 
         public func deactivation() throws -> OSSystemExtensionRequest.Result? {
-            let request = OSSystemExtensionRequest.deactivationRequest(forExtensionWithIdentifier: FilePath.packageName + ".system", queue: .main)
+            let request = OSSystemExtensionRequest.deactivationRequest(forExtensionWithIdentifier: AppConfiguration.systemExtensionBundleID, queue: .main)
             request.delegate = self
             OSSystemExtensionManager.shared.submitRequest(request)
             semaphore.wait()
@@ -79,7 +79,7 @@
         }
 
         public func getProperties() throws -> [OSSystemExtensionProperties] {
-            let request = OSSystemExtensionRequest.propertiesRequest(forExtensionWithIdentifier: FilePath.packageName + ".system", queue: .main)
+            let request = OSSystemExtensionRequest.propertiesRequest(forExtensionWithIdentifier: AppConfiguration.systemExtensionBundleID, queue: .main)
             request.delegate = self
             OSSystemExtensionManager.shared.submitRequest(request)
             semaphore.wait()

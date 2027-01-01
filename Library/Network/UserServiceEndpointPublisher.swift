@@ -9,7 +9,6 @@
 
     public extension Notification.Name {
         static let extensionRequiresWIFIState = Notification.Name("extensionRequiresWIFIState")
-        static let extensionRequiresHelperService = Notification.Name("extensionRequiresHelperService")
     }
 
     public final class UserServiceEndpointPublisher: NSObject, NSXPCListenerDelegate {
@@ -79,7 +78,7 @@
                     return
                 }
 
-                proxy.extensionRequirements { needWIFI, needProcess, error in
+                proxy.extensionRequirements { needWIFI, _, error in
                     if let error {
                         logger.error("Extension requirements error: \(error.localizedDescription)")
                         connection.invalidate()
@@ -90,18 +89,14 @@
                             NotificationCenter.default.post(name: .extensionRequiresWIFIState, object: nil)
                         }
                     }
-                    if needProcess {
-                        Task { @MainActor in
-                            NotificationCenter.default.post(name: .extensionRequiresHelperService, object: nil)
-                        }
-                    }
                     connection.invalidate()
                 }
             }
         }
 
         private func registerEndpoint(_ endpoint: NSXPCListenerEndpoint?) {
-            let machServiceName = AppConfiguration.appGroupID + ".system"
+            // The name the extension listens on (systemExtensionMachServiceName).
+            let machServiceName = AppConfiguration.systemExtensionMachServiceName
             let connection = NSXPCConnection(machServiceName: machServiceName)
             let remoteInterface = NSXPCInterface(with: CommandXPCProtocol.self)
             CommandXPC.configureInterface(remoteInterface)

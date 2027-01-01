@@ -33,12 +33,8 @@ public struct AppView: View {
         @Environment(\.showMenuBarExtra) private var showMenuBarExtra
         @Environment(\.menuBarExtraSpeedMode) private var menuBarExtraSpeedMode
         @State private var systemExtensionInstalled = false
-        @State private var helperStatusLoaded = false
-        @State private var rootHelperRegistrationStatus: SMAppService.Status = .notRegistered
         @EnvironmentObject private var environments: ExtensionEnvironments
         @EnvironmentObject private var updateManager: UpdateManager
-        @State private var updateTrack: UpdateTrack = .stable
-        @State private var githubToken = ""
         @State private var checkUpdateEnabled = false
     #endif
 
@@ -135,48 +131,16 @@ public struct AppView: View {
 
                     #if os(macOS)
                         if Variant.useSystemExtension {
+                            // VPN4TV: our own updates (UpdateManager).
                             Section("Update Settings") {
-                                Picker("Update Track", selection: $updateTrack) {
-                                    Text("Stable").tag(UpdateTrack.stable)
-                                    Text("Beta").tag(UpdateTrack.beta)
-                                }
-                                .onChangeCompat(of: updateTrack) { newValue in
-                                    Task {
-                                        await updateManager.updateTrackChanged(to: newValue)
-                                    }
-                                }
-
-                                FormItem(String(localized: "GitHub Token")) {
-                                    SecureField("GitHub Token", text: $githubToken, prompt: Text("Get higher GitHub API rate limits"))
-                                        .multilineTextAlignment(.trailing)
-                                        .onChangeCompat(of: githubToken) { newValue in
-                                            Task {
-                                                let token = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                                                await SharedPreferences.githubToken.set(token.isEmpty ? nil : token)
-                                            }
-                                        }
-                                }
-
                                 Toggle("Automatic Update Check", isOn: $checkUpdateEnabled)
                                     .onChangeCompat(of: checkUpdateEnabled) { newValue in
                                         Task {
                                             await SharedPreferences.checkUpdateEnabled.set(newValue)
                                         }
                                     }
-
                                 FormButton {
-                                    Task {
-                                        do {
-                                            if try await updateManager.refreshUpdateInfo() != nil {
-                                                await updateManager.showUpdateSheet()
-                                            } else {
-                                                alert = AlertState(
-                                                    title: String(localized: "Check Update"),
-                                                    message: String(localized: "No updates available")
-                                                )
-                                            }
-                                        } catch {}
-                                    }
+                                    Task { await checkForUpdate() }
                                 } label: {
                                     if updateManager.isChecking {
                                         HStack(spacing: 6) {
@@ -189,38 +153,6 @@ public struct AppView: View {
                                     }
                                 }
                                 .disabled(updateManager.isChecking)
-                                .contextMenu {
-                                    Button("Force Show Latest Version as Update") {
-                                        Task {
-                                            do {
-                                                if try await updateManager.refreshUpdateInfo(force: true) != nil {
-                                                    await updateManager.showUpdateSheet()
-                                                } else {
-                                                    alert = AlertState(
-                                                        title: String(localized: "Check Update"),
-                                                        message: String(localized: "No updates available")
-                                                    )
-                                                }
-                                            } catch {}
-                                        }
-                                    }
-                                    .disabled(updateManager.isChecking)
-                                }
-
-                                if let info = updateManager.updateInfo {
-                                    FormButton {
-                                        Task {
-                                            await updateManager.showUpdateSheet()
-                                        }
-                                    } label: {
-                                        HStack {
-                                            Label("Update", systemImage: "arrow.down.circle")
-                                            Spacer()
-                                            Text(verbatim: "v\(info.versionName)")
-                                                .foregroundStyle(.secondary)
-                                        }
-                                    }
-                                }
                             }
 
                             Section("System Extension") {
@@ -247,61 +179,6 @@ public struct AppView: View {
                                     } label: {
                                         Label("Install", systemImage: "lock.doc.fill")
                                     }
-                                }
-                            }
-
-                            Section {
-                                if !helperStatusLoaded {
-                                    ProgressView()
-                                } else if rootHelperRegistrationStatus == .enabled {
-                                    FormButton {
-                                        Task {
-                                            do {
-                                                try HelperServiceManager.unregisterRootHelper()
-                                                try await Task.sleep(for: .seconds(1))
-                                                try HelperServiceManager.registerRootHelper()
-                                                refreshHelperStatus()
-                                            } catch {
-                                                refreshHelperStatus()
-                                                if rootHelperRegistrationStatus == .requiresApproval {
-                                                    openHelperSettings()
-                                                } else {
-                                                    alert = AlertState(action: "update helper service", error: error)
-                                                }
-                                            }
-                                        }
-                                    } label: {
-                                        Label("Update", systemImage: "arrow.down.doc.fill")
-                                    }
-                                    FormButton(role: .destructive) {
-                                        performHelperAction(actionName: "uninstall helper service") {
-                                            try HelperServiceManager.unregisterRootHelper()
-                                        }
-                                    } label: {
-                                        Label("Uninstall", systemImage: "trash.fill").foregroundColor(.red)
-                                    }
-                                } else if rootHelperRegistrationStatus == .requiresApproval {
-                                    FormButton {
-                                        openHelperSettings()
-                                    } label: {
-                                        Label("Enable", systemImage: "switch.2")
-                                    }
-                                } else {
-                                    FormButton {
-                                        performHelperAction(actionName: "install helper service") {
-                                            try HelperServiceManager.registerRootHelper()
-                                        }
-                                    } label: {
-                                        Label("Install", systemImage: "square.and.arrow.down.fill")
-                                    }
-                                }
-                            } header: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("Helper Service")
-                                    Text("This helper service provides process lookup for `process_name` and `process_path` routing rules, and manages the working directory.")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .textCase(nil)
                                 }
                             }
                         }
@@ -389,19 +266,10 @@ public struct AppView: View {
             startAtLogin = SMAppService.mainApp.status == .enabled
             if Variant.useSystemExtension {
                 systemExtensionInstalled = await SystemExtension.isInstalled()
-                let trackString = await SharedPreferences.updateTrack.get()
-                updateTrack = UpdateTrack.resolved(from: trackString)
-                githubToken = await SharedPreferences.githubToken.get()
                 checkUpdateEnabled = await SharedPreferences.checkUpdateEnabled.get()
             }
         #endif
         isLoading = false
-        #if os(macOS)
-            if Variant.useSystemExtension {
-                refreshHelperStatus()
-                helperStatusLoaded = true
-            }
-        #endif
         refreshCacheSize()
     }
 
@@ -536,35 +404,16 @@ public struct AppView: View {
             }
         }
 
-        private func performHelperAction(actionName: String, _ action: () throws -> Void) {
-            do {
-                try action()
-                refreshHelperStatus()
-            } catch {
-                refreshHelperStatus()
-                if rootHelperRegistrationStatus == .requiresApproval {
-                    openHelperSettings()
-                } else {
-                    alert = AlertState(action: actionName, error: error)
+        private func checkForUpdate() async {
+            guard let info = try? await updateManager.check() else {
+                // A failure the manager has told of by itself.
+                if updateManager.alert == nil {
+                    alert = AlertState(title: String(localized: "Check Update"), message: String(localized: "No updates available"))
                 }
-            }
-        }
-
-        private func refreshHelperStatus() {
-            rootHelperRegistrationStatus = HelperServiceManager.rootHelperStatus
-        }
-
-        private func openHelperSettings() {
-            if #available(macOS 13.0, *) {
-                SMAppService.openSystemSettingsLoginItems()
                 return
             }
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.users?LoginItems"),
-               NSWorkspace.shared.open(url)
-            {
-                return
-            }
-            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Preferences.app"))
+            _ = info
+            await updateManager.showUpdateSheet()
         }
 
     #endif

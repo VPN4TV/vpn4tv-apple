@@ -86,10 +86,8 @@ public struct DashboardView: View {
     private var content: some View {
         #if os(macOS)
             if Variant.useSystemExtension, !coordinator.systemExtensionInstalled {
-                FormView {
-                    InstallSystemExtensionButton {
-                        await coordinator.reload()
-                    }
+                VPN4TVSystemExtensionView {
+                    await coordinator.reload()
                 }
             } else {
                 mainContent
