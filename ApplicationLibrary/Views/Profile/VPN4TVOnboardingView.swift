@@ -446,7 +446,7 @@ public struct VPN4TVOnboardingView: View {
                 if !billing.buysInStore {
                     Text("or scan the QR with your phone")
                         .font(.footnote).foregroundStyle(.secondary)
-                    Text("or enter it at api.vpn4tv.com")
+                    Text("if you already have a key, enter the code at api.vpn4tv.com")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 copyCodeButton
@@ -687,7 +687,7 @@ public struct VPN4TVOnboardingView: View {
                     codeText
                     VStack(spacing: 4) {
                         Text("or scan the QR with your phone")
-                        Text("or enter it at api.vpn4tv.com")
+                        Text("if you already have a key, enter the code at api.vpn4tv.com")
                     }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

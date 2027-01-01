@@ -11486,6 +11486,65 @@
         }
       }
     },
+    "if you already have a key, enter the code at api.vpn4tv.com": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "если ключ уже есть, введите код на api.vpn4tv.com"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果您已有密钥，请在 api.vpn4tv.com 输入此代码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果您已有金鑰，請在 api.vpn4tv.com 輸入此代碼"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اگر کلید دارید، کد را در api.vpn4tv.com وارد کنید"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "si ya tienes una clave, introduce el código en api.vpn4tv.com"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se você já tem uma chave, digite o código em api.vpn4tv.com"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se já tem uma chave, introduza o código em api.vpn4tv.com"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "якщо ключ уже є, введіть код на api.vpn4tv.com"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا كان لديك مفتاح، فأدخل الرمز على api.vpn4tv.com"
+          }
+        }
+      }
+    },
     "Ignore": {
       "localizations": {
         "fa": {
@@ -16815,65 +16874,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "م.ث"
-          }
-        }
-      }
-    },
-    "or enter it at api.vpn4tv.com": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "либо введите его на api.vpn4tv.com"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "或在 api.vpn4tv.com 输入"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "或在 api.vpn4tv.com 輸入"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "یا آن را در api.vpn4tv.com وارد کنید"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "o introdúcelo en api.vpn4tv.com"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ou digite-o em api.vpn4tv.com"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ou introduza-o em api.vpn4tv.com"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "або введіть його на api.vpn4tv.com"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "أو أدخله على api.vpn4tv.com"
           }
         }
       }
