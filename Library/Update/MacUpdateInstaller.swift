@@ -25,11 +25,52 @@
 
         /// `progress` hears how many bytes of `info.fileSize` are here.
         public static func download(_ info: UpdateInfo, progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
-            guard let url = URL(string: info.downloadURL), url.scheme == "https" else { throw Failure.damaged }
-            return try await fetch(url, progress: progress)
+            let sources = ([info.downloadURL] + info.mirrors).compactMap { URL(string: $0) }.filter { $0.scheme == "https" }
+            return try await download(from: sources, progress: progress)
         }
 
-        /// Apart from the check of the address, for the tests.
+        /// From the source that is faster here, and from another when it lets
+        /// down. Our server is the faster one in Russia, GitHub far from Europe:
+        /// fifteen times in Argentina. What comes is checked the same way
+        /// wherever it came from (unpack).
+        static func download(from sources: [URL], progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
+            let first = await fastest(of: sources)
+            var failure: Error = Failure.damaged
+            for source in sources.filter({ $0 == first }) + sources.filter({ $0 != first }) {
+                do {
+                    return try await fetch(source, progress: progress)
+                } catch {
+                    if Task.isCancelled { throw error }
+                    failure = error
+                }
+            }
+            throw failure
+        }
+
+        /// Which gives its first megabyte sooner; nil when none does in time.
+        private static func fastest(of sources: [URL]) async -> URL? {
+            guard sources.count > 1 else { return sources.first }
+            let session = URLSession(configuration: .ephemeral)
+            defer { session.invalidateAndCancel() }
+            return await withTaskGroup(of: URL?.self) { group in
+                for source in sources {
+                    group.addTask {
+                        var request = URLRequest(url: source, timeoutInterval: 10)
+                        request.setValue("bytes=0-1048575", forHTTPHeaderField: "Range")
+                        guard let (data, response) = try? await session.data(for: request), !data.isEmpty,
+                              [200, 206].contains((response as? HTTPURLResponse)?.statusCode)
+                        else { return nil }
+                        return source
+                    }
+                }
+                for await source in group where source != nil {
+                    group.cancelAll()
+                    return source
+                }
+                return nil
+            }
+        }
+
         static func fetch(_ url: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
             let (file, response) = try await URLSession(configuration: .ephemeral).download(from: url, delegate: Progress(report: progress))
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }

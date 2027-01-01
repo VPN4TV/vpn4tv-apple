@@ -66,6 +66,32 @@ final class MacUpdateFeedTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(told.values.last), Int64(size / 2))
     }
 
+    /// Of two sources the faster one is taken, and the other when it fails.
+    func testTheFasterSourceIsTakenAndTheOtherWhenItFails() async throws {
+        let slow = try PartsServer(part: Data(repeating: 1, count: 1 << 19), count: 4, pause: 0.6)
+        let fast = try PartsServer(part: Data(repeating: 2, count: 1 << 19), count: 4, pause: 0.02)
+        let broken = try PartsServer(part: Data(repeating: 3, count: 1 << 19), count: 4, pause: 0.01, whole: false)
+        defer { [slow, fast, broken].forEach { $0.stop() } }
+        func address(_ server: PartsServer) throws -> URL { try XCTUnwrap(URL(string: "http://127.0.0.1:\(server.start())/VPN4TV.zip")) }
+        func first(_ file: URL) throws -> UInt8? {
+            defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+            return try Data(contentsOf: file).first
+        }
+        let (slowly, quickly, breaking) = try (address(slow), address(fast), address(broken))
+        let taken = try await MacUpdateInstaller.download(from: [slowly, quickly]) { _ in }
+        XCTAssertEqual(try first(taken), 2)
+        // Quick to begin with, and gone in the middle of the download.
+        let saved = try await MacUpdateInstaller.download(from: [breaking, slowly]) { _ in }
+        XCTAssertEqual(try first(saved), 1)
+        let dead = try XCTUnwrap(URL(string: "http://127.0.0.1:9/VPN4TV.zip"))
+        let other = try await MacUpdateInstaller.download(from: [dead, quickly]) { _ in }
+        XCTAssertEqual(try first(other), 2)
+        do {
+            _ = try await MacUpdateInstaller.download(from: [dead]) { _ in }
+            XCTFail("nothing to download from")
+        } catch {}
+    }
+
     /// The whole way of an update on a build of ours (dmg.sh): out of the
     /// archive, past the checks, into the place of an older app. Only where the
     /// build is: TEST_RUNNER_VPN4TV_UPDATE_DIR=<its folder>.
@@ -116,16 +142,22 @@ private final class Told: @unchecked Sendable {
     }
 }
 
-/// One answer over HTTP, in parts a little apart.
+/// A file over HTTP in parts a little apart, or the piece of it asked for.
+/// `whole` false: the first megabyte on its own is given, the whole file breaks
+/// off in the middle.
 private final class PartsServer: @unchecked Sendable {
     private let listener: NWListener
     private let queue = DispatchQueue(label: "parts-server")
     private let part: Data
     private let count: Int
+    private let pause: Double
+    private let whole: Bool
 
-    init(part: Data, count: Int) throws {
+    init(part: Data, count: Int, pause: Double = 0.1, whole: Bool = true) throws {
         self.part = part
         self.count = count
+        self.pause = pause
+        self.whole = whole
         listener = try NWListener(using: .tcp, on: .any)
     }
 
@@ -134,12 +166,19 @@ private final class PartsServer: @unchecked Sendable {
         listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
         listener.newConnectionHandler = { [self] connection in
             connection.start(queue: queue)
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [self] _, _, _, _ in
-                let head = "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: \(part.count * count)\r\nConnection: close\r\n\r\n"
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [self] data, _, _, _ in
+                let piece = String(decoding: data ?? Data(), as: UTF8.self).contains("Range: bytes=0-1048575")
+                let parts = piece ? max(1, (1 << 20) / part.count) : count
+                let head = "HTTP/1.1 \(piece ? "206 Partial Content" : "200 OK")\r\nContent-Type: application/zip\r\n"
+                    + "Content-Length: \(part.count * parts)\r\nConnection: close\r\n\r\n"
                 connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
-                for index in 0 ..< count {
-                    queue.asyncAfter(deadline: .now() + 0.1 * Double(index + 1)) { [self] in
-                        connection.send(content: part, completion: .contentProcessed { _ in })
+                for index in 0 ..< parts {
+                    queue.asyncAfter(deadline: .now() + pause * Double(index + 1)) { [self] in
+                        if !whole, !piece, index == parts / 2 {
+                            connection.forceCancel()
+                        } else {
+                            connection.send(content: part, completion: .contentProcessed { _ in })
+                        }
                     }
                 }
             }

@@ -15,6 +15,7 @@
         private struct Feed: Decodable {
             let version: String
             let url: String
+            let mirrors: [String]?
             let size: Int64
             let sha256: String
             let page: String
@@ -43,7 +44,7 @@
             let feed = try JSONDecoder().decode(Feed.self, from: data)
             guard force || isNewer(feed.version, than: current) else { return nil }
             let notes = languages.lazy.compactMap { feed.notes?[$0] }.first ?? feed.notes?["en"]
-            return UpdateInfo(versionName: feed.version, releaseURL: feed.page, downloadURL: feed.url, releaseNotes: notes, fileSize: feed.size, sha256: feed.sha256.lowercased())
+            return UpdateInfo(versionName: feed.version, releaseURL: feed.page, downloadURL: feed.url, mirrors: feed.mirrors ?? [], releaseNotes: notes, fileSize: feed.size, sha256: feed.sha256.lowercased())
         }
 
         /// 5.10.0 after 5.9.3; anything but numbers between points is no version.
