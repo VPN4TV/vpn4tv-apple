@@ -5,12 +5,13 @@ import SwiftUI
 // group Home switches with, with its delay. A tap selects it and the list stays
 // open; the toolbar button tests them all again. The list is keyed by server name,
 // so the group updates that keep coming refresh rows in place and keep the scroll.
-// On the iPhone and the iPad (HIG, searching, lists, scroll views, settings,
-// progress indicators): a search field («Страна или сервер»), sections by the
+// On the iPhone, the iPad and the Mac (HIG, searching, lists, scroll views,
+// settings, progress indicators): a search field («Страна или сервер»), sections by the
 // country of the names' prefix with its flag and name, the order by name or by
 // latency chosen in the bar, the selected server scrolled to when the list
 // opens, and pull to refresh tests the latency again. The names stay whole,
-// their « · <id>» tail included. The TV and the Mac keep the plain list.
+// their « · <id>» tail included. The TV keeps the plain list. On the Mac it is
+// a page of the sidebar as well (VPN4TVServersPage).
 // On the iPad and the iPhone Duo's inner display the list also stands beside
 // Home (embedded: Home's bar holds its title, its buttons and its search), and
 // the menu bar's Test latency starts the test (latencyTestRequested).
@@ -40,6 +41,8 @@ struct VPN4TVServerListView: View {
     #if os(iOS)
         /// VPN4TV: another server chosen, felt (VPN4TVHaptics).
         @State private var haptic = VPN4TVHapticTrigger()
+    #endif
+    #if !os(tvOS)
         /// What the search field holds.
         @State private var query = ""
         /// The order chosen in the bar, kept for the next time.
@@ -66,7 +69,7 @@ struct VPN4TVServerListView: View {
         #endif
             .onChangeCompat(of: group) { _ in
                 checkTest()
-                #if os(iOS)
+                #if !os(tvOS)
                     keepOrder()
                 #endif
             }
@@ -84,11 +87,9 @@ struct VPN4TVServerListView: View {
             }
         #if !os(tvOS)
             .toolbar {
-                #if os(iOS)
-                    ToolbarItem(placement: .primaryAction) {
-                        sortMenu
-                    }
-                #endif
+                ToolbarItem(placement: .primaryAction) {
+                    sortMenu
+                }
                 ToolbarItem(placement: .primaryAction) {
                     // VPN4TV: what it does, as its title (VoiceOver, the iPhone
                     // Duo's vertical bar and its overflow read it), and a stopwatch
@@ -110,10 +111,10 @@ struct VPN4TVServerListView: View {
         #endif
     }
 
-    #if os(iOS)
+    #if !os(tvOS)
         /// The search field (at the bottom where iOS 26 puts it, else under
-        /// the title), the sections, pull to refresh, and the scroll to the
-        /// selected server.
+        /// the title; in the Mac's toolbar), the sections, pull to refresh, and
+        /// the scroll to the selected server.
         private var list: some View {
             let sections = currentSections
             return ScrollViewReader { proxy in
@@ -189,7 +190,7 @@ struct VPN4TVServerListView: View {
         /// and later.
         @ViewBuilder
         private var nothingFound: some View {
-            if #available(iOS 17.0, *) {
+            if #available(iOS 17.0, macOS 14.0, *) {
                 ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespaces))
             } else {
                 Text("Nothing Found")
@@ -343,6 +344,10 @@ struct VPN4TVServerListView: View {
             }
             .contentShape(Rectangle())
         }
+        #if os(macOS)
+        // A row of a list, not a grey button in each.
+        .buttonStyle(.plain)
+        #endif
         // The tick is for the eye; VoiceOver hears «selected».
         .accessibilityAddTraits(selected ? .isSelected : [])
         #if os(iOS)
@@ -433,7 +438,7 @@ struct VPN4TVServerListView: View {
     private func finishTest() {
         test = nil
         tested = true
-        #if os(iOS)
+        #if !os(tvOS)
             // The new delays order the list by latency now.
             order = sortedTags()
         #endif

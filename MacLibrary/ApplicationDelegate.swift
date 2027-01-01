@@ -48,6 +48,12 @@ open class ApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNotificat
             event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
         // VPN4TV: always show the window on launch (the old background-only mode
         // is gone along with its toggle; the tray only affects window CLOSE).
+        #if DEBUG
+            if WindowSnapshot.isOn {
+                WindowSnapshot.start()
+                return
+            }
+        #endif
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         Task {

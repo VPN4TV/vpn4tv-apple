@@ -35,8 +35,6 @@ public class StatusBarController: NSObject, NSMenuDelegate {
     private var headerView: StatusBarHeaderView?
     private var urlTestAllItem: NSMenuItem?
     private var urlTestAllView: StatusBarURLTestView?
-    private var urlTestGroupViews: [String: StatusBarURLTestView] = [:]
-    private var groupMenuItems: [String: NSMenuItem] = [:]
     private var groupOutboundItems: [String: [String: NSMenuItem]] = [:]
     private var groupOrder: [String] = []
     private var outboundOrderByGroup: [String: [String]] = [:]
@@ -44,7 +42,6 @@ public class StatusBarController: NSObject, NSMenuDelegate {
     private var profilesItem: NSMenuItem?
     private var currentGroups: [LibboxOutboundGroup] = []
     private var isURLTestingAll = false
-    private var urlTestingGroups = Set<String>()
 
     public init(environments: ExtensionEnvironments) {
         self.environments = environments
@@ -106,14 +103,11 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         headerView = nil
         urlTestAllView = nil
         urlTestAllItem = nil
-        urlTestGroupViews.removeAll()
-        groupMenuItems.removeAll()
         groupOutboundItems.removeAll()
         groupOrder.removeAll()
         outboundOrderByGroup.removeAll()
         currentGroups = []
         isURLTestingAll = false
-        urlTestingGroups.removeAll()
         statusItemTitle = nil
         statusItemIsHighlighted = false
         statusItemTextModeSize = nil
@@ -130,7 +124,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         headerItem!.view = headerView
         menu.addItem(headerItem!)
 
-        groupsItem = NSMenuItem(title: NSLocalizedString("Group", comment: ""), action: nil, keyEquivalent: "")
+        groupsItem = NSMenuItem(title: NSLocalizedString("Servers", comment: ""), action: nil, keyEquivalent: "")
         groupsItem!.submenu = NSMenu()
         groupsItem!.isHidden = true
         menu.addItem(groupsItem!)
@@ -250,7 +244,9 @@ public class StatusBarController: NSObject, NSMenuDelegate {
 
         let groups = currentGroups
 
-        let selectableGroups = groups.filter(\.selectable)
+        // VPN4TV: the servers Home switches between, right in the submenu; the
+        // core's other groups and their tags say nothing to a person.
+        let selectableGroups = [groups.first { $0.type == "selector" && $0.selectable } ?? groups.first(where: \.selectable)].compactMap(\.self)
         if selectableGroups.isEmpty {
             groupsItem?.isHidden = true
             updateURLTestAvailability()
@@ -273,7 +269,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         let structureSame = newGroupOrder == groupOrder
             && newOutboundOrderByGroup == outboundOrderByGroup
             && urlTestAllView != nil
-            && !groupMenuItems.isEmpty
+            && !groupOutboundItems.isEmpty
 
         if structureSame {
             if !updateGroupMenuItems(selectableGroups) {
@@ -292,8 +288,6 @@ public class StatusBarController: NSObject, NSMenuDelegate {
 
     private func rebuildGroupsMenu(_ selectableGroups: [LibboxOutboundGroup], submenu: NSMenu) {
         submenu.removeAllItems()
-        urlTestGroupViews.removeAll()
-        groupMenuItems.removeAll()
         groupOutboundItems.removeAll()
 
         let urlTestAllView = StatusBarURLTestView(title: NSLocalizedString("Test Latency", comment: "")) { [weak self] in
@@ -319,18 +313,6 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         let attrs: [NSAttributedString.Key: Any] = [.font: font]
 
         for group in selectableGroups {
-            let groupItem = NSMenuItem(title: group.tag, action: nil, keyEquivalent: "")
-            let groupSubmenu = NSMenu()
-
-            let groupURLTestView = StatusBarURLTestView(title: NSLocalizedString("Test Latency", comment: "")) { [weak self] in
-                self?.performURLTestForGroup(group.tag)
-            }
-            let groupURLTestItem = NSMenuItem()
-            groupURLTestItem.view = groupURLTestView
-            groupSubmenu.addItem(groupURLTestItem)
-            groupSubmenu.addItem(NSMenuItem.separator())
-            urlTestGroupViews[group.tag] = groupURLTestView
-
             var outboundItemsByTag: [String: NSMenuItem] = [:]
             var outboundData: [(LibboxOutboundGroupItem, NSMenuItem)] = []
             var maxTagWidth: CGFloat = 0
@@ -340,7 +322,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
             while items.hasNext() {
                 let outbound = items.next()!
                 let outboundItem = NSMenuItem(
-                    title: outbound.tag,
+                    title: Self.name(outbound),
                     action: #selector(selectOutbound(_:)),
                     keyEquivalent: ""
                 )
@@ -349,11 +331,11 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 outboundItem.state = group.selected == outbound.tag ? .on : .off
                 outboundItemsByTag[outbound.tag] = outboundItem
 
-                let tagWidth = (outbound.tag as NSString).size(withAttributes: attrs).width
+                let tagWidth = (Self.name(outbound) as NSString).size(withAttributes: attrs).width
                 maxTagWidth = max(maxTagWidth, tagWidth)
 
                 if outbound.urlTestDelay > 0 {
-                    let delayText = "\(outbound.urlTestDelay)ms"
+                    let delayText = Self.delay(outbound.urlTestDelay)
                     let delayWidth = (delayText as NSString).size(withAttributes: attrs).width
                     maxDelayWidth = max(maxDelayWidth, delayWidth)
                 }
@@ -368,8 +350,8 @@ public class StatusBarController: NSObject, NSMenuDelegate {
 
             for (outbound, outboundItem) in outboundData {
                 let delay = outbound.urlTestDelay
-                let delayText = delay > 0 ? "\(delay)ms" : ""
-                let fullText = "\(outbound.tag)\t\(delayText)"
+                let delayText = delay > 0 ? Self.delay(delay) : ""
+                let fullText = "\(Self.name(outbound))\t\(delayText)"
                 let attrString = NSMutableAttributedString(
                     string: fullText,
                     attributes: [.font: font, .paragraphStyle: style]
@@ -384,14 +366,20 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                     )
                 }
                 outboundItem.attributedTitle = attrString
-                groupSubmenu.addItem(outboundItem)
+                submenu.addItem(outboundItem)
             }
 
-            groupItem.submenu = groupSubmenu
-            submenu.addItem(groupItem)
-            groupMenuItems[group.tag] = groupItem
             groupOutboundItems[group.tag] = outboundItemsByTag
         }
+    }
+
+    /// The automatic choice by what it does, not its tag, as in the window.
+    private static func name(_ outbound: LibboxOutboundGroupItem) -> String {
+        outbound.tag == "auto" ? String(localized: "Auto (Best)") : outbound.tag
+    }
+
+    private static func delay(_ milliseconds: some BinaryInteger) -> String {
+        "\(milliseconds) " + String(localized: "ms")
     }
 
     private func updateGroupMenuItems(_ selectableGroups: [LibboxOutboundGroup]) -> Bool {
@@ -411,11 +399,11 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 guard let outboundItem = outboundItemsByTag[outbound.tag] else { return false }
                 outboundItem.state = group.selected == outbound.tag ? .on : .off
 
-                let tagWidth = (outbound.tag as NSString).size(withAttributes: attrs).width
+                let tagWidth = (Self.name(outbound) as NSString).size(withAttributes: attrs).width
                 maxTagWidth = max(maxTagWidth, tagWidth)
 
                 if outbound.urlTestDelay > 0 {
-                    let delayText = "\(outbound.urlTestDelay)ms"
+                    let delayText = Self.delay(outbound.urlTestDelay)
                     let delayWidth = (delayText as NSString).size(withAttributes: attrs).width
                     maxDelayWidth = max(maxDelayWidth, delayWidth)
                 }
@@ -430,8 +418,8 @@ public class StatusBarController: NSObject, NSMenuDelegate {
 
             for (outbound, outboundItem) in outboundData {
                 let delay = outbound.urlTestDelay
-                let delayText = delay > 0 ? "\(delay)ms" : ""
-                let fullText = "\(outbound.tag)\t\(delayText)"
+                let delayText = delay > 0 ? Self.delay(delay) : ""
+                let fullText = "\(Self.name(outbound))\t\(delayText)"
                 let attrString = NSMutableAttributedString(
                     string: fullText,
                     attributes: [.font: font, .paragraphStyle: style]
@@ -746,17 +734,10 @@ public class StatusBarController: NSObject, NSMenuDelegate {
     private func updateURLTestAvailability() {
         let isConnected = environments.extensionProfile?.status.isConnected == true
         let hasGroups = currentGroups.contains(where: \.selectable)
-        let isAnyGroupTesting = !urlTestingGroups.isEmpty
-        let allEnabled = isConnected && hasGroups && !isURLTestingAll && !isAnyGroupTesting
+        let allEnabled = isConnected && hasGroups && !isURLTestingAll
         urlTestAllView?.setLoading(isURLTestingAll)
         urlTestAllView?.setEnabled(allEnabled)
         urlTestAllItem?.isHidden = !isConnected || !hasGroups
-
-        for (tag, view) in urlTestGroupViews {
-            let isGroupTesting = urlTestingGroups.contains(tag)
-            view.setLoading(isGroupTesting)
-            view.setEnabled(isConnected && !isURLTestingAll && !isGroupTesting)
-        }
     }
 
     private func performURLTestForAllGroups() {
@@ -781,36 +762,8 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         }
     }
 
-    private func performURLTestForGroup(_ tag: String) {
-        guard environments.extensionProfile?.status.isConnected == true else { return }
-        guard !isURLTestingAll else { return }
-        guard !urlTestingGroups.contains(tag) else { return }
-        setURLTestGroupRunning(tag, true)
-
-        Task {
-            do {
-                let client = LibboxNewStandaloneCommandClient()!
-                try await client.urlTest(tag)
-            } catch {
-                await showAlert(String(localized: "Couldn't Test the Servers"), error: error)
-            }
-            await MainActor.run {
-                self.setURLTestGroupRunning(tag, false)
-            }
-        }
-    }
-
     private func setURLTestAllRunning(_ running: Bool) {
         isURLTestingAll = running
-        updateURLTestAvailability()
-    }
-
-    private func setURLTestGroupRunning(_ tag: String, _ running: Bool) {
-        if running {
-            urlTestingGroups.insert(tag)
-        } else {
-            urlTestingGroups.remove(tag)
-        }
         updateURLTestAvailability()
     }
 

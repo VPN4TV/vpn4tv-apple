@@ -14,23 +14,10 @@ private struct SidebarContentView: View {
 
     var body: some View {
         List(selection: $localSelection) {
-            if profile.status.isConnectedStrict {
-                Section(NavigationPage.dashboard.title) {
-                    Label("Overview", systemImage: "house")
-                        .tint(.textColor)
-                        .tag(NavigationPage.dashboard)
-                    if hasGroups {
-                        NavigationPage.groups.label.tag(NavigationPage.groups)
-                    }
-                    NavigationPage.connections.label.tag(NavigationPage.connections)
-                }
-                ForEach(NavigationPage.macosDefaultPages, id: \.self) { it in
-                    it.label
-                }
-            } else {
-                ForEach(NavigationPage.allCases.filter { $0.visible(profile) }, id: \.self) { it in
-                    it.label
-                }
+            // VPN4TV: one flat list, Home first under its own name: upstream
+            // put it as «Overview» into a section called like Home itself.
+            ForEach(NavigationPage.allCases.filter { $0.visible(profile) && ($0 != .groups || hasGroups) }, id: \.self) { it in
+                it.label
             }
         }
         .listStyle(.sidebar)

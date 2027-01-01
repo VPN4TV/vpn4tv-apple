@@ -38,7 +38,7 @@ public final class StoreBilling: ObservableObject {
         /// no trial.
         public let trialDays: Int
         public let devices: Int
-        /// Nil only for the made-up terms of a simulator (samplePlans).
+        /// Nil only for the made-up terms of a debug build (samplePlans).
         let product: Product?
     }
 
@@ -130,7 +130,7 @@ public final class StoreBilling: ObservableObject {
     /// The terms on sale in the buyer's currency, week to year; a failure says
     /// why in words.
     public func plans() async -> Result<[Plan], Error> {
-        #if targetEnvironment(simulator)
+        #if DEBUG
             if let plans = Self.samplePlans { return .success(plans) }
         #endif
         do {
@@ -157,12 +157,13 @@ public final class StoreBilling: ObservableObject {
         }
     }
 
-    #if targetEnvironment(simulator)
-        /// A simulator has no App Store: the walks through the interface and
-        /// the pictures of the add-key page (SFIUITests) ask for terms at
-        /// made-up prices by a launch argument. Nothing can be bought by them.
+    #if DEBUG
+        /// A simulator has no App Store, nor has a debug build on the Mac: the
+        /// walks through the interface and the pictures of the add-key page
+        /// (SFIUITests) ask for terms at made-up prices by a launch argument.
+        /// Nothing can be bought by them.
         private static var samplePlans: [Plan]? {
-            guard UserDefaults.standard.bool(forKey: "vpn4tv.sample_plans") else { return nil }
+            guard UserDefaults.standard.bool(forKey: "vpn4tv.sample_plans") || Variant.screenshotMode else { return nil }
             let prices: [StorePlans.Term: Decimal] = [.week: 1.99, .month: 4.99, .halfYear: 25.99, .year: 43.99]
             return StorePlans.Term.allCases.map { term in
                 let price = prices[term] ?? 0

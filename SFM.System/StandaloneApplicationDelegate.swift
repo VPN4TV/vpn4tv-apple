@@ -10,7 +10,6 @@ class StandaloneApplicationDelegate: ApplicationDelegate {
         LibboxSetXPCDialer(CommandXPCDialer.shared)
         Task {
             await setupSystemExtension()
-            await HelperServiceManager.updateRootHelperIfNeeded()
             UserServiceEndpointPublisher.shared.start()
         }
     }

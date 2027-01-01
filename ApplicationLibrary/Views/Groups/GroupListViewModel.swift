@@ -15,17 +15,14 @@ public class GroupListViewModel: BaseViewModel {
 
     public func connect() {
         if Variant.screenshotMode {
+            let names: [(String, UInt16)] = [("DE11N", 56), ("DE11H", 54), ("NL10H", 60), ("NL10N", 87), ("EE13N", 61), ("FR10N", 78),
+                                             ("GB10N", 79), ("AT89N", 93), ("PL16N", 174), ("US11N", 162), ("US11H", 161)]
+            let servers = names.map { OutboundGroupItem(tag: $0.0, type: "VLESS", urlTestTime: .now, urlTestDelay: $0.1) }
             groups = [
-                OutboundGroup(tag: "my_group", type: "selector", selected: "server", selectable: true, isExpand: true, items: [
-                    OutboundGroupItem(tag: "server", type: "Shadowsocks", urlTestTime: .now, urlTestDelay: 10),
-                    OutboundGroupItem(tag: "server2", type: "WireGuard", urlTestTime: .now, urlTestDelay: 20),
-                    OutboundGroupItem(tag: "auto", type: "URLTest", urlTestTime: .now, urlTestDelay: 30),
-                ]),
-                OutboundGroup(tag: "Auto", type: "urltest", selected: "Tokyo", selectable: true, isExpand: false, items: [
-                    OutboundGroupItem(tag: "Tokyo", type: "Shadowsocks", urlTestTime: .now, urlTestDelay: 10),
-                    OutboundGroupItem(tag: "Singapore", type: "VMess", urlTestTime: .now, urlTestDelay: 20),
-                    OutboundGroupItem(tag: "Hong Kong", type: "Trojan", urlTestTime: .now, urlTestDelay: 15),
-                ]),
+                OutboundGroup(tag: "select", type: "selector", selected: "auto", selectable: true, isExpand: true, items: [
+                    OutboundGroupItem(tag: "auto", type: "URLTest", urlTestTime: .now, urlTestDelay: 54),
+                ] + servers),
+                OutboundGroup(tag: "auto", type: "urltest", selected: "DE11H", selectable: false, isExpand: false, items: servers),
             ]
             isLoading = false
         }

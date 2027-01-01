@@ -100,6 +100,10 @@ public struct VPN4TVHomeView: View {
 
         @FocusState private var focus: HomeFocus?
     #endif
+    #if os(macOS)
+        /// The page chosen in the sidebar.
+        @Environment(\.selection) private var selection
+    #endif
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var horizontalSizeClass
         @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -789,7 +793,13 @@ public struct VPN4TVHomeView: View {
                     .accessibilityIdentifier("vpn4tv.servers")
             } else {
                 Button {
-                    showServers = true
+                    #if os(macOS)
+                        // VPN4TV: a page of the sidebar there, no sheet over
+                        // the window for what stands beside it.
+                        selection.wrappedValue = .groups
+                    #else
+                        showServers = true
+                    #endif
                 } label: {
                     serverLabelContent(group, opens: true)
                 }
@@ -1488,7 +1498,31 @@ public struct VPN4TVHomeView: View {
         showOnboarding = true
     }
 
+    #if DEBUG
+        /// VPN4TV: a key and its servers made up for pictures of the app
+        /// (-FASTLANE_SNAPSHOT); `-vpn4tv.shot servers|buy|keys` opens a sheet.
+        private func showSample() {
+            profiles = [Profile(id: 1, name: "VPN4TV Premium", type: .remote, path: "", remoteURL: "https://api.vpn4tv.com/", lastUpdated: Date())]
+            profilesLoaded = true
+            selectedProfileID = 1
+            environments.emptyProfiles = false
+            subscriptionInfo = try? JSONDecoder().decode(SubscriptionUserInfo.self, from: Data(#"{"expireEpochSec":1830124800}"#.utf8))
+            switch UserDefaults.standard.string(forKey: "vpn4tv.shot") {
+            case "servers": showServers = true
+            case "buy": showOnboarding = true
+            case "keys": showProfiles = true
+            default: break
+            }
+        }
+    #endif
+
     private func reload() async {
+        #if DEBUG
+            if Variant.screenshotMode {
+                showSample()
+                return
+            }
+        #endif
         // VPN4TV: before the list is read: a key that comes meanwhile is not
         // in it, and its own reload follows (profileUpdate).
         let keysBefore = KeyArrivals.shared.count

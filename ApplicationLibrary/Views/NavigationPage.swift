@@ -58,7 +58,8 @@ public extension NavigationPage {
             return String(localized: "Home")
         #if os(macOS)
             case .groups:
-                return String(localized: "Groups")
+                // VPN4TV: what one chooses there (VPN4TVServersPage).
+                return String(localized: "Servers")
             case .connections:
                 return String(localized: "Connections")
         #endif
@@ -78,9 +79,9 @@ public extension NavigationPage {
             return "house"
         #if os(macOS)
             case .groups:
-                return "rectangle.3.group.fill"
+                return "server.rack"
             case .connections:
-                return "list.bullet.rectangle.portrait.fill"
+                return "arrow.left.arrow.right"
         #endif
         case .logs:
             return "list.bullet.rectangle"
@@ -97,7 +98,7 @@ public extension NavigationPage {
                 DashboardView()
             #if os(macOS)
                 case .groups:
-                    GroupListView()
+                    VPN4TVServersPage()
                 case .connections:
                     ConnectionListView()
             #endif

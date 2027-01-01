@@ -7,6 +7,9 @@ struct Application: App {
     @NSApplicationDelegateAdaptor private var appDelegate: ApplicationDelegate
 
     init() {
+        #if DEBUG
+            WindowSnapshot.prepare()
+        #endif
         ScreenshotLocalization.applyIfNeeded()
     }
 
