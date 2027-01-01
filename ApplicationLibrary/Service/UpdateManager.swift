@@ -28,19 +28,31 @@
         public func start(present: @escaping () async -> Void) {
             guard daily == nil else { return }
             daily = Task { [weak self] in
+                // By the clock, looked at every hour: a wait does not run on
+                // while the Mac sleeps, and a check without a network (at login)
+                // is made again within the hour.
+                var checked = Date.distantPast
                 while !Task.isCancelled {
-                    if await SharedPreferences.checkUpdateEnabled.get(), await self?.findNew() == true {
-                        await present()
+                    if abs(checked.timeIntervalSinceNow) >= 24 * 3600, await SharedPreferences.checkUpdateEnabled.get(),
+                       let new = await self?.findNew()
+                    {
+                        checked = Date()
+                        if new { await present() }
                     }
-                    try? await Task.sleep(nanoseconds: 24 * 3600 * NSEC_PER_SEC)
+                    try? await Task.sleep(nanoseconds: 3600 * NSEC_PER_SEC)
                 }
             }
         }
 
-        /// A version the person has not been shown yet.
-        private func findNew() async -> Bool {
-            guard let info = try? await check(tells: false) else { return false }
-            return await SharedPreferences.lastShownUpdateVersion.get() != info.versionName
+        /// Whether there is a version the person has not been shown yet; nil
+        /// when the feed could not be read.
+        private func findNew() async -> Bool? {
+            do {
+                guard let info = try await check(tells: false) else { return false }
+                return await SharedPreferences.lastShownUpdateVersion.get() != info.versionName
+            } catch {
+                return nil
+            }
         }
 
         /// By hand from the settings; `tells`: a failure is shown.
