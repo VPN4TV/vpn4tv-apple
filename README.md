@@ -1,10 +1,20 @@
-# sing-box-for-apple
+# VPN4TV for iPhone, iPad, Apple TV and Mac
 
-Experimental iOS/macOS/tvOS client for sing-box, the universal proxy platform.
+VPN client for iOS, iPadOS, tvOS and macOS. A fork of [sing-box-for-apple](https://github.com/SagerNet/sing-box-for-apple) with the core and the protocol bridges of VPN4TV. It works with VPN4TV keys and with the keys of other providers.
 
-## Documentation
+- Privacy policy: [vpn4tv.com/privacy](https://vpn4tv.com/privacy)
+- Support: [t.me/vpn4tv_support](https://t.me/vpn4tv_support), info@vpn4tv.com
+- Also for [Android and Android TV](https://github.com/VPN4TV/vpn4tv-native) and for [Windows, macOS and Linux](https://github.com/VPN4TV/vpn4tv-desktop)
 
-[SFI](https://sing-box.sagernet.org/installation/clients/sfi/) | [SFM](https://sing-box.sagernet.org/installation/clients/sfm/)
+## Building
+
+1. `Libbox.xcframework`, the core. Clone [sing-box-xhttp](https://github.com/VPN4TV/sing-box-xhttp) next to this folder and run there:
+   ```bash
+   go run ./cmd/internal/build_libbox -target apple -platform ios,tvos,macos
+   ```
+   It puts the framework into this folder.
+2. `VPN4TVTrustTunnel.xcframework`, the TrustTunnel bridge, from [trusttunnel-client](https://github.com/VPN4TV/trusttunnel-client).
+3. Open `sing-box.xcodeproj` and set your own team and `BASE_PACKAGE_IDENTIFIER`. The schemes: `SFI` for iPhone and iPad, `SFT` for Apple TV, `SFM` for the Mac.
 
 ## License
 
