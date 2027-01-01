@@ -198,6 +198,9 @@ private struct LogViewContent: View {
                     #else
                         // The share picker of macOS offers no Save or Copy.
                         LogSaveMenu(dataModel: viewModel.dataModel)
+                        // VPN4TV: where Android and the desktop program have it;
+                        // in Settings › Diagnostics nobody looked for it.
+                        SendToSupportButton(inToolbar: true)
                     #endif
                 }
             }

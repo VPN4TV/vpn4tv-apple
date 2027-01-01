@@ -88,15 +88,42 @@ public struct SendToSupportButton: View {
         @State private var copiedReset: Task<Void, Never>?
     #endif
 
-    public init() {}
+    /// VPN4TV: in the Logs toolbar: a symbol with its title for VoiceOver and
+    /// the pointer, the code in an alert.
+    private let inToolbar: Bool
+
+    public init(inToolbar: Bool = false) {
+        self.inToolbar = inToolbar
+    }
 
     public var body: some View {
-        sendButton
-        #if os(iOS)
-            if let sentCode {
-                sentRows(sentCode)
+        if inToolbar {
+            toolbarButton
+        } else {
+            sendButton
+            #if os(iOS)
+                if let sentCode {
+                    sentRows(sentCode)
+                }
+            #endif
+        }
+    }
+
+    private var toolbarButton: some View {
+        Button {
+            Task { await send() }
+        } label: {
+            if sending {
+                ProgressView().controlSize(.small)
+            } else {
+                Label("Send to Support", systemImage: "paperplane")
             }
+        }
+        #if os(macOS)
+        .help("Send to Support")
         #endif
+        .disabled(sending)
+        .alert($alert)
     }
 
     private var sendButton: some View {

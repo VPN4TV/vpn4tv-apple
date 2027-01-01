@@ -79,6 +79,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
     /// How long a stop waits for a start or reload under way to let go. One
     /// stuck in the core must not hold the stop; its watchdog deals with it.
     static let stopWait: TimeInterval = 5
+    /// VPN4TV: how long a stop waits for the command server to close.
+    private static let serverCloseWait: TimeInterval = 1
     /// VPN4TV: the longest a whole stop takes: stopWait, then closing the core
     /// and the bridges, and the system's own delay in reporting the tunnel
     /// down. The app's restart() waits this long for it (ExtensionProfile),
@@ -878,17 +880,32 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // stop waits for it to let go, but not for long (stopWait).
         stopping = true
         session.setPhase("stopping")
+        // VPN4TV: how long each step took, in the system's log: a disconnect on
+        // the Mac that took twenty seconds left no trace of what it waited for.
+        let began = ProcessInfo.processInfo.systemUptime
+        var steps: [String] = []
+        func step(_ name: String) {
+            steps.append("\(name) \(Int((ProcessInfo.processInfo.systemUptime - began) * 1000))")
+        }
+        defer { Self.logger.notice("stopped, ms from the command: \(steps.joined(separator: ", "), privacy: .public)") }
         let ownsGate = await lifecycleGate.acquire(timeout: Self.stopWait)
+        step("gate")
         defer {
             if ownsGate { lifecycleGate.release() }
         }
         stopService()
+        step("service")
         // VPN4TV: the record's last write, while the core's kept lines are still there.
         journal.end("stopped (\(Self.describe(reason)))")
+        step("journal")
         if let server = commandServer {
             try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC)
-            server.close()
             commandServer = nil
+            // VPN4TV: the server waits for a connection that has said nothing
+            // yet, two minutes if need be (gRPC's handshake). Not the
+            // disconnect: what is left of it ends by itself.
+            let inTime = await BlockingIO.run(atMost: Self.serverCloseWait) { server.close() }
+            step(inTime ? "server" : "server (still closing)")
         }
         #if os(macOS)
             if Variant.useSystemExtension {
@@ -907,6 +924,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         reloadSystemSurfaces()
         // VPN4TV: the session ended in order.
         session.end()
+        step("end")
     }
 
     override open func handleAppMessage(_ messageData: Data) async -> Data? {

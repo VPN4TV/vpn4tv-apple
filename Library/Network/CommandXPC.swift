@@ -167,7 +167,11 @@
                 ])
             }
 
-            return FileHandle(fileDescriptor: fd, closeOnDealloc: false)
+            // VPN4TV: the app gets a copy of its own with the reply, this one is
+            // closed with the handle. Kept open, it hid from the command server
+            // that the app had gone, one more descriptor for every connection of
+            // a process that lives on between sessions.
+            return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         }
     }
 
