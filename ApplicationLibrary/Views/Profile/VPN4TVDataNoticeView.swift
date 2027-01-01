@@ -109,15 +109,19 @@ public struct VPN4TVDataNoticeView: View {
     private static let crashReportsIndex = 2
 
     #if os(tvOS)
+        // In Settings the page begins under its title, 302 points from the top:
+        // closer rows there, or the longest languages end below the screen's
+        // edge, and the focus, which alone scrolls, has nothing above the policy
+        // to come back up with.
         private var tvContent: some View {
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: onContinue == nil ? 32 : 48) {
                 if onContinue != nil {
                     Text("Data VPN4TV Uses")
                         .font(.title2).fontWeight(.bold)
                         .accessibilityAddTraits(.isHeader)
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 64, alignment: .top), GridItem(.flexible(), alignment: .top)],
-                          alignment: .leading, spacing: 44)
+                          alignment: .leading, spacing: onContinue == nil ? 36 : 44)
                 {
                     ForEach(Self.items.indices, id: \.self) { index in
                         let item = Self.items[index]
@@ -135,7 +139,7 @@ public struct VPN4TVDataNoticeView: View {
                     }
                 }
             }
-            .frame(maxWidth: 1500)
+            .frame(maxWidth: 1700)
             .frame(maxWidth: .infinity, maxHeight: onContinue == nil ? nil : .infinity)
             .onAppear {
                 if onContinue != nil {
