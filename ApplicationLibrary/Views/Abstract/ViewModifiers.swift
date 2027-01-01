@@ -3,10 +3,14 @@ import SwiftUI
 public struct PlatformSheetSize {
     let minWidth: CGFloat
     let minHeight: CGFloat
+    /// VPN4TV: the iPad's sheet takes this size too (iOS 18), instead of the
+    /// system's own, which is narrower. A phone's sheet has none.
+    let isSizedOnPad: Bool
 
-    public init(minWidth: CGFloat, minHeight: CGFloat) {
+    public init(minWidth: CGFloat, minHeight: CGFloat, isSizedOnPad: Bool = false) {
         self.minWidth = minWidth
         self.minHeight = minHeight
+        self.isSizedOnPad = isSizedOnPad
     }
 
     public static let `default` = PlatformSheetSize(minWidth: 500, minHeight: 400)
@@ -45,6 +49,7 @@ private struct PlatformSheetModifier<SheetContent: View>: ViewModifier {
                 NavigationStackCompat {
                     self.content()
                 }
+                .sizedOnPad(size)
             }
         #elseif os(macOS)
             content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
@@ -76,6 +81,7 @@ private struct PlatformSheetItemModifier<Item: Identifiable, SheetContent: View>
                 NavigationStackCompat {
                     self.content(item)
                 }
+                .sizedOnPad(size)
             }
         #elseif os(macOS)
             content.sheet(item: $item, onDismiss: onDismiss) { item in
@@ -94,6 +100,28 @@ private struct PlatformSheetItemModifier<Item: Identifiable, SheetContent: View>
         #endif
     }
 }
+
+#if os(iOS)
+    private extension View {
+        @ViewBuilder
+        func sizedOnPad(_ size: PlatformSheetSize) -> some View {
+            if #available(iOS 18.0, *), size.isSizedOnPad {
+                presentationSizing(SheetSizing(size: CGSize(width: size.minWidth, height: size.minHeight)))
+            } else {
+                self
+            }
+        }
+    }
+
+    @available(iOS 18.0, *)
+    private struct SheetSizing: PresentationSizing {
+        let size: CGSize
+
+        func proposedSize(for _: PresentationSizingRoot, context _: PresentationSizingContext) -> ProposedViewSize {
+            ProposedViewSize(size)
+        }
+    }
+#endif
 
 #if os(tvOS)
     private extension View {
@@ -202,6 +230,44 @@ public extension View {
     func cardStyle() -> some View {
         modifier(CardStyleModifier())
     }
+
+    /// VPN4TV: a card on a grouped background, as a section of the system's
+    /// grouped lists; on the TV and the Mac with an edge, where the background
+    /// alone would not show it.
+    func vpn4tvCard(radius: CGFloat = 14) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        #if os(iOS)
+            return background(Color(uiColor: .secondarySystemGroupedBackground), in: shape)
+        #elseif os(macOS)
+            return background(Color(nsColor: .controlBackgroundColor), in: shape)
+                .overlay(shape.strokeBorder(Color(nsColor: .separatorColor)))
+        #else
+            return background(Color.primary.opacity(0.1), in: shape)
+        #endif
+    }
+
+    /// VPN4TV: a page that fits does not move under a finger (iOS 16.4).
+    @ViewBuilder
+    func vpn4tvBouncesWhenNeeded() -> some View {
+        if #available(iOS 16.4, macOS 13.3, tvOS 16.4, *) {
+            scrollBounceBehavior(.basedOnSize)
+        } else {
+            self
+        }
+    }
+
+    #if !os(tvOS)
+        /// VPN4TV: a popover stays one on a phone, where it became a second
+        /// sheet over the first (HIG, sheets: one at a time).
+        @ViewBuilder
+        func vpn4tvStaysPopover() -> some View {
+            if #available(iOS 16.4, macOS 13.3, *) {
+                presentationCompactAdaptation(.popover)
+            } else {
+                self
+            }
+        }
+    #endif
 }
 
 private struct CardStyleModifier: ViewModifier {

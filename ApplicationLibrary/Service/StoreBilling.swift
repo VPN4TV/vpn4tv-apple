@@ -31,11 +31,15 @@ public final class StoreBilling: ObservableObject {
         /// The price of each renewal, as the App Store formats it in the
         /// buyer's currency.
         public let price: String
+        /// What a month of a longer term comes to, beside its full price
+        /// (HIG, in-app purchase); nil for a week and a month.
+        public let monthly: String?
         /// Free days before the first payment; 0 when this Apple account gets
         /// no trial.
         public let trialDays: Int
         public let devices: Int
-        let product: Product
+        /// Nil only for the made-up terms of a simulator (samplePlans).
+        let product: Product?
     }
 
     /// What became of a purchase, for the screen that started it.
@@ -126,6 +130,9 @@ public final class StoreBilling: ObservableObject {
     /// The terms on sale in the buyer's currency, week to year; a failure says
     /// why in words.
     public func plans() async -> Result<[Plan], Error> {
+        #if targetEnvironment(simulator)
+            if let plans = Self.samplePlans { return .success(plans) }
+        #endif
         do {
             let products = try await Product.products(for: StorePlans.productIDs)
                 .filter { $0.subscription != nil }
@@ -140,13 +147,32 @@ public final class StoreBilling: ObservableObject {
                 if eligible, let offer = product.subscription?.introductoryOffer, offer.paymentMode == .freeTrial {
                     trial = StorePlans.days(offer.period.value * offer.periodCount, Self.unit(offer.period.unit))
                 }
-                return Plan(id: product.id, term: term, price: product.displayPrice, trialDays: trial,
+                let months = term?.months ?? 0
+                let monthly = months > 1 ? (product.price / Decimal(months)).formatted(product.priceFormatStyle) : nil
+                return Plan(id: product.id, term: term, price: product.displayPrice, monthly: monthly, trialDays: trial,
                             devices: term?.devices ?? 0, product: product)
             })
         } catch {
             return .failure(error)
         }
     }
+
+    #if targetEnvironment(simulator)
+        /// A simulator has no App Store: the walks through the interface and
+        /// the pictures of the add-key page (SFIUITests) ask for terms at
+        /// made-up prices by a launch argument. Nothing can be bought by them.
+        private static var samplePlans: [Plan]? {
+            guard UserDefaults.standard.bool(forKey: "vpn4tv.sample_plans") else { return nil }
+            let prices: [StorePlans.Term: Decimal] = [.week: 1.99, .month: 4.99, .halfYear: 25.99, .year: 43.99]
+            return StorePlans.Term.allCases.map { term in
+                let price = prices[term] ?? 0
+                let style = Decimal.FormatStyle.Currency(code: "USD")
+                return Plan(id: term.rawValue, term: term, price: price.formatted(style),
+                            monthly: term.months > 1 ? (price / Decimal(term.months)).formatted(style) : nil,
+                            trialDays: 3, devices: term.devices, product: nil)
+            }
+        }
+    #endif
 
     private static func unit(_ unit: Product.SubscriptionPeriod.Unit) -> StorePlans.Unit {
         switch unit {
@@ -184,9 +210,10 @@ public final class StoreBilling: ObservableObject {
     /// subscription this account already has is replaced by the App Store
     /// itself: all four are one group.
     public func buy(_ plan: Plan) async {
+        guard let product = plan.product else { return events.send(.cancelled) }
         do {
             let token = await StoreKeys.accountToken()
-            switch try await plan.product.purchase(options: [.appAccountToken(token)]) {
+            switch try await product.purchase(options: [.appAccountToken(token)]) {
             case let .success(result):
                 events.send(.processing)
                 await take(result, from: .purchase)

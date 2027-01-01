@@ -302,7 +302,7 @@ public struct VPN4TVHomeView: View {
         // not a lone Done: nothing in these sheets waits to be confirmed (a
         // server or a key applies when tapped, a key from the bot closes the
         // sheet itself) — HIG, sheets.
-        .platformSheet(isPresented: $showOnboarding, size: .init(minWidth: 520, minHeight: 500), onDismiss: { Task { await reload() } }) { [keysBeforeOnboarding] in
+        .platformSheet(isPresented: $showOnboarding, size: VPN4TVOnboardingView.sheetSize, onDismiss: { Task { await reload() } }) { [keysBeforeOnboarding] in
             VPN4TVOnboardingView(keysBefore: keysBeforeOnboarding)
                 .environmentObject(environments)
             #if !os(tvOS)

@@ -62,12 +62,29 @@ final class VPN4TVPurchaseFocusTests: XCTestCase {
         capture("4 up from close")
         XCTAssertFalse(close.hasFocus, "the focus does not leave «Close»")
 
-        let week = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Week'")).firstMatch
-        guard week.exists else { return }
-        for _ in 0 ..< 10 where !week.hasFocus {
+        // The other column: one's own key over the local network.
+        let local = app.buttons["Add over Local Network"]
+        for _ in 0 ..< 10 where !restore.hasFocus && !local.hasFocus {
             press(.up)
         }
-        capture("5 first term")
-        XCTAssertTrue(week.hasFocus, "the first term is not reached going up")
+        if !local.hasFocus { press(.right) }
+        capture("5 the other column")
+        XCTAssertTrue(local.hasFocus, "«Add over Local Network» is not reached from the prices")
+        press(.down)
+        capture("6 down from the other column")
+        XCTAssertTrue(close.hasFocus, "«Close» is not reached from «Add over Local Network»")
+        press(.up)
+        press(.left)
+
+        let first = app.buttons["vpn4tv.plan.p1y"]
+        guard first.exists else { return }
+        for _ in 0 ..< 10 where !first.hasFocus {
+            press(.up)
+        }
+        capture("7 first term")
+        XCTAssertTrue(first.hasFocus, "the first term is not reached going up")
+        press(.right)
+        capture("8 right from the first term")
+        XCTAssertTrue(local.hasFocus, "«Add over Local Network» is not reached from the first term")
     }
 }

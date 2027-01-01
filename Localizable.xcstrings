@@ -1,6 +1,64 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ a month": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ شهريًا"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ al mes"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ماهی %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ por mês"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ por mês"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ в месяц"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ на місяць"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每月 %@"
+          }
+        }
+      }
+    },
     "After a crash: the device model, the system and app versions and the error text, without account data or traffic. Kept up to 90 days.": {
       "localizations": {
         "ru": {
@@ -872,6 +930,64 @@
         }
       }
     },
+    "After the free days the price shown is charged. The subscription renews by itself until you cancel it in your Apple account's subscriptions.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد الأيام المجانية يُخصم السعر المبيَّن. يتجدّد الاشتراك تلقائيًا إلى أن تلغيه من اشتراكات حساب Apple الخاص بك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de los días gratis se cobra el precio indicado. La suscripción se renueva sola hasta que la canceles en las suscripciones de tu cuenta de Apple."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پس از روزهای رایگان، مبلغ نشان‌داده‌شده کسر می‌شود. اشتراک خودکار تمدید می‌شود تا زمانی که آن را در اشتراک‌های حساب Apple خود لغو کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois dos dias grátis, é cobrado o preço indicado. A assinatura é renovada sozinha até você cancelá-la nas assinaturas da sua conta Apple."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depois dos dias grátis, é cobrado o preço indicado. A subscrição renova-se sozinha até a cancelar nas subscrições da sua conta Apple."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "После бесплатных дней спишется указанная цена. Подписка продлевается сама, пока вы не отмените её в подписках своего аккаунта Apple."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Після безкоштовних днів буде списано вказану ціну. Підписка поновлюється сама, доки ви не скасуєте її в підписках свого облікового запису Apple."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免费天数结束后将按所示价格扣款。订阅会自动续订，直到您在 Apple 账户的订阅中取消。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免費天數結束後將依所示價格扣款。訂閱會自動續訂，直到您在 Apple 帳號的訂閱項目中取消。"
+          }
+        }
+      }
+    },
     "All": {
       "localizations": {
         "fa": {
@@ -1336,6 +1452,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "اطلب المفتاح من @VPN4TV_Bot مجددًا."
+          }
+        }
+      }
+    },
+    "Ask the Telegram bot for the key again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اطلب المفتاح من بوت تيليجرام مجددًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a pedir la clave al bot de Telegram."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دوباره کلید را از ربات تلگرام بخواهید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peça a chave de novo ao bot do Telegram."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peça a chave de novo ao bot do Telegram."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попросите ключ у Telegram-бота ещё раз."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попросіть ключ у Telegram-бота ще раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请再次向 Telegram 机器人索取密钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請再次向 Telegram 機器人索取金鑰。"
           }
         }
       }
@@ -17053,6 +17227,64 @@
         }
       }
     },
+    "Paste a Key": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لصق مفتاح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pegar una clave"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "چسباندن کلید"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colar uma chave"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colar uma chave"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставить ключ"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставити ключ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴密钥"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "貼上金鑰"
+          }
+        }
+      }
+    },
     "Path": {
       "localizations": {
         "fa": {
@@ -17398,6 +17630,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "جارٍ التجهيز"
+          }
+        }
+      }
+    },
+    "Privacy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخصوصية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidad"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حریم خصوصی"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidade"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacidade"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конфиденциальность"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Конфіденційність"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隱私權"
           }
         }
       }
@@ -19479,6 +19769,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "مسح رمز QR"
+          }
+        }
+      }
+    },
+    "Scan the QR code with a phone, or enter this code at api.vpn4tv.com": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح رمز QR بالهاتف، أو أدخل هذا الرمز على api.vpn4tv.com"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escanea el código QR con un teléfono o introduce este código en api.vpn4tv.com"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کد QR را با گوشی اسکن کنید یا این کد را در api.vpn4tv.com وارد کنید"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leia o código QR com um celular ou digite este código em api.vpn4tv.com"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leia o código QR com um telemóvel ou introduza este código em api.vpn4tv.com"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отсканируйте QR телефоном или введите этот код на api.vpn4tv.com"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відскануйте QR телефоном або введіть цей код на api.vpn4tv.com"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用手机扫描二维码，或在 api.vpn4tv.com 输入此代码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用手機掃描 QR 碼，或在 api.vpn4tv.com 輸入此代碼"
           }
         }
       }
@@ -22875,61 +23223,118 @@
         }
       }
     },
-    "Telegram unavailable? Add a key another way:": {
-      "extractionState": "manual",
+    "Telegram on Another Device": {
       "localizations": {
-        "ru": {
+        "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram недоступен? Добавьте ключ другим способом:"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法使用 Telegram？用其他方式添加密钥："
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "無法使用 Telegram？用其他方式新增金鑰："
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تلگرام در دسترس نیست؟ کلید را به روش دیگری اضافه کنید:"
+            "value": "تيليجرام على جهاز آخر"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Telegram no está disponible? Agrega una clave de otra forma:"
+            "value": "Telegram en otro dispositivo"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلگرام در دستگاه دیگر"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram indisponível? Adicione uma chave de outra forma:"
+            "value": "Telegram em outro dispositivo"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram indisponível? Adicione uma chave de outra forma:"
+            "value": "Telegram noutro dispositivo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram на другом устройстве"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telegram недоступний? Додайте ключ іншим способом:"
+            "value": "Telegram на іншому пристрої"
           }
         },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在其他设备上使用 Telegram"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在其他裝置上使用 Telegram"
+          }
+        }
+      }
+    },
+    "Telegram unavailable? Add a key another way.": {
+      "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تيليجرام غير متاح؟ أضف مفتاحًا بطريقة أخرى:"
+            "value": "تيليجرام غير متاح؟ أضف مفتاحًا بطريقة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Telegram no está disponible? Agrega una clave de otra forma."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلگرام در دسترس نیست؟ کلید را به روش دیگری اضافه کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram indisponível? Adicione uma chave de outra forma."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram indisponível? Adicione uma chave de outra forma."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram недоступен? Добавьте ключ другим способом."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telegram недоступний? Додайте ключ іншим способом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用 Telegram？请用其他方式添加密钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法使用 Telegram？請用其他方式新增金鑰。"
           }
         }
       }
@@ -22988,6 +23393,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "نوع الطرفية"
+          }
+        }
+      }
+    },
+    "Terms": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشروط"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Términos"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شرایط"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termos"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условия"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Умови"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条款"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "條款"
           }
         }
       }
@@ -42865,61 +43328,61 @@
         }
       }
     },
-    "Already have a key? Get it from Telegram": {
+    "Already have a subscription or your own key?": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Уже есть ключ? Получите его в Telegram"
+            "value": "Уже есть подписка или свой ключ?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Ya tienes una clave? Recíbela por Telegram"
+            "value": "¿Ya tienes una suscripción o tu propia clave?"
           }
         },
         "fa": {
           "stringUnit": {
             "state": "translated",
-            "value": "از قبل کلید دارید؟ آن را از تلگرام بگیرید"
+            "value": "از قبل اشتراک یا کلید خودتان را دارید؟"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已有密钥？通过 Telegram 获取"
+            "value": "已有订阅或自己的密钥？"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已有金鑰？透過 Telegram 取得"
+            "value": "已有訂閱或自己的金鑰？"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Já tem uma chave? Receba-a pelo Telegram"
+            "value": "Já tem uma assinatura ou sua própria chave?"
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Já tem uma chave? Receba-a pelo Telegram"
+            "value": "Já tem uma subscrição ou a sua própria chave?"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Уже маєте ключ? Отримайте його в Telegram"
+            "value": "Уже маєте підписку або свій ключ?"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هل لديك مفتاح بالفعل؟ احصل عليه من Telegram"
+            "value": "هل لديك اشتراك أو مفتاحك الخاص بالفعل؟"
           }
         }
       }
@@ -43156,65 +43619,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "شراء أو إضافة مفتاح ←"
-          }
-        }
-      }
-    },
-    "Set Up Conveniently via Telegram": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Настроить удобно через Телеграм"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar fácilmente por Telegram"
-          }
-        },
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "راه‌اندازی آسان از طریق تلگرام"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通过 Telegram 轻松设置"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "透過 Telegram 輕鬆設定"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar de forma prática pelo Telegram"
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Configurar de forma prática pelo Telegram"
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Зручно налаштувати через Telegram"
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الإعداد بسهولة عبر تيليجرام"
           }
         }
       }
@@ -43845,13 +44249,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld día gratis primero"
+                  "value": "%lld día gratis"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld días gratis primero"
+                  "value": "%lld días gratis"
                 }
               }
             }
@@ -43905,13 +44309,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Primeiro, %lld dia grátis"
+                  "value": "%lld dia grátis"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Primeiro, %lld dias grátis"
+                  "value": "%lld dias grátis"
                 }
               }
             }
@@ -43923,13 +44327,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Primeiro, %lld dia grátis"
+                  "value": "%lld dia grátis"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Primeiro, %lld dias grátis"
+                  "value": "%lld dias grátis"
                 }
               }
             }

@@ -28,6 +28,17 @@ public enum StorePlans {
             }
         }
 
+        /// Whole months in the term, to say what one of them costs; 0 for a
+        /// week.
+        public var months: Int {
+            switch self {
+            case .week: 0
+            case .month: 1
+            case .halfYear: 6
+            case .year: 12
+            }
+        }
+
         public var productID: String { StorePlans.productPrefix + rawValue }
     }
 

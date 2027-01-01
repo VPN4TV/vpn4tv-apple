@@ -36,7 +36,7 @@
         }
 
         private func launch(noticeRead: Bool) {
-            app.launchArguments = ["-vpn4tv.ui_tests", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            app.launchArguments = ["-vpn4tv.ui_tests", "YES", "-vpn4tv.sample_plans", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
             if noticeRead {
                 app.launchArguments += ["-vpn4tv.data_notice_shown", "YES"]
             }
@@ -163,6 +163,40 @@
             Thread.sleep(forTimeInterval: 4)
             capture("the question")
             XCTAssertTrue(question.exists, "the question went away by itself")
+        }
+
+        /// Somebody who has a key and no link: «Paste» is on the page with the
+        /// prices, and a key pasted there is one like any other.
+        func testOnesOwnKey() {
+            launch(noticeRead: true)
+            XCTAssertTrue(window.waitForExistence(timeout: 20), "without a key the window opens by itself")
+            let paste = app.buttons["vpn4tv.pasteKey"]
+            XCTAssertTrue(wait(10) { paste.exists && paste.isHittable }, "no way to paste a key in sight")
+            paste.tap()
+            let field = app.textViews.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "no field to paste into")
+            field.tap()
+            field.typeText("http://127.0.0.1:18980/key-fast")
+            capture("one's own key")
+            let add = app.buttons["Add"]
+            XCTAssertTrue(wait(5) { add.exists && add.isEnabled })
+            add.tap()
+            XCTAssertTrue(wait(20) { homeWithKey && !window.exists }, "the key is not on Home, or something stands over it")
+            capture("the key came")
+        }
+
+        /// The code for another device popped up over the page when the key
+        /// came: both go.
+        func testKeyComesOverTheCode() {
+            launch(noticeRead: true)
+            let other = app.buttons["vpn4tv.otherDevice"]
+            XCTAssertTrue(wait(20) { other.exists && other.isHittable }, "no button for Telegram on another device")
+            other.tap()
+            XCTAssertTrue(app.buttons["Copy Code"].waitForExistence(timeout: 5), "the code did not pop up")
+            capture("the code")
+            open("key-slow")
+            XCTAssertTrue(wait(25) { homeWithKey && !window.exists }, "the code or the page stays over the key that came")
+            capture("the key came")
         }
 
         /// Without a link the window still opens by itself on a fresh install.

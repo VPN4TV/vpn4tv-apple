@@ -2,16 +2,27 @@ import Library
 import SwiftUI
 #if os(iOS)
     import UIKit
+#elseif os(macOS)
+    import AppKit
 #endif
 
-// VPN4TV: onboarding screen — show a QR to the Telegram bot + a typing code,
-// poll the backend, and save the pushed config as the active profile.
+// VPN4TV: the page for a key. Two parts on one page, on every device: buy one
+// in the App Store (VPN4TVPurchaseSection), or bring the one a person has: from
+// the Telegram bot (the QR, the code, the button), by a link or as text. Who
+// has a key already must not think that it is to be paid for again (HIG, in-app
+// purchase: «provide a sign-in option so people don't think they have to pay
+// multiple times»), so both parts are in sight. How they stand: KeyPageLayout.
+// The page polls the backend and saves the pushed config as the active profile.
 public struct VPN4TVOnboardingView: View {
     @EnvironmentObject private var environments: ExtensionEnvironments
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @StateObject private var viewModel: VPN4TVOnboardingViewModel
+    /// VPN4TV: the prices and a purchase under way: the page's own, so that
+    /// they stay when it is laid out anew (a phone turned, a window resized).
+    @StateObject private var purchase = VPN4TVPurchaseModel()
     /// VPN4TV: keys that come by other ways than this screen.
     @ObservedObject private var arrivals = KeyArrivals.shared
     /// The screen itself is shown, not one pushed over it (paste, the local
@@ -21,16 +32,23 @@ public struct VPN4TVOnboardingView: View {
     /// purchase comes first and the bot is the way to a key one already has
     /// (VPN4TVPurchaseSection; Android's inPlay).
     @ObservedObject private var billing = StoreBilling.shared
+    /// The person went for the key to the bot, or took the code for another
+    /// device: only then does the page say that it waits for the bot.
+    @State private var askedBot = false
     #if os(tvOS)
         /// VPN4TV: the page with our proxy for Telegram stands in the bot's place (never two codes side by side: nobody
         /// would know which one is for what).
         @State private var showsProxy = false
         @FocusState private var proxyFocus: ProxyButton?
         private enum ProxyButton { case ask, back }
-    #endif
-    #if os(iOS)
+    #else
+        /// The QR and the code for Telegram on another device, where the page
+        /// has no room for them (KeyPageLayout.showsCode).
+        @State private var showsCode = false
         @State private var codeCopied = false
         @State private var copiedReset: Task<Void, Never>?
+    #endif
+    #if os(iOS)
         /// VPN4TV: the key added or not, felt (VPN4TVHaptics).
         @State private var haptic = VPN4TVHapticTrigger()
     #endif
@@ -41,41 +59,412 @@ public struct VPN4TVOnboardingView: View {
         _viewModel = StateObject(wrappedValue: VPN4TVOnboardingViewModel(keysBefore: keysBefore))
     }
 
+    /// The sheet the page is laid out for where a sheet has a size of its own
+    /// (the iPad, the Mac): wide enough for the two parts side by side.
+    public static var sheetSize: PlatformSheetSize {
+        StoreBilling.shared.buysInStore
+            ? PlatformSheetSize(minWidth: 780, minHeight: 560, isSizedOnPad: true)
+            : PlatformSheetSize(minWidth: 520, minHeight: 500)
+    }
+
     /// VPN4TV: a key on its way by a link or from another app is being added
     /// as the bot's is.
     private var phase: VPN4TVOnboardingViewModel.Phase {
         arrivals.underWay > 0 && !viewModel.isDone ? .adding : viewModel.phase
     }
 
-    private var qr: some View {
-        ExternalQRCodeView(
-            content: viewModel.telegramURL,
-            foregroundColor: CGColor(gray: 0, alpha: 1),
-            backgroundColor: CGColor(gray: 1, alpha: 1)
-        )
+    /// The key is on its way in, or has come: the page has nothing to offer.
+    private var isSettled: Bool {
+        phase == .adding || viewModel.isDone
     }
 
-    private var codeText: some View {
-        Text(verbatim: viewModel.codeDisplay)
-            .font(.system(.title, design: .monospaced))
-            .fontWeight(.bold)
-            // One line always: a code broken over lines is misread.
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+    // MARK: - the page
+
+    public var body: some View {
+        // VPN4TV: one container around both states: the page on its own in an
+        // `if` would disappear when a key comes, which stops the polls.
+        ZStack {
+            #if os(tvOS)
+                tvPage
+            #else
+                if isSettled {
+                    outcome
+                        .padding()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    GeometryReader { proxy in
+                        page(KeyPageLayout(room: proxy.size, isLargeText: dynamicTypeSize.isAccessibilitySize))
+                    }
+                }
+            #endif
+        }
         #if os(iOS)
-            // VPN4TV: the code can be selected and copied (HIG, text views:
-            // let people copy noneditable text), for the site or another
-            // device's Telegram; the button under it copies it too.
-            .textSelection(.enabled)
+        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+        // VPN4TV: the task's name in the sheet's bar, beside its close
+        // button, so it stays while the content scrolls.
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
         #endif
+        .task { await billing.refreshCountry() }
+        // VPN4TV: while a key is being added the sheet stays (the import would
+        // go on without it, but the result would not be seen).
+        .interactiveDismissDisabled(phase == .adding)
+        .onAppear {
+            onScreen = true
+            // The bot's links and the polls say that the key is bought here.
+            viewModel.inStore = billing.buysInStore
+            viewModel.start(environments: environments)
+            viewModel.keysCame(arrivals.count)
+        }
+        .onDisappear {
+            onScreen = false
+            viewModel.stop()
+        }
+        .onReceive(arrivals.$count) { count in
+            if onScreen {
+                viewModel.keysCame(count)
+            }
+        }
+        .onChangeCompat(of: purchase.keyAdded) { added in
+            if added { viewModel.finishedByPurchase() }
+        }
+        .onChangeCompat(of: viewModel.isDone) { done in
+            guard done else { return }
+            // VPN4TV: the view model applied the new profile and scheduled its
+            // updates; "Key added!" stays a moment, as on Android.
+            Task {
+                try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
+                dismiss()
+            }
+        }
+        #if !os(tvOS)
+        .onChangeCompat(of: isSettled) { settled in
+            // What popped up goes with the page under it.
+            if settled { showsCode = false }
+        }
+        #endif
+        // VPN4TV: the outcome for VoiceOver, which the sheet's closing or
+        // a line on the page would not tell (HIG, VoiceOver ›
+        // navigation: report changes).
+        .onChangeCompat(of: viewModel.phase) { phase in
+            switch phase {
+            case .done:
+                VPN4TVAccessibility.announce(String(localized: "Key added!"))
+                #if os(iOS)
+                    haptic.play(.success)
+                #endif
+            case .failed:
+                VPN4TVAccessibility.announce(String(localized: "Couldn't Add the Key"))
+                #if os(iOS)
+                    haptic.play(.error)
+                #endif
+            default:
+                break
+            }
+        }
+        #if os(iOS)
+        .vpn4tvHaptics(haptic)
+        #endif
+        .onChangeCompat(of: scenePhase) { phase in
+            #if os(iOS)
+                // VPN4TV: the trip to the bot in Telegram (enterBackground).
+                switch phase {
+                case .background: viewModel.enterBackground()
+                case .active: viewModel.enterForeground()
+                default: break
+                }
+            #else
+                if phase == .active { viewModel.pokeOnResume() }
+            #endif
+            // Prices that did not come: the person may have been away for the
+            // network.
+            if phase == .active, billing.buysInStore, purchase.failure != nil { purchase.load() }
+        }
     }
 
-    #if os(iOS)
+    private var title: Text {
+        billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key")
+    }
+
+    #if !os(tvOS)
+        @ViewBuilder private func page(_ layout: KeyPageLayout) -> some View {
+            if !billing.buysInStore {
+                // The Mac build from outside the App Store: the bot and a pasted
+                // key, nothing to buy.
+                ScrollView {
+                    VStack(spacing: 16) {
+                        #if os(macOS)
+                            heading
+                        #endif
+                        purposeText
+                        failure
+                        ownKey(layout)
+                    }
+                    .padding(.horizontal, layout.margin)
+                    .padding(.vertical)
+                }
+                .vpn4tvBouncesWhenNeeded()
+            } else if layout.isSideBySide {
+                VStack(spacing: 12) {
+                    #if os(macOS)
+                        heading.padding(.top, 20)
+                    #endif
+                    failure
+                        .padding(.horizontal, layout.margin)
+                    HStack(alignment: .top, spacing: 0) {
+                        ScrollView {
+                            VPN4TVPurchaseSection(model: purchase)
+                                .padding(.leading, layout.margin)
+                                .padding(.trailing, KeyPageLayout.gap / 2)
+                                .padding(.bottom, 12)
+                        }
+                        ScrollView {
+                            ownKey(layout)
+                                .padding(.leading, KeyPageLayout.gap / 2)
+                                .padding(.trailing, layout.margin)
+                                .padding(.bottom, 12)
+                        }
+                    }
+                    .vpn4tvBouncesWhenNeeded()
+                }
+            } else {
+                ScrollView {
+                    VStack(spacing: layout.showsCode ? 40 : layout.isTight ? 18 : 24) {
+                        VStack(spacing: 12) {
+                            #if os(macOS)
+                                heading
+                            #endif
+                            failure
+                            VPN4TVPurchaseSection(model: purchase, isTight: layout.isTight)
+                        }
+                        ownKey(layout)
+                    }
+                    .padding(.horizontal, layout.margin)
+                    .padding(.bottom, 8)
+                }
+                .vpn4tvBouncesWhenNeeded()
+            }
+        }
+    #endif
+
+    private var heading: some View {
+        title
+            .font(.title2).fontWeight(.bold)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// VPN4TV: what the key is for, in one neutral line (HIG, managing
+    /// accounts: a brief description of the reasons for the requirement, in the
+    /// sign-in view). Where the key is sold the line under «Buy in the App
+    /// Store» says it.
+    private var purposeText: some View {
+        Text("You need a key to connect to VPN servers")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+    }
+
+    // MARK: - one's own key
+
+    #if !os(tvOS)
+        /// VPN4TV: the key a person has: from the bot, or pasted.
+        private func ownKey(_ layout: KeyPageLayout) -> some View {
+            VStack(alignment: .leading, spacing: layout.spacing) {
+                if billing.buysInStore {
+                    Text("Already have a subscription or your own key?")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if viewModel.showLanFallback {
+                    // VPN4TV: Android's fallback after the server could not be
+                    // reached three times: the other way is right here.
+                    Text("Telegram unavailable? Add a key another way.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if layout.hasButtonsInRow {
+                    HStack(spacing: 10) {
+                        telegramButton(layout)
+                        pasteButton("Paste a Key", layout)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    telegramButton(layout)
+                    pasteButton("Paste a Key or Link", layout)
+                }
+                if layout.showsCode || !billing.buysInStore {
+                    codeCard(isWide: !dynamicTypeSize.isAccessibilitySize)
+                } else {
+                    otherDeviceButton(layout)
+                }
+                VStack(spacing: layout.spacing) {
+                    status
+                    proxyButton
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        // VPN4TV: the Telegram app, else t.me in the browser: a tg:// link with
+        // no app to take it did nothing. Beside the prices it is as quiet as
+        // «Paste»; where nothing is sold, the bot is the way to a key.
+        @ViewBuilder private func telegramButton(_ layout: KeyPageLayout) -> some View {
+            let button = Button {
+                askedBot = true
+                open(viewModel.telegramDeepLink, else: viewModel.telegramWebURL)
+            } label: {
+                wayLabel(Text("Open Telegram"), layout)
+            }
+            .controlSize(.large)
+            .accessibilityIdentifier("vpn4tv.openTelegram")
+            if billing.buysInStore {
+                button.buttonStyle(.bordered).tint(.accentColor)
+            } else {
+                button.buttonStyle(.borderedProminent)
+            }
+        }
+
+        /// VPN4TV: a link or a key as text, always at hand (it was offered only
+        /// after the server could not be reached); a key added there closes
+        /// this page.
+        private func pasteButton(_ name: LocalizedStringKey, _ layout: KeyPageLayout) -> some View {
+            NavigationLink {
+                PasteImportView(onImported: { dismiss() })
+                    .environmentObject(environments)
+            } label: {
+                wayLabel(Text(name), layout)
+            }
+            .buttonStyle(.bordered)
+            // A fill of its own colour: grey, the system's own, reads as
+            // «off» beside the white rows.
+            .tint(.accentColor)
+            .controlSize(.large)
+            .accessibilityIdentifier("vpn4tv.pasteKey")
+        }
+
+        private func wayLabel(_ name: Text, _ layout: KeyPageLayout) -> some View {
+            name
+                .fontWeight(.medium)
+                .multilineTextAlignment(.center)
+                // A little lower than the system's large button on a small
+                // phone, and still 44 points.
+                .padding(.vertical, layout.isTight ? -3 : 0)
+                .frame(maxWidth: .infinity, maxHeight: layout.hasButtonsInRow ? .infinity : nil)
+        }
+
+        /// VPN4TV: the QR and the code for a Telegram that is on another device:
+        /// few need them on a phone, so they pop up over the page. Where the
+        /// system has no popover for a phone (before iOS 16.4), and with text
+        /// too large for one, they open under the button.
+        @ViewBuilder private func otherDeviceButton(_ layout: KeyPageLayout) -> some View {
+            let popsUp = Self.hasPopover && !dynamicTypeSize.isAccessibilitySize
+            Button {
+                askedBot = true
+                showsCode.toggle()
+            } label: {
+                Text("Telegram on Another Device")
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, minHeight: layout.isTight ? 30 : 36)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("vpn4tv.otherDevice")
+            .popover(isPresented: popsUp ? $showsCode : .constant(false)) {
+                codePopover(layout)
+                    .vpn4tvStaysPopover()
+            }
+            if showsCode, !popsUp {
+                codeCard(isWide: false)
+            }
+        }
+
+        private static var hasPopover: Bool {
+            if #available(iOS 16.4, macOS 13.3, *) { true } else { false }
+        }
+
+        /// The card on the page: the QR beside the code.
+        private func codeCard(isWide: Bool) -> some View {
+            Group {
+                if isWide {
+                    // The QR brings a white margin of its own.
+                    HStack(spacing: 6) {
+                        qr.frame(width: 132, height: 132)
+                        codeTexts(.leading, showsName: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.leading, -8)
+                } else {
+                    VStack(spacing: 12) {
+                        qr.frame(width: 180, height: 180)
+                        codeTexts(.center, showsName: false)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(14)
+            .vpn4tvCard()
+        }
+
+        private func codePopover(_ layout: KeyPageLayout) -> some View {
+            Group {
+                if layout.isLow {
+                    HStack(spacing: 16) {
+                        qr.frame(width: 150, height: 150)
+                        codeTexts(.leading, showsName: false)
+                            .frame(width: 230, alignment: .leading)
+                    }
+                } else {
+                    VStack(spacing: 12) {
+                        qr.frame(width: 190, height: 190)
+                        codeTexts(.center, showsName: false)
+                            .frame(width: 236)
+                    }
+                }
+            }
+            .padding(18)
+        }
+
+        // VPN4TV: the QR is for a phone's camera (not Telegram's scanner); the
+        // code works on the site. Where the key is bought in the app the code is
+        // not for the bot itself: the bot found by its name does not know that
+        // the person comes from the App Store and offers its own subscription.
+        private func codeTexts(_ side: HorizontalAlignment, showsName: Bool) -> some View {
+            VStack(alignment: side, spacing: 8) {
+                if !billing.buysInStore {
+                    Text("Send this code to @VPN4TV_Bot")
+                        .font(.headline)
+                } else if showsName {
+                    Text("Telegram on Another Device")
+                        .font(.headline)
+                }
+                if billing.buysInStore {
+                    Text("Scan the QR code with a phone, or enter this code at api.vpn4tv.com")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                codeText
+                if !billing.buysInStore {
+                    Text("or scan the QR with your phone")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Text("or enter it at api.vpn4tv.com")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                copyCodeButton
+            }
+            .multilineTextAlignment(side == .leading ? .leading : .center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+
         /// VPN4TV: copies the code's digits, without the spaces that group
         /// them on screen; «Скопировано» for a moment, VoiceOver included.
         private var copyCodeButton: some View {
             Button {
-                UIPasteboard.general.string = viewModel.code10
+                #if os(iOS)
+                    UIPasteboard.general.string = viewModel.code10
+                #else
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(viewModel.code10, forType: .string)
+                #endif
                 withAnimation { codeCopied = true }
                 VPN4TVAccessibility.announce(String(localized: "Copied"))
                 copiedReset?.cancel()
@@ -91,246 +480,234 @@ public struct VPN4TVOnboardingView: View {
                     Label("Copy Code", systemImage: "doc.on.doc")
                 }
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.borderless)
             .font(.footnote)
         }
-    #endif
 
-    // VPN4TV: Android's wording: the code goes to the bot; the QR is for a
-    // phone's camera (not Telegram's scanner); the code also works on the site.
-    // Where the key is bought in the app, the way to the bot is the QR and the
-    // button, whose link says that the person comes from the App Store. Found by
-    // its name, the bot does not know it and offers its own subscription.
-    private var sendCodeText: some View {
-        (billing.buysInStore ? Text("Already have a key? Get it from Telegram") : Text("Send this code to @VPN4TV_Bot"))
-            .font(.headline)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-    }
-
-    /// VPN4TV: what the key is for, in one neutral line under the title (HIG,
-    /// managing accounts: a brief description of the reasons for the
-    /// requirement, in the sign-in view); nothing about buying one.
-    private var purposeText: some View {
-        Text("You need a key to connect to VPN servers")
-            .font(.callout)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-    }
-
-    private var otherWaysText: some View {
-        VStack(spacing: 4) {
-            Text("or scan the QR with your phone")
-            Text("or enter it at api.vpn4tv.com")
-        }
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-    }
-
-    public var body: some View {
-        scroller
-        #if os(iOS)
-            // VPN4TV: the task's name in the sheet's bar, beside its close
-            // button, so it stays while the content scrolls.
-            .navigationTitle(billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key"))
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
-            .task { await billing.refreshCountry() }
-            // VPN4TV: while a key is being added the sheet stays (the import would
-            // go on without it, but the result would not be seen).
-            .interactiveDismissDisabled(phase == .adding)
-            .onAppear {
-                onScreen = true
-                // The bot's links and the polls say that the key is bought here.
-                viewModel.inStore = billing.buysInStore
-                viewModel.start(environments: environments)
-                viewModel.keysCame(arrivals.count)
-            }
-            .onDisappear {
-                onScreen = false
-                viewModel.stop()
-            }
-            .onReceive(arrivals.$count) { count in
-                if onScreen {
-                    viewModel.keysCame(count)
-                }
-            }
-            .onChangeCompat(of: viewModel.isDone) { done in
-                guard done else { return }
-                // VPN4TV: the view model applied the new profile and scheduled its
-                // updates; "Key added!" stays a moment, as on Android.
-                Task {
-                    try? await Task.sleep(nanoseconds: NSEC_PER_SEC)
-                    dismiss()
-                }
-            }
-            // VPN4TV: the outcome for VoiceOver, which the sheet's closing or
-            // a line under the code would not tell (HIG, VoiceOver ›
-            // navigation: report changes).
-            .onChangeCompat(of: viewModel.phase) { phase in
-                switch phase {
-                case .done:
-                    VPN4TVAccessibility.announce(String(localized: "Key added!"))
-                    #if os(iOS)
-                        haptic.play(.success)
-                    #endif
-                case .failed:
-                    VPN4TVAccessibility.announce(String(localized: "Couldn't Add the Key"))
-                    #if os(iOS)
-                        haptic.play(.error)
-                    #endif
-                default:
-                    break
-                }
-            }
-        #if os(iOS)
-            .vpn4tvHaptics(haptic)
-        #endif
-            .onChangeCompat(of: scenePhase) { phase in
-                #if os(iOS)
-                    // VPN4TV: the trip to the bot in Telegram (enterBackground).
-                    switch phase {
-                    case .background: viewModel.enterBackground()
-                    case .active: viewModel.enterForeground()
-                    default: break
-                    }
-                #else
-                    if phase == .active { viewModel.pokeOnResume() }
-                #endif
-            }
-    }
-
-    // VPN4TV: on the TV the form stands in the middle of the screen; a plain
-    // ScrollView pins it to the top. It still scrolls when it does not fit.
-    @ViewBuilder private var scroller: some View {
-        #if os(tvOS)
-            GeometryReader { proxy in
-                ScrollView {
-                    form.frame(maxWidth: .infinity, minHeight: proxy.size.height)
-                }
-            }
-        #else
-            ScrollView { form }
-        #endif
-    }
-
-    private var form: some View {
-        VStack(spacing: 20) {
-            // On the iPhone and the iPad the bar has it, the line under it
-            // comes first.
-            #if os(iOS)
-                purposeText
-            #else
-                VStack(spacing: 8) {
-                    (billing.buysInStore ? Text("Buy or Add a Key") : Text("Add Key"))
-                        .font(.title2).fontWeight(.bold)
-                        .accessibilityAddTraits(.isHeader)
-                    purposeText
-                }
-            #endif
-
-            #if os(tvOS)
-                if showsPurchase {
-                    // VPN4TV: two columns, as Android's TV screen: the terms
-                    // on the left, the bot's QR and code on the right.
-                    HStack(alignment: .top, spacing: 60) {
-                        // VPN4TV: the remote moves the focus in a straight
-                        // line: from the middle of this column it did not
-                        // reach «Close» in the middle of the screen, nor back.
-                        purchase.frame(maxWidth: 760).focusSection()
-                        VStack(spacing: 12) {
-                            qr.frame(width: 220, height: 220)
-                            sendCodeText
-                            codeText
-                            otherWaysText
-                        }
-                    }
-                } else if let proxy = shownProxy {
-                    proxyPage(proxy)
-                } else {
-                    HStack(alignment: .center, spacing: 40) {
-                        qr.frame(width: 300, height: 300)
-                        VStack(spacing: 12) {
-                            sendCodeText
-                            codeText
-                            otherWaysText
-                        }
-                    }
-                }
-            #else
-                if showsPurchase {
-                    purchase
-                    Divider().padding(.vertical, 4)
-                }
-                sendCodeText
-                codeText
-                #if os(iOS)
-                    copyCodeButton
-                #endif
-                // VPN4TV: the Telegram app, else t.me in the browser: a tg://
-                // link with no app to take it did nothing.
+        // VPN4TV: the server names the proxy some seconds after the page has opened: last on the page, it moves nothing
+        // under a finger when it comes. Without the Telegram app: the page that says what it is.
+        @ViewBuilder private var proxyButton: some View {
+            if let proxy = viewModel.proxy {
                 Button {
-                    open(viewModel.telegramDeepLink, else: viewModel.telegramWebURL)
-                } label: {
-                    // VPN4TV: where the key is bought in the app, the bot
-                    // sets up a key one already has (Android: «Настроить
-                    // удобно через Телеграм»).
-                    if billing.buysInStore {
-                        Label("Set Up Conveniently via Telegram", systemImage: "paperplane.fill")
-                    } else {
-                        Label("Open Telegram", systemImage: "paperplane.fill")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                // VPN4TV: the server names the proxy some seconds after the screen has opened: its place is kept, so
-                // that nothing moves under a finger. Without the Telegram app: the page that says what it is.
-                Button {
-                    guard let proxy = viewModel.proxy else { return }
+                    askedBot = true
                     open(proxy.link, else: proxy.page(viewModel.code10))
                 } label: {
                     Label("Telegram won't open? Use our proxy", systemImage: "shield.lefthalf.filled")
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderless)
                 .font(.footnote)
-                .opacity(viewModel.proxy == nil ? 0 : 1)
-                .disabled(viewModel.proxy == nil)
-                .accessibilityHidden(viewModel.proxy == nil)
-                otherWaysText
-                qr.frame(width: 200, height: 200)
-            #endif
-
-            // VPN4TV: the app's green and red: the system's read 2.2:1 and
-            // 3.6:1 as text on the light sheet.
-            if !viewModel.userName.isEmpty {
-                Label(viewModel.userName, systemImage: "person.crop.circle.badge.checkmark")
-                    .foregroundStyle(Color.vpn4tvSuccess)
             }
-            phaseView
-            if viewModel.showLanFallback, phase != .adding, !viewModel.isDone {
-                fallback
-            }
-            // VPN4TV: tvOS looks for the way out in the content, not on the top
-            // bar (HIG, modality); Back on the remote closes it too.
-            #if os(tvOS)
-                HStack(spacing: 40) {
-                    if viewModel.proxy != nil, shownProxy == nil, !showsPurchase, phase != .adding, !viewModel.isDone {
-                        Button("Telegram won't open?") { showsProxy = true }
-                            .focused($proxyFocus, equals: .ask)
-                    }
-                    Button("Close") { dismiss() }
-                }
-                .frame(maxWidth: .infinity)
-                .focusSection()
-                .padding(.top, 16)
-            #endif
         }
-        .padding()
+
+        private func open(_ link: String, else web: String) {
+            guard let url = URL(string: link) else { return }
+            openURL(url) { accepted in
+                if !accepted, let webURL = URL(string: web) {
+                    openURL(webURL)
+                }
+            }
+        }
+    #endif
+
+    private var qr: some View {
+        ExternalQRCodeView(
+            content: viewModel.telegramURL,
+            foregroundColor: CGColor(gray: 0, alpha: 1),
+            backgroundColor: CGColor(gray: 1, alpha: 1)
+        )
     }
 
+    private var codeText: some View {
+        Text(verbatim: viewModel.codeDisplay)
+        #if os(tvOS)
+            // Beside the prices there is less room for it.
+            .font(.system(billing.buysInStore ? .title2 : .title, design: .monospaced))
+        #else
+            .font(.system(.title3, design: .monospaced))
+        #endif
+            .fontWeight(.bold)
+            // One line always: a code broken over lines is misread.
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+        #if !os(tvOS)
+            // VPN4TV: the code can be selected and copied (HIG, text views:
+            // let people copy noneditable text), for the site or another
+            // device's Telegram; the button under it copies it too.
+            .textSelection(.enabled)
+        #endif
+    }
+
+    // MARK: - what is going on
+
+    /// Who the bot has met, and that the page waits for the key.
+    @ViewBuilder private var status: some View {
+        // VPN4TV: the app's green and red: the system's read 2.2:1 and
+        // 3.6:1 as text on the light sheet.
+        if !viewModel.userName.isEmpty {
+            Label(viewModel.userName, systemImage: "person.crop.circle.badge.checkmark")
+                .foregroundStyle(Color.vpn4tvSuccess)
+        }
+        if askedBot || !viewModel.userName.isEmpty || !billing.buysInStore {
+            HStack(spacing: 10) {
+                ProgressView()
+                #if !os(tvOS)
+                    .controlSize(.small)
+                #endif
+                Text("Waiting for the Telegram bot…")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The key is being added, or is in: the whole page is about it.
+    private var outcome: some View {
+        VStack(spacing: 14) {
+            if viewModel.isDone {
+                Label("Key added!", systemImage: "checkmark.circle.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.vpn4tvSuccess)
+            } else {
+                ProgressView()
+                #if !os(tvOS)
+                    .controlSize(.large)
+                #endif
+                Text("Adding the key…")
+                    .font(.headline)
+                // The download's attempts.
+                if !viewModel.statusText.isEmpty {
+                    Text(verbatim: viewModel.statusText)
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+    }
+
+    /// The bot's key did not go in: said first on the page, above what can be
+    /// done about it.
+    @ViewBuilder private var failure: some View {
+        if case let .failed(message) = phase {
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Couldn't Add the Key", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.vpn4tvFailure)
+                Text(verbatim: message)
+                    .font(.footnote).foregroundStyle(Color.vpn4tvFailure)
+                // In the App Store's build never the bot's name (codeTexts).
+                (billing.buysInStore ? Text("Ask the Telegram bot for the key again.") : Text("Ask @VPN4TV_Bot for the key again."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(14)
+            .vpn4tvCard()
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    // MARK: - the TV
+
     #if os(tvOS)
-        private var shownProxy: TelegramProxy? {
-            showsProxy && phase != .adding && !viewModel.isDone ? viewModel.proxy : nil
+        // VPN4TV: on the TV the page stands in the middle of the screen; a plain
+        // ScrollView pins it to the top. It still scrolls when it does not fit.
+        private var tvPage: some View {
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 24) {
+                        VStack(spacing: 8) {
+                            heading
+                            if !billing.buysInStore { purposeText }
+                        }
+                        if isSettled {
+                            outcome.padding(.vertical, 60)
+                        } else {
+                            failure.frame(maxWidth: 1100)
+                            if billing.buysInStore {
+                                tvColumns
+                            } else if showsProxy, let proxy = viewModel.proxy {
+                                proxyPage(proxy)
+                            } else {
+                                tvCode
+                            }
+                        }
+                        // VPN4TV: tvOS looks for the way out in the content, not on the top
+                        // bar (HIG, modality); Back on the remote closes it too.
+                        HStack(spacing: 40) {
+                            if viewModel.proxy != nil, !showsProxy, !billing.buysInStore, !isSettled {
+                                Button("Telegram won't open?") { showsProxy = true }
+                                    .focused($proxyFocus, equals: .ask)
+                            }
+                            Button("Close") { dismiss() }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .focusSection()
+                    }
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+            }
+        }
+
+        /// VPN4TV: two columns, as Android's TV screen: the terms on the left,
+        /// one's own key on the right, its QR large enough for a phone held at
+        /// the sofa. The remote moves the focus in a straight line: each column
+        /// and the row under them are sections of their own, or the focus did
+        /// not reach «Close» in the middle of the screen, nor came back.
+        private var tvColumns: some View {
+            HStack(alignment: .center, spacing: 90) {
+                VPN4TVPurchaseSection(model: purchase)
+                    .frame(maxWidth: 820)
+                    .focusSection()
+                VStack(spacing: 18) {
+                    Text("Already have a subscription or your own key?")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                        .multilineTextAlignment(.center)
+                    qr.frame(width: 340, height: 340)
+                    Text("Scan the QR code with a phone, or enter this code at api.vpn4tv.com")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    codeText
+                    status
+                    lanButton
+                }
+                .frame(maxWidth: 760)
+                .focusSection()
+            }
+        }
+
+        /// Where nothing is sold: the code for the bot alone.
+        private var tvCode: some View {
+            HStack(alignment: .center, spacing: 60) {
+                qr.frame(width: 340, height: 340)
+                VStack(spacing: 14) {
+                    Text("Send this code to @VPN4TV_Bot")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
+                    codeText
+                    VStack(spacing: 4) {
+                        Text("or scan the QR with your phone")
+                        Text("or enter it at api.vpn4tv.com")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    status
+                    lanButton
+                }
+                .multilineTextAlignment(.center)
+            }
+            .focusSection()
+        }
+
+        /// VPN4TV: a key from a phone's browser on the same network, always at
+        /// hand; a key added there closes this page.
+        private var lanButton: some View {
+            NavigationLink {
+                LanImportView(onImported: { dismiss() })
+                    .environmentObject(environments)
+            } label: {
+                Label("Add over Local Network", systemImage: "network")
+            }
         }
 
         /// VPN4TV: the QR of the page with our proxy, and what to do with it. Back on the remote returns to the code.
@@ -361,98 +738,6 @@ public struct VPN4TVOnboardingView: View {
         private func closeProxy() {
             showsProxy = false
             Task { proxyFocus = .ask }
-        }
-    #endif
-
-    /// VPN4TV: the purchase is offered until a key is on its way in.
-    private var showsPurchase: Bool {
-        billing.buysInStore && phase != .adding && !viewModel.isDone
-    }
-
-    private var purchase: some View {
-        VPN4TVPurchaseSection { _ in
-            viewModel.finishedByPurchase()
-        }
-    }
-
-    @ViewBuilder private var phaseView: some View {
-        switch phase {
-        case .waiting:
-            HStack(spacing: 10) {
-                ProgressView()
-                Text("Waiting for the Telegram bot…")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            .padding(.top, 8)
-        case .adding:
-            VStack(spacing: 8) {
-                ProgressView()
-                Text("Adding the key…")
-                    .font(.headline)
-                if !viewModel.statusText.isEmpty {
-                    Text(verbatim: viewModel.statusText)
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            .padding(.top, 8)
-        case .done:
-            Label("Key added!", systemImage: "checkmark.circle.fill")
-                .font(.headline)
-                .foregroundStyle(Color.vpn4tvSuccess)
-                .padding(.top, 8)
-        case let .failed(message):
-            VStack(spacing: 6) {
-                Label("Couldn't Add the Key", systemImage: "exclamationmark.triangle.fill")
-                    .font(.headline)
-                    .foregroundStyle(Color.vpn4tvFailure)
-                Text(verbatim: message)
-                    .font(.footnote).foregroundStyle(Color.vpn4tvFailure)
-                    .multilineTextAlignment(.center)
-                Text("Ask @VPN4TV_Bot for the key again.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .padding(.top, 8)
-        }
-    }
-
-    // VPN4TV: Android's fallback after the server could not be reached three
-    // times: a real way out, LAN import on tvOS and paste on iOS and the Mac,
-    // inside this sheet; a key added there closes it.
-    private var fallback: some View {
-        VStack(spacing: 10) {
-            Text("Telegram unavailable? Add a key another way:")
-                .font(.footnote).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            #if os(tvOS)
-                NavigationLink {
-                    LanImportView(onImported: { dismiss() })
-                        .environmentObject(environments)
-                } label: {
-                    Label("Add over Local Network", systemImage: "network")
-                }
-                .buttonStyle(.bordered)
-            #else
-                NavigationLink {
-                    PasteImportView(onImported: { dismiss() })
-                        .environmentObject(environments)
-                } label: {
-                    Label("Paste a Key or Link", systemImage: "doc.on.clipboard")
-                }
-                .buttonStyle(.bordered)
-            #endif
-        }
-        .padding(.top, 8)
-    }
-
-    #if !os(tvOS)
-        private func open(_ link: String, else web: String) {
-            guard let url = URL(string: link) else { return }
-            openURL(url) { accepted in
-                if !accepted, let webURL = URL(string: web) {
-                    openURL(webURL)
-                }
-            }
         }
     #endif
 }

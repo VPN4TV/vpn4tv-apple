@@ -1,4 +1,3 @@
-import Combine
 import Library
 import StoreKit
 import SwiftUI
@@ -8,7 +7,7 @@ import SwiftUI
 // with its price in the buyer's currency, the trial when the App Store gives
 // one, and the terms of renewal. The purchase goes through the App Store's
 // own sheet; the key comes from the head and is added like one from the bot
-// (`onKeyAdded`). After Android's PlayPurchaseSection.
+// (VPN4TVPurchaseModel.keyAdded). After Android's PlayPurchaseSection.
 //
 // What the App Store asks of a subscription's screen (App Review 3.1.2(c) and
 // «Clearly describing subscriptions», read 2026-12-13): the name, the term and
@@ -22,117 +21,210 @@ public struct VPN4TVPurchaseSection: View {
     /// The App Store's page of this Apple account's subscriptions.
     public static let manageSubscriptions = URL(string: "https://apps.apple.com/account/subscriptions")!
 
-    @ObservedObject private var billing = StoreBilling.shared
-    private let onKeyAdded: (String) -> Void
+    @ObservedObject private var model: VPN4TVPurchaseModel
+    /// A low screen (a small phone): rows a little lower, smaller links.
+    private let isTight: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @State private var plans: [StoreBilling.Plan]?
-    @State private var failure: String?
-    @State private var message: String?
-    @State private var busy = false
-    @State private var subscribed = false
+    /// VPN4TV: on the TV a step smaller than the system's names would give, so
+    /// that the whole part stands between the title and «Close» without
+    /// scrolling; the smallest, 23 points, is the least for a TV (HIG,
+    /// typography).
+    private enum Fonts {
+        #if os(tvOS)
+            static let line = Font.caption
+            static let term = Font.callout.weight(.semibold)
+            static let details = Font.caption2
+            static let price = Font.headline.weight(.bold)
+            static let fine = Font.caption2
+        #else
+            static let line = Font.footnote
+            static let term = Font.headline
+            static let details = Font.footnote
+            static let price = Font.title3.weight(.bold)
+            static let fine = Font.caption
+        #endif
+    }
 
-    public init(onKeyAdded: @escaping (String) -> Void) {
-        self.onKeyAdded = onKeyAdded
+    public init(model: VPN4TVPurchaseModel, isTight: Bool = false) {
+        self.model = model
+        self.isTight = isTight
     }
 
     public var body: some View {
-        VStack(spacing: 10) {
-            Text("Buy in the App Store")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Text("A subscription gives a key to VPN4TV servers for the number of devices shown.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            // A subscription in force: a term chosen here replaces it, said
-            // before the App Store's sheet opens.
-            if subscribed {
-                Text("You already have a subscription. The term you choose replaces it by the App Store's rules.")
-                    .font(.footnote)
+        VStack(alignment: .leading, spacing: isTight ? 8 : 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Buy in the App Store")
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text("A subscription gives a key to VPN4TV servers for the number of devices shown.")
+                    .font(Fonts.line)
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+                // A subscription in force: a term chosen here replaces it, said
+                // before the App Store's sheet opens.
+                if model.subscribed {
+                    Text("You already have a subscription. The term you choose replaces it by the App Store's rules.")
+                        .font(Fonts.line)
+                        .foregroundStyle(.secondary)
+                }
             }
             offers
-            if let message {
-                Text(verbatim: message)
-                    .font(.footnote)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 4)
-            }
         }
-        .frame(maxWidth: .infinity)
-        .task { await load() }
-        .onReceive(billing.events) { handle($0) }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear { model.load() }
     }
 
     @ViewBuilder private var offers: some View {
-        if let failure {
+        if let failure = model.failure {
             Text(String(format: String(localized: "Buying in the App Store is not available right now: %@"), failure))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            message
             restoreButton
-        } else if let plans {
+            #if !os(tvOS)
+                .font(.footnote)
+            #endif
+                .frame(maxWidth: .infinity)
+        } else if let plans = model.plans {
+            // VPN4TV: each row buys at one tap: the App Store shows its own
+            // sheet with the price and asks before anything is paid.
             ForEach(plans) { plan in
                 Button {
-                    buy(plan)
+                    model.buy(plan)
                 } label: {
-                    VStack(spacing: 2) {
-                        Text(verbatim: "\(Self.termName(plan.term)) · \(plan.price)")
-                            .font(.headline)
-                        Text(verbatim: Self.details(plan))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    #if !os(tvOS)
-                        .padding(.vertical, 4)
-                    #endif
+                    row(plan)
                 }
                 #if !os(tvOS)
-                .buttonStyle(.bordered)
+                .buttonStyle(TermButtonStyle(isTight: isTight))
                 #endif
-                .disabled(busy)
+                .disabled(model.busy)
+                .accessibilityIdentifier("vpn4tv.plan.\(plan.term?.rawValue ?? "")")
             }
-            Text("The subscription renews by itself at the price shown until you cancel it in your Apple account's subscriptions. A free trial is given once per Apple account.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            restoreButton
-            legalLinks
+            message
+            finePrint
         } else {
+            // As tall as the terms that take its place: the buttons under it
+            // do not move from under a finger when the prices come.
             ProgressView()
+                .frame(maxWidth: .infinity, minHeight: Self.offersHeight(isTight: isTight))
         }
+    }
+
+    /// Four rows, the lines and the links under them, in the usual text size.
+    private static func offersHeight(isTight: Bool) -> CGFloat {
+        #if os(tvOS)
+            560
+        #else
+            isTight ? 300 : 334
+        #endif
+    }
+
+    /// VPN4TV: the full price is the largest thing in the row (App Review
+    /// 3.1.2(c)), what a month of it comes to is small and under it.
+    private func row(_ plan: StoreBilling.Plan) -> some View {
+        let big = dynamicTypeSize.isAccessibilitySize
+        return Group {
+            if big {
+                VStack(alignment: .leading, spacing: 4) {
+                    names(plan)
+                    prices(plan, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 10) {
+                    names(plan)
+                    Spacer(minLength: 0)
+                    prices(plan, alignment: .trailing)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func names(_ plan: StoreBilling.Plan) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: Self.termName(plan.term))
+                .font(Fonts.term)
+            Text(verbatim: Self.details(plan))
+                .font(Fonts.details)
+                .foregroundStyle(.secondary)
+        }
+        #if !os(tvOS)
+        .foregroundStyle(Color.primary)
+        #endif
+        .multilineTextAlignment(.leading)
+    }
+
+    private func prices(_ plan: StoreBilling.Plan, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 1) {
+            Text(verbatim: plan.price)
+                .font(Fonts.price)
+            #if !os(tvOS)
+                .foregroundStyle(.tint)
+            #endif
+            if let monthly = plan.monthly {
+                Text("\(monthly) a month")
+                    .font(Fonts.fine)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+    }
+
+    @ViewBuilder private var message: some View {
+        if let message = model.message {
+            Text(verbatim: message)
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// VPN4TV: that money is taken after the free days, in words (HIG: «make
+    /// sure people know that when the free trial is over, a payment will be
+    /// automatically initiated»), the restore and the links.
+    private var finePrint: some View {
+        VStack(spacing: isTight ? 5 : 7) {
+            Group {
+                if model.hasTrial {
+                    Text("After the free days the price shown is charged. The subscription renews by itself until you cancel it in your Apple account's subscriptions.")
+                } else {
+                    Text("The subscription renews by itself at the price shown until you cancel it in your Apple account's subscriptions. A free trial is given once per Apple account.")
+                }
+            }
+            .font(Fonts.fine)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            #if os(tvOS)
+                restoreButton
+                legalAddresses
+            #else
+                links
+            #endif
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private var restoreButton: some View {
-        Button("Restore Purchases") {
-            guard !busy else { return }
-            busy = true
-            message = nil
-            Task {
-                let found = await billing.restoreByHand()
-                busy = false
-                switch found {
-                case let .added(name): onKeyAdded(name)
-                case .alreadyThere: tell(String(localized: "The key of your subscription is already in the app."))
-                case .nothing: tell(String(localized: "No purchases found on this Apple account."))
-                case .notChecked: tell(String(localized: "Couldn't check your purchases. Try again later."))
-                case let .failed(why): tell(why)
-                }
-            }
+        Button {
+            model.restore()
+        } label: {
+            Text("Restore Purchases")
+            #if !os(tvOS)
+                .vpn4tvFinger()
+            #endif
         }
         #if !os(tvOS)
         .buttonStyle(.borderless)
-        .font(.footnote)
         #endif
-        .disabled(busy)
+        .disabled(model.busy)
+        .accessibilityIdentifier("vpn4tv.restore")
     }
 
-    // tvOS has no browser: the addresses, as the data notice gives its own.
-    @ViewBuilder private var legalLinks: some View {
-        #if os(tvOS)
+    #if os(tvOS)
+        /// tvOS has no browser: the addresses, as the data notice gives its own.
+        private var legalAddresses: some View {
             VStack(spacing: 2) {
                 Text("Terms of Use: apple.com/legal/internet-services/itunes/dev/stdeula")
                 Text("Privacy Policy: vpn4tv.com/privacy.html")
@@ -140,60 +232,69 @@ public struct VPN4TVPurchaseSection: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
-        #else
-            HStack(spacing: 16) {
-                Link("Terms of Use", destination: Self.termsOfUse)
-                Link("Privacy Policy", destination: VPN4TVDataNoticeView.privacyPolicy)
+        }
+    #else
+        /// One line on a phone: the short names, the full ones for VoiceOver.
+        private var links: some View {
+            Group {
+                if #available(iOS 16.0, macOS 13.0, *) {
+                    ViewThatFits(in: .horizontal) {
+                        linksInOneLine
+                        linksInTwoLines
+                            .fixedSize(horizontal: true, vertical: false)
+                        linksInColumn
+                    }
+                } else {
+                    // VPN4TV: a view of its own, not its parts written here:
+                    // the Mac is always past this check, and in a branch that
+                    // never runs the 27 SDK's ViewBuilder joins several views
+                    // into TupleContent, which older systems do not have: the
+                    // page ended the app there.
+                    linksInTwoLines
+                }
             }
-            .font(.footnote)
-        #endif
-    }
-
-    private func load() async {
-        await billing.refreshCountry()
-        switch await billing.plans() {
-        case let .success(list): plans = list
-        case let .failure(error): failure = error.localizedDescription
+            .font(isTight ? .caption : .footnote)
         }
-        subscribed = await billing.isSubscribed()
-        // A purchase made earlier on this Apple account (another device, a
-        // reinstall) comes back by itself.
-        await billing.restore(force: true, announce: true)
-    }
 
-    private func buy(_ plan: StoreBilling.Plan) {
-        guard !busy else { return }
-        busy = true
-        message = nil
-        Task { await billing.buy(plan) }
-    }
-
-    private func handle(_ event: StoreBilling.Event) {
-        if case .processing = event {
-            // Paid; the buttons stay off until the key is in.
-            message = String(localized: "Adding the key…")
-            return
+        private var linksInOneLine: some View {
+            HStack(spacing: 12) {
+                restoreButton
+                termsLink
+                privacyLink
+            }
+            .fixedSize(horizontal: true, vertical: false)
         }
-        busy = false
-        switch event {
-        case .processing:
-            break
-        case let .keyAdded(name):
-            onKeyAdded(name)
-        case .pending:
-            message = String(localized: "The payment is waiting for approval. The key will appear when the App Store confirms it.")
-        case .cancelled:
-            message = nil
-        case let .failed(why):
-            message = why
-        }
-        if let message { VPN4TVAccessibility.announce(message) }
-    }
 
-    private func tell(_ text: String) {
-        message = text
-        VPN4TVAccessibility.announce(text)
-    }
+        private var linksInTwoLines: some View {
+            VStack(spacing: 6) {
+                restoreButton
+                HStack(spacing: 18) {
+                    termsLink
+                    privacyLink
+                }
+            }
+        }
+
+        /// The largest text, where a word would be broken beside another.
+        private var linksInColumn: some View {
+            VStack(spacing: 10) {
+                restoreButton
+                termsLink
+                privacyLink
+            }
+            .multilineTextAlignment(.center)
+        }
+
+        private var termsLink: some View {
+            Link(destination: Self.termsOfUse) { Text("Terms").vpn4tvFinger() }
+                .accessibilityLabel(Text("Terms of Use"))
+        }
+
+        private var privacyLink: some View {
+            Link(destination: VPN4TVDataNoticeView.privacyPolicy) { Text("Privacy").vpn4tvFinger() }
+                .accessibilityLabel(Text("Privacy Policy"))
+        }
+    #endif
 
     static func termName(_ term: StorePlans.Term?) -> String {
         switch term {
@@ -207,7 +308,8 @@ public struct VPN4TVPurchaseSection: View {
 
     /// «3 days free first · 3 devices», or the devices alone without a trial.
     static func details(_ plan: StoreBilling.Plan) -> String {
-        let devices = String(localized: "\(plan.devices) devices")
+        // In a narrow row the line breaks between the two, not after a number.
+        let devices = String(localized: "\(plan.devices) devices").replacingOccurrences(of: " ", with: "\u{00A0}")
         guard plan.trialDays > 0 else { return devices }
         return String(localized: "\(plan.trialDays) days free first") + " · " + devices
     }
@@ -235,3 +337,47 @@ public struct VPN4TVPurchaseSection: View {
         #endif
     }
 }
+
+#if !os(tvOS)
+    private extension View {
+        /// VPN4TV: a small line of text takes a tap from above and below it,
+        /// without standing further from its neighbours.
+        func vpn4tvFinger() -> some View {
+            padding(.vertical, 10)
+                .contentShape(Rectangle())
+                .padding(.vertical, -10)
+        }
+    }
+
+    /// VPN4TV: a row that buys at one tap, looking like a row of the system's
+    /// grouped lists with its price in the colour of what can be pressed.
+    private struct TermButtonStyle: ButtonStyle {
+        let isTight: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            Row(configuration: configuration, isTight: isTight)
+        }
+
+        private struct Row: View {
+            let configuration: Configuration
+            let isTight: Bool
+            @Environment(\.isEnabled) private var isEnabled
+
+            var body: some View {
+                let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+                configuration.label
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, isTight ? 4 : 7)
+                    .frame(maxWidth: .infinity, minHeight: isTight ? 52 : 56)
+                    .vpn4tvCard()
+                    .overlay(shape.fill(Color.primary.opacity(configuration.isPressed ? 0.1 : 0)))
+                    .contentShape(shape)
+                    .opacity(isEnabled ? 1 : 0.5)
+                #if os(iOS)
+                    .contentShape(.hoverEffect, shape)
+                    .hoverEffect(.highlight)
+                #endif
+            }
+        }
+    }
+#endif
