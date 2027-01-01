@@ -210,7 +210,10 @@ public struct VPN4TVOnboardingView: View {
                     // VPN4TV: two columns, as Android's TV screen: the terms
                     // on the left, the bot's QR and code on the right.
                     HStack(alignment: .top, spacing: 60) {
-                        purchase.frame(maxWidth: 760)
+                        // VPN4TV: the remote moves the focus in a straight
+                        // line: from the middle of this column it did not
+                        // reach «Close» in the middle of the screen, nor back.
+                        purchase.frame(maxWidth: 760).focusSection()
                         VStack(spacing: 12) {
                             qr.frame(width: 220, height: 220)
                             sendCodeText
@@ -292,6 +295,8 @@ public struct VPN4TVOnboardingView: View {
                     }
                     Button("Close") { dismiss() }
                 }
+                .frame(maxWidth: .infinity)
+                .focusSection()
                 .padding(.top, 16)
             #endif
         }
