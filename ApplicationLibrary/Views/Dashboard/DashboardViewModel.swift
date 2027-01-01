@@ -35,7 +35,8 @@ public final class DashboardViewModel: BaseViewModel {
 
     public func reload() async {
         #if os(macOS)
-            if Variant.useSystemExtension {
+            // VPN4TV: the pictures of Home are taken without the extension.
+            if Variant.useSystemExtension, !Variant.screenshotMode {
                 let installed = await SystemExtension.isInstalled()
                 systemExtensionInstalled = installed
                 guard installed else {

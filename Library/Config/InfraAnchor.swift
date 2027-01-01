@@ -32,6 +32,16 @@ public enum InfraAnchor {
         url.replacingOccurrences(of: "//api.vpn4tv.com/", with: "//bell.a4e.ar/")
     }
 
+    /// A subscription under its main address: the bot's page for a computer
+    /// gives the mirror's. Kept so, the key had no other way when the mirror
+    /// did not answer (`mirror` leads only there), and the same subscription
+    /// under the main address became a second key.
+    public static func canonical(_ url: String) -> String {
+        let mirrored = "https://bell.a4e.ar/configs/"
+        guard url.lowercased().hasPrefix(mirrored) else { return url }
+        return "https://api.vpn4tv.com/configs/" + url.dropFirst(mirrored.count)
+    }
+
     /// VPN4TV: an HTTP answer from any step of the chain: the status, the
     /// headers (names in lower case) and the body.
     public struct Response {

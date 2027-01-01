@@ -9,6 +9,8 @@ struct Application: App {
     init() {
         #if DEBUG
             WindowSnapshot.prepare()
+            // The pictures of the other variant, the one from our site.
+            if UserDefaults.standard.bool(forKey: "vpn4tv.site") { Variant.useSystemExtension = true }
         #endif
         ScreenshotLocalization.applyIfNeeded()
     }

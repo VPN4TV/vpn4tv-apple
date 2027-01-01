@@ -79,7 +79,8 @@ public enum ManualImporter {
     public static func importEntries(_ raw: [String], fallbackName: String? = nil, attempts: Int = 1,
                                      onAttempt: ((Int) async -> Void)? = nil) async throws -> Imported
     {
-        let entries = raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.flatMap(KeyPage.unfold)
+        let entries = raw.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            .flatMap(KeyPage.unfold).map(InfraAnchor.canonical)
         guard !entries.isEmpty else {
             throw NSError(domain: "ManualImporter", code: -1,
                           userInfo: [NSLocalizedDescriptionKey: String(localized: "Paste a key or a link to it")])
@@ -88,8 +89,12 @@ public enum ManualImporter {
         // VPN4TV: the same subscription again (onboarding once more, the link
         // pasted twice): update the profile that has it, keeping its name.
         if entries.count == 1, isURL(entries[0]),
-           let existing = try await ProfileManager.listRemote().first(where: { $0.remoteURL == entries[0] })
+           let existing = try await ProfileManager.listRemote().first(where: { $0.remoteURL.map(InfraAnchor.canonical) == entries[0] })
         {
+            if existing.remoteURL != entries[0] {
+                existing.remoteURL = entries[0]
+                try await ProfileManager.update(existing)
+            }
             try await SubscriptionUpdater.update(existing, attempts: attempts, onAttempt: onAttempt)
             if let id = existing.id {
                 await SharedPreferences.selectedProfileID.set(id)
