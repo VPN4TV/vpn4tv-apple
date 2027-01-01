@@ -35,6 +35,7 @@ public struct MacApplication: Scene {
                     UpdateSheet(updateManager: updateManager)
                         .environmentObject(environments)
                 }
+                .alert($updateManager.notice)
                 .onChangeCompat(of: showMenuBarExtra) { newValue in
                     statusBarController?.updateVisibility(newValue)
                     Task {
@@ -62,6 +63,19 @@ public struct MacApplication: Scene {
                         hide(closeApp: false)
                     }
                     .keyboardShortcut("w", modifiers: [.command])
+                }
+            }
+            if Variant.useSystemExtension {
+                // VPN4TV: under About, where a Mac app that updates itself has
+                // it; in Settings › App alone it was not found.
+                CommandGroup(after: .appInfo) {
+                    Button("Check Update") {
+                        Task {
+                            await openMainWindowIfNeeded()
+                            await updateManager.checkByHand()
+                        }
+                    }
+                    .disabled(updateManager.isChecking)
                 }
             }
             SidebarCommands()

@@ -23,16 +23,32 @@
             }
         }
 
-        public static func download(_ info: UpdateInfo, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        /// `progress` hears how many bytes of `info.fileSize` are here.
+        public static func download(_ info: UpdateInfo, progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
             guard let url = URL(string: info.downloadURL), url.scheme == "https" else { throw Failure.damaged }
-            let observer = Progress(size: info.fileSize, report: progress)
-            let (file, response) = try await URLSession(configuration: .ephemeral).download(from: url, delegate: observer)
+            return try await fetch(url, progress: progress)
+        }
+
+        /// Apart from the check of the address, for the tests.
+        static func fetch(_ url: URL, progress: @escaping @Sendable (Int64) -> Void) async throws -> URL {
+            let (file, response) = try await URLSession(configuration: .ephemeral).download(from: url, delegate: Progress(report: progress))
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("VPN4TV-update-\(UUID().uuidString)", isDirectory: true)
+            let folder = temporaryDirectory.appendingPathComponent("\(temporaryPrefix)\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let archive = folder.appendingPathComponent("VPN4TV.zip")
             try FileManager.default.moveItem(at: file, to: archive)
             return archive
+        }
+
+        private static let temporaryPrefix = "VPN4TV-update-"
+        private static var temporaryDirectory: URL { FileManager.default.temporaryDirectory }
+
+        /// What an update left behind: the app that did it is gone by then.
+        public static func removeLeftovers() {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: temporaryDirectory.path)) ?? []
+            for name in names where name.hasPrefix(temporaryPrefix) {
+                try? FileManager.default.removeItem(at: temporaryDirectory.appendingPathComponent(name))
+            }
         }
 
         /// The app out of the archive, once it has proved to be ours and the one
@@ -108,21 +124,27 @@
             guard process.terminationStatus == 0 else { throw Failure.damaged }
         }
 
-        private final class Progress: NSObject, URLSessionDownloadDelegate {
-            private let size: Int64
-            private let report: @Sendable (Double) -> Void
+        /// The task's own count: URLSessionDownloadDelegate's didWriteData does
+        /// not come to a delegate of one awaited download, and the bar of the
+        /// first update stood at nothing for its minute and a half.
+        private final class Progress: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+            /// Some hundreds of times for an app, not once for every packet.
+            private static let step: Int64 = 256 * 1024
+            private let report: @Sendable (Int64) -> Void
+            private var observation: NSKeyValueObservation?
 
-            init(size: Int64, report: @escaping @Sendable (Double) -> Void) {
-                self.size = size
+            init(report: @escaping @Sendable (Int64) -> Void) {
                 self.report = report
             }
 
-            func urlSession(_: URLSession, downloadTask _: URLSessionDownloadTask, didWriteData _: Int64, totalBytesWritten written: Int64, totalBytesExpectedToWrite expected: Int64) {
-                let total = expected > 0 ? expected : size
-                if total > 0 { report(min(1, Double(written) / Double(total))) }
+            func urlSession(_: URLSession, didCreateTask task: URLSessionTask) {
+                var told: Int64 = 0
+                observation = task.observe(\.countOfBytesReceived) { [report] task, _ in
+                    guard task.countOfBytesReceived - told >= Self.step else { return }
+                    told = task.countOfBytesReceived
+                    report(told)
+                }
             }
-
-            func urlSession(_: URLSession, downloadTask _: URLSessionDownloadTask, didFinishDownloadingTo _: URL) {}
         }
     }
 #endif

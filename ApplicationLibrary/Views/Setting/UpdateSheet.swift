@@ -12,6 +12,16 @@
             self.updateManager = updateManager
         }
 
+        private var total: Int64 { updateManager.updateInfo?.fileSize ?? 0 }
+
+        private var fraction: Double {
+            total > 0 ? min(1, Double(updateManager.downloadedBytes) / Double(total)) : 0
+        }
+
+        private func size(_ bytes: Int64) -> String {
+            bytes.formatted(.byteCount(style: .file, allowedUnits: .mb, spellsOutZero: false))
+        }
+
         public var body: some View {
             VStack(spacing: 16) {
                 Text("Check Update")
@@ -36,7 +46,12 @@
                         ProgressView()
                             .progressViewStyle(.linear)
                     } else {
-                        ProgressView(value: updateManager.downloadProgress)
+                        ProgressView(value: fraction) {
+                            EmptyView()
+                        } currentValueLabel: {
+                            Text(verbatim: "\(size(updateManager.downloadedBytes)) / \(size(total))")
+                                .monospacedDigit()
+                        }
                     }
                 }
 

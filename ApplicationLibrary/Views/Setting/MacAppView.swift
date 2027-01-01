@@ -140,7 +140,7 @@ public struct AppView: View {
                                         }
                                     }
                                 FormButton {
-                                    Task { await checkForUpdate() }
+                                    Task { await updateManager.checkByHand() }
                                 } label: {
                                     if updateManager.isChecking {
                                         HStack(spacing: 6) {
@@ -187,10 +187,7 @@ public struct AppView: View {
             }
         }
         .alert($alert)
-        #if os(macOS)
-            .alert($updateManager.alert)
-        #endif
-            .navigationTitle("App")
+        .navigationTitle("App")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -402,18 +399,6 @@ public struct AppView: View {
             } catch {
                 alert = AlertState(action: "uninstall system extension", error: error)
             }
-        }
-
-        private func checkForUpdate() async {
-            guard let info = try? await updateManager.check() else {
-                // A failure the manager has told of by itself.
-                if updateManager.alert == nil {
-                    alert = AlertState(title: String(localized: "Check Update"), message: String(localized: "No updates available"))
-                }
-                return
-            }
-            _ = info
-            await updateManager.showUpdateSheet()
         }
 
     #endif

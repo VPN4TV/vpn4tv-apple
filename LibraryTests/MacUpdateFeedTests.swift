@@ -1,4 +1,5 @@
 @testable import Library
+import Network
 import XCTest
 
 /// VPN4TV: the updates of the Mac variant from our site: which version counts
@@ -49,6 +50,22 @@ final class MacUpdateFeedTests: XCTestCase {
         XCTAssertThrowsError(try MacUpdateInstaller.verify(URL(fileURLWithPath: "/usr"), identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))
     }
 
+    /// The bar of the download moves: in the first update it heard nothing and
+    /// stood still to the end.
+    func testTheDownloadTellsHowFarItIs() async throws {
+        let size = 3 << 20
+        let server = try PartsServer(part: Data(repeating: 7, count: size / 6), count: 6)
+        defer { server.stop() }
+        let told = Told()
+        let address = try XCTUnwrap(URL(string: "http://127.0.0.1:\(server.start())/VPN4TV.zip"))
+        let file = try await MacUpdateInstaller.fetch(address) { told.add($0) }
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        XCTAssertEqual(try Data(contentsOf: file).count, size)
+        XCTAssertGreaterThanOrEqual(told.values.count, 3, "told \(told.values)")
+        XCTAssertEqual(told.values, told.values.sorted())
+        XCTAssertGreaterThan(try XCTUnwrap(told.values.last), Int64(size / 2))
+    }
+
     /// The whole way of an update on a build of ours (dmg.sh): out of the
     /// archive, past the checks, into the place of an older app. Only where the
     /// build is: TEST_RUNNER_VPN4TV_UPDATE_DIR=<its folder>.
@@ -83,5 +100,56 @@ final class MacUpdateFeedTests: XCTestCase {
         XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client", team: "M2U4H9KLPY"))
         try Data("x".utf8).write(to: installed.appendingPathComponent("Contents/Resources/added.txt"))
         XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))
+    }
+}
+
+private final class Told: @unchecked Sendable {
+    private let lock = NSLock()
+    private var bytes: [Int64] = []
+
+    var values: [Int64] {
+        lock.withLock { bytes }
+    }
+
+    func add(_ value: Int64) {
+        lock.withLock { bytes.append(value) }
+    }
+}
+
+/// One answer over HTTP, in parts a little apart.
+private final class PartsServer: @unchecked Sendable {
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "parts-server")
+    private let part: Data
+    private let count: Int
+
+    init(part: Data, count: Int) throws {
+        self.part = part
+        self.count = count
+        listener = try NWListener(using: .tcp, on: .any)
+    }
+
+    func start() -> UInt16 {
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.newConnectionHandler = { [self] connection in
+            connection.start(queue: queue)
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [self] _, _, _, _ in
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: \(part.count * count)\r\nConnection: close\r\n\r\n"
+                connection.send(content: Data(head.utf8), completion: .contentProcessed { _ in })
+                for index in 0 ..< count {
+                    queue.asyncAfter(deadline: .now() + 0.1 * Double(index + 1)) { [self] in
+                        connection.send(content: part, completion: .contentProcessed { _ in })
+                    }
+                }
+            }
+        }
+        listener.start(queue: queue)
+        _ = ready.wait(timeout: .now() + 5)
+        return listener.port?.rawValue ?? 0
+    }
+
+    func stop() {
+        listener.cancel()
     }
 }
