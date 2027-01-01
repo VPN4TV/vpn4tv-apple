@@ -48,10 +48,15 @@ public enum AppConfiguration {
         /// After a system-extension replace, launchd keeps the previous version's per-version provider job
         /// registered and still owning the NEMachServiceName endpoint; it refuses to let the new version
         /// reclaim a fixed endpoint name, so the app reaches the dead old listener. The version suffix gives
-        /// each build its own endpoint. Must equal NEMachServiceName in SystemExtension/Info.plist, which is
-        /// baked from $(APP_GROUP_IDENTIFIER).system.$(MARKETING_VERSION); Bundle.version is that same value.
+        /// each build its own endpoint. Must equal NEMachServiceName in SystemExtension/Info.plist.
+        /// VPN4TV: with the build number: two builds of one version had one name, and after the second one
+        /// was installed the app had no servers, no log and no status until the Mac was restarted.
         public static var systemExtensionMachServiceName: String {
-            "\(appGroupID).system.\(Bundle.main.version)"
+            systemExtensionMachServiceName(group: appGroupID, version: Bundle.main.version, build: CrashUpload.build)
+        }
+
+        static func systemExtensionMachServiceName(group: String, version: String, build: String) -> String {
+            "\(group).system.\(version).\(build)"
         }
     #endif
 

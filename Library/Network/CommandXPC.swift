@@ -86,25 +86,50 @@
             let exportedInterface = NSXPCInterface(with: CommandXPCProtocol.self)
             CommandXPC.configureInterface(exportedInterface)
             newConnection.exportedInterface = exportedInterface
-            newConnection.exportedObject = CommandXPCHandler(service: self)
+            let handler = CommandXPCHandler(socketPath: socketPath, service: self)
+            newConnection.exportedObject = handler
+            // VPN4TV: the app has its own copies by the time it lets go of this connection.
+            newConnection.invalidationHandler = { handler.closeGiven() }
             newConnection.resume()
             return true
         }
     }
 
-    private class CommandXPCHandler: NSObject, CommandXPCProtocol {
-        private let service: CommandXPCService
+    class CommandXPCHandler: NSObject, CommandXPCProtocol {
+        private let socketPath: String
+        private weak var service: CommandXPCService?
+        private let givenLock = NSLock()
+        private var given: [FileHandle] = []
 
-        init(service: CommandXPCService) {
+        init(socketPath: String, service: CommandXPCService?) {
+            self.socketPath = socketPath
             self.service = service
         }
 
         func connectToCommandServer(reply: @escaping (FileHandle?, NSError?) -> Void) {
             do {
-                let handle = try connectToUnixSocket(path: service.socketPath)
+                let handle = try connectToUnixSocket(path: socketPath)
+                givenLock.lock()
+                given.append(handle)
+                givenLock.unlock()
                 reply(handle, nil)
             } catch {
                 reply(nil, error as NSError)
+            }
+        }
+
+        /// VPN4TV: closes our copies of the connections given to the app. Kept
+        /// open, they hid from the command server that the app had gone, one
+        /// more descriptor for every connection of a process that lives on
+        /// between sessions. Not before the app has taken them: XPC sends a
+        /// handle later than the reply returns, and a closed one never came.
+        func closeGiven() {
+            givenLock.lock()
+            let handles = given
+            given = []
+            givenLock.unlock()
+            for handle in handles {
+                try? handle.close()
             }
         }
 
@@ -119,6 +144,12 @@
 
         func extensionRequirements(reply: @escaping (Bool, Bool, NSError?) -> Void) {
             Task {
+                guard let service else {
+                    reply(false, false, NSError(domain: "CommandXPC", code: -1, userInfo: [
+                        NSLocalizedDescriptionKey: "Command server not available",
+                    ]))
+                    return
+                }
                 do {
                     try await service.waitForServiceReady()
                 } catch {
@@ -167,11 +198,7 @@
                 ])
             }
 
-            // VPN4TV: the app gets a copy of its own with the reply, this one is
-            // closed with the handle. Kept open, it hid from the command server
-            // that the app had gone, one more descriptor for every connection of
-            // a process that lives on between sessions.
-            return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            return FileHandle(fileDescriptor: fd, closeOnDealloc: false)
         }
     }
 
