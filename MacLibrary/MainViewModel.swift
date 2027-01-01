@@ -10,6 +10,8 @@ public class MainViewModel: BaseViewModel {
     @Published public var importProfile: LibboxProfileContent?
     @Published public var importRemoteProfile: LibboxImportRemoteProfile?
     private weak var environments: ExtensionEnvironments?
+    /// The import of the last link opened.
+    private var arriving: Task<Void, Never>?
 
     public init(selection: NavigationPage = .dashboard) {
         self.selection = selection
@@ -57,9 +59,13 @@ public class MainViewModel: BaseViewModel {
             }
         } else if ProxyURIImporter.canHandle(url) {
             // VPN4TV: as on the iPhone (SFI's MainView): the add-key screen
-            // does not open over a key on its way.
+            // does not open over a key on its way. Several links one after
+            // another: the key selected in the end is the last one opened, not
+            // the one that took longest.
             KeyArrivals.shared.expect()
-            Task {
+            let before = arriving
+            arriving = Task {
+                await before?.value
                 defer { KeyArrivals.shared.settled() }
                 do {
                     try await ProxyURIImporter.importURL(url)

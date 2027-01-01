@@ -17,8 +17,10 @@ public struct MainView: View {
     /// VPN4TV: the data notice was accepted (App Review 5.4): until then it is
     /// the window's whole content, before the VPN permission and any page.
     @State private var dataNoticeAccepted = VPN4TVDataNoticeView.shown
-    /// A link opened while the notice is up: imported once it is accepted.
-    @State private var pendingURL: URL?
+    /// The links opened while the notice is up, imported once it is accepted:
+    /// the Electron program hands all its keys over at the first launch of this
+    /// one (its macMove.ts), and of several only the last one was kept.
+    @State private var pendingURLs: [URL] = []
 
     private let profileEditor: (Binding<String>, Bool) -> AnyView = { text, isEditable in
         AnyView(ProfileEditorWrapperView(text: text, isEditable: isEditable))
@@ -63,10 +65,9 @@ public struct MainView: View {
             } else {
                 VPN4TVDataNoticeView.firstUse {
                     dataNoticeAccepted = true
-                    if let url = pendingURL {
-                        pendingURL = nil
-                        DispatchQueue.main.async { viewModel.openURL(url) }
-                    }
+                    let urls = pendingURLs
+                    pendingURLs = []
+                    DispatchQueue.main.async { urls.forEach(viewModel.openURL) }
                 }
                 .frame(minWidth: 640, minHeight: 560)
             }
@@ -78,7 +79,7 @@ public struct MainView: View {
             if dataNoticeAccepted {
                 viewModel.openURL(url)
             } else {
-                pendingURL = url
+                pendingURLs.append(url)
             }
         }
     }
