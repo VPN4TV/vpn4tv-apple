@@ -96,7 +96,7 @@ final class MacUpdateFeedTests: XCTestCase {
         XCTAssertNoThrow(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))
 
         // The same app under another team, another name, or touched by someone.
-        XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "FKS24GQKG7"))
+        XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "AAAAAAAAAA"))
         XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client", team: "M2U4H9KLPY"))
         try Data("x".utf8).write(to: installed.appendingPathComponent("Contents/Resources/added.txt"))
         XCTAssertThrowsError(try MacUpdateInstaller.verify(installed, identifier: "com.vpn4tv.client.standalone", team: "M2U4H9KLPY"))

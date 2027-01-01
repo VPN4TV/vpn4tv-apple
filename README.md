@@ -2,6 +2,7 @@
 
 VPN client for iOS, iPadOS, tvOS and macOS. A fork of [sing-box-for-apple](https://github.com/SagerNet/sing-box-for-apple) with the core and the protocol bridges of VPN4TV. It works with VPN4TV keys and with the keys of other providers.
 
+- For the Mac: [vpn4tv.com/desktop](https://vpn4tv.com/desktop), macOS 13 or later, Apple silicon and Intel
 - Privacy policy: [vpn4tv.com/privacy](https://vpn4tv.com/privacy)
 - Support: [t.me/vpn4tv_support](https://t.me/vpn4tv_support), info@vpn4tv.com
 - Also for [Android and Android TV](https://github.com/VPN4TV/vpn4tv-native) and for [Windows, macOS and Linux](https://github.com/VPN4TV/vpn4tv-desktop)
@@ -14,7 +15,9 @@ VPN client for iOS, iPadOS, tvOS and macOS. A fork of [sing-box-for-apple](https
    ```
    It puts the framework into this folder.
 2. `VPN4TVTrustTunnel.xcframework`, the TrustTunnel bridge, from [trusttunnel-client](https://github.com/VPN4TV/trusttunnel-client).
-3. Open `sing-box.xcodeproj` and set your own team and `BASE_PACKAGE_IDENTIFIER`. The schemes: `SFI` for iPhone and iPad, `SFT` for Apple TV, `SFM` for the Mac.
+3. Open `sing-box.xcodeproj` and set your own team and `BASE_PACKAGE_IDENTIFIER`. The schemes: `SFI` for iPhone and iPad, `SFT` for Apple TV, `SFM` for the Mac App Store, `SFM.System` for the program from our site (a system extension, signed with a Developer ID).
+
+The tag `v<version>` is the source of a version for iPhone, iPad and Apple TV, `v<version>-mac` of one for the Mac.
 
 ## License
 

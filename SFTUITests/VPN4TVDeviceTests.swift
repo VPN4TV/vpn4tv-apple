@@ -7,7 +7,7 @@ import XCTest
 // subscription in the app and the VPN permission given once.
 //
 //   xcodebuild test -scheme SFT -only-testing:SFTUITests/VPN4TVDeviceTests \
-//     -destination id=<UDID> -allowProvisioningUpdates DEVELOPMENT_TEAM=FKS24GQKG7
+//     -destination id=<UDID> -allowProvisioningUpdates DEVELOPMENT_TEAM=<your team>
 //
 // Results are printed as "VPN4TV-TEST ..." lines.
 @MainActor
