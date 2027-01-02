@@ -299,6 +299,9 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
         listener.updateDefaultInterface(defaultInterface.name, interfaceIndex: Int32(defaultInterface.index), isExpensive: path.isExpensive, isConstrained: path.isConstrained)
     }
 
+    /// VPN4TV: the network the core goes out by, for a report to support.
+    var networkLine: String { "network for the core: " + (nwMonitor.map { ReportState.describe($0.currentPath) } ?? "not watched") }
+
     public func closeDefaultInterfaceMonitor(_: LibboxInterfaceUpdateListenerProtocol?) throws {
         nwMonitor?.cancel()
         nwMonitor = nil

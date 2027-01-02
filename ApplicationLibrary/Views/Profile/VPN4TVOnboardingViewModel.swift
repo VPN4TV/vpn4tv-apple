@@ -395,34 +395,29 @@ public final class VPN4TVOnboardingViewModel: ObservableObject {
     }
 
     private func pollServer(_ id: String) async -> PollOutcome {
-        // InfraAnchor: the address, then the bell mirror, then bell's IP with
-        // the SNI pinned if DNS is blocked; each once.
+        // VPN4TV: the address, the bell mirror and bell's IP with the SNI
+        // pinned, the next ones after 5 s without a connection to the first
+        // (PairingPoller), and the mirrors of the signed list when none of
+        // them lets anybody in.
         let headers = await HwidService.deviceHeaders()
         let asked = ProcessInfo.processInfo.systemUptime
-        let response: InfraAnchor.Response
-        do {
-            // VPN4TV: redeliver=1: the server keeps a key it handed out for 3
-            // minutes and gives it again to this id's next poll: an answer that
-            // reached a frozen app was lost, and the key with it (2026-11-08).
-            // Old Android clients do not send it: they add every key they get.
-            let source = StorePlans.pollSource(inStore: inStore)
-            response = try await InfraAnchor.fetch("https://api.vpn4tv.com/poll?uuid=\(id)&redeliver=1\(source)", headers: headers, timeout: Self.pollTimeout)
-        } catch let error as URLError where error.code == .timedOut {
+        // VPN4TV: redeliver=1: the server keeps a key it handed out for 3
+        // minutes and gives it again to this id's next poll: an answer that
+        // reached a frozen app was lost, and the key with it (2026-11-08).
+        // Old Android clients do not send it: they add every key they get.
+        let source = StorePlans.pollSource(inStore: inStore)
+        let poller = PairingPoller(headers: headers, timeout: Self.pollTimeout) { "/poll?uuid=\($0)&redeliver=1\(source)" }
+        switch await poller.ask(id) {
+        case let .nobody(reached):
             // VPN4TV: no answer within the hold counts as an empty poll, not
-            // as an unreachable server.
-            return .empty
-        } catch {
-            return .networkError
+            // as an unreachable server; so does an error of our own server.
+            return reached ? .empty : .networkError
+        case let .json(json, url):
+            if (json["type"] as? String) == "timeout" {
+                return .nothing(TelegramProxy(answer: json, url: url), ProcessInfo.processInfo.systemUptime - asked)
+            }
+            return .data(json)
         }
-        // A proxy that gave up holding the poll (bell's 30 s read timeout
-        // against the server's 30 s hold) is an empty poll too.
-        if response.status == 504 { return .empty }
-        guard response.isSuccess else { return .networkError }
-        guard let json = (try? JSONSerialization.jsonObject(with: response.body)) as? [String: Any] else { return .empty }
-        if (json["type"] as? String) == "timeout" {
-            return .nothing(TelegramProxy(answer: json, url: response.url), ProcessInfo.processInfo.systemUptime - asked)
-        }
-        return .data(json)
     }
 
     /// Returns true when onboarding is complete (stop the loop).

@@ -909,8 +909,9 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         // bridges' ports, which only this process can give (SupportState).
         if messageData == SupportState.request {
             let ports = locked { lockedBridgePorts }
+            let network = platformInterface.networkLine
             return await BlockingIO.run {
-                var lines = SupportState.lines(bridgePorts: ports, base: BridgePortBase.current, xray: LibboxXrayProblems())
+                var lines = [network] + SupportState.lines(bridgePorts: ports, base: BridgePortBase.current, xray: LibboxXrayProblems())
                 // VPN4TV: the macOS system extension's storage is out of the
                 // app's reach: the previous session goes with the answer.
                 if Variant.useSystemExtension {

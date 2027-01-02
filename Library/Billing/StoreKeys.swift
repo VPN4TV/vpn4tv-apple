@@ -51,26 +51,40 @@ public enum StoreKeys {
     public typealias Post = @Sendable (_ url: String, _ body: Data) async throws -> (status: Int, body: Data)
 
     /// The purchase to the head: api first, the mirror when api did not give a
-    /// final answer. `post` is replaced in tests.
+    /// final answer; before them the mirror of the signed list that let us in
+    /// within the last day, and after them the others of the list when nobody
+    /// has answered at all. `post` is replaced in tests.
     public static func redeem(signedTransaction: String, productID: String, accountToken: String, bundleID: String,
-                              post: Post = StoreKeys.post) async -> Outcome
+                              mirrors: Mirrors = .shared, post: Post = StoreKeys.post) async -> Outcome
     {
         let body = requestBody(signedTransaction: signedTransaction, productID: productID, accountToken: accountToken, bundleID: bundleID)
-        let urls = [endpoint, InfraAnchor.mirror(endpoint)]
         var last = "no answer"
-        for (index, url) in urls.enumerated() {
-            do {
-                let answer = try await post(url, body)
-                let outcome = outcomeOf(status: answer.status, body: answer.body)
-                if case let .retryLater(why) = outcome, index < urls.count - 1 {
-                    last = why
-                    continue
+        var answered = false
+        func ask(_ urls: [String]) async -> Outcome? {
+            for url in urls {
+                do {
+                    let answer = try await post(url, body)
+                    answered = true
+                    let outcome = outcomeOf(status: answer.status, body: answer.body)
+                    if case let .retryLater(why) = outcome {
+                        last = why
+                        continue
+                    }
+                    mirrors.worked(url)
+                    return outcome
+                } catch {
+                    if Task.isCancelled { return .retryLater(why: "cancelled") }
+                    last = error.localizedDescription
                 }
-                return outcome
-            } catch {
-                if Task.isCancelled { return .retryLater(why: "cancelled") }
-                last = error.localizedDescription
             }
+            return nil
+        }
+        let rest = InfraAnchor.rest(of: endpoint) ?? ""
+        let door = mirrors.last
+        if let outcome = await ask([door.map { $0.base + rest }].compactMap { $0 } + [endpoint, InfraAnchor.mirror(endpoint)]) { return outcome }
+        if !answered {
+            await mirrors.refresh()
+            if let outcome = await ask(mirrors.at(rest, except: door)) { return outcome }
         }
         return .retryLater(why: last)
     }

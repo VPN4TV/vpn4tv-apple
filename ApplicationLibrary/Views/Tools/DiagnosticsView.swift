@@ -85,7 +85,7 @@ public struct SendToSupportButton: View {
     #if os(iOS)
         @Environment(\.openURL) private var openURL
         /// The last code support got from this screen.
-        @State private var sentCode: String?
+        @State private var sent: ReportUploader.UserReport?
         @State private var codeCopied = false
         @State private var copiedReset: Task<Void, Never>?
     #endif
@@ -104,8 +104,8 @@ public struct SendToSupportButton: View {
         } else {
             sendButton
             #if os(iOS)
-                if let sentCode {
-                    sentRows(sentCode)
+                if let sent, let code = sent.code {
+                    sentRows(sent, code)
                 }
             #endif
         }
@@ -148,11 +148,11 @@ public struct SendToSupportButton: View {
         /// What was sent and its code, then what to do with the code: rows of
         /// the section under Send to support.
         @ViewBuilder
-        private func sentRows(_ code: String) -> some View {
+        private func sentRows(_ report: ReportUploader.UserReport, _ code: String) -> some View {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Sent to Support")
+                Text(verbatim: Self.title(report))
                     .font(.headline)
-                Text(String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), code))
+                Text(verbatim: Self.told(report))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -192,38 +192,46 @@ public struct SendToSupportButton: View {
         guard !sending else { return }
         sending = true
         defer { sending = false }
-        let code = await Self.report(environments)
+        let report = await Self.report(environments)
         #if os(iOS)
-            if let code, !inToolbar {
+            if report != .failed, !inToolbar {
                 // VPN4TV: under the button, with what to do with it; VoiceOver
                 // hears it as the alert said it.
                 copiedReset?.cancel()
                 codeCopied = false
-                sentCode = code
-                VPN4TVAccessibility.announce(String(localized: "Sent to Support") + ". " + Self.told(code))
+                sent = report
+                VPN4TVAccessibility.announce(Self.title(report) + ". " + Self.told(report))
                 return
             }
         #endif
-        alert = Self.outcome(code)
+        alert = Self.outcome(report)
     }
 
-    private static func told(_ code: String) -> String {
-        String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), code)
+    private static func title(_ report: ReportUploader.UserReport) -> String {
+        if case .kept = report { return String(localized: "Saved, Not Sent Yet") }
+        return String(localized: "Sent to Support")
+    }
+
+    private static func told(_ report: ReportUploader.UserReport) -> String {
+        if case let .kept(code) = report {
+            return String(format: String(localized: "There is no connection to support right now. The report will go by itself once there is one: turn the VPN off or wait. Your code: %@. Give it to @vpn4tv_support in Telegram."), code)
+        }
+        return String(format: String(localized: "Your code: %@. Give it to @vpn4tv_support in Telegram."), report.code ?? "")
     }
 
     /// What came of it, for an alert: the code, which the text of an alert does
     /// not let copy, or what to do.
-    static func outcome(_ code: String?) -> AlertState {
-        guard let code else {
+    static func outcome(_ report: ReportUploader.UserReport) -> AlertState {
+        guard let code = report.code else {
             // VPN4TV: what happened as the title, what to do as the message.
             return AlertState(errorTitle: String(localized: "Couldn't Send"), message: String(localized: "Check the internet connection and try again."))
         }
         #if os(tvOS)
-            return AlertState(title: String(localized: "Sent to Support"), message: told(code))
+            return AlertState(title: title(report), message: told(report))
         #else
             return AlertState(
-                title: String(localized: "Sent to Support"),
-                message: told(code),
+                title: title(report),
+                message: told(report),
                 primaryButton: .default(String(localized: "Copy Code")) {
                     #if os(macOS)
                         NSPasteboard.general.clearContents()
@@ -237,9 +245,8 @@ public struct SendToSupportButton: View {
         #endif
     }
 
-    /// Gathers the report and sends it: the code support finds it by, nil when
-    /// it was not sent.
-    static func report(_ environments: ExtensionEnvironments) async -> String? {
+    /// Gathers the report and sends it, or keeps it when support cannot be reached.
+    static func report(_ environments: ExtensionEnvironments) async -> ReportUploader.UserReport {
         let client = environments.commandClient
         let status = environments.extensionProfile?.status
         if status?.isConnected == true {
@@ -256,11 +263,10 @@ public struct SendToSupportButton: View {
         // VPN4TV: xray's lines and the bridges' check come from the running
         // extension; the previous session from the storage (RunJournal).
         let tunnelUp = status?.isConnected == true
-        var state: [String]
+        // The device's clock, settings and networks first, as Android's.
+        var state = await ReportState.lines(tunnel: tunnel)
         if tunnelUp, let profile = environments.extensionProfile {
-            state = await profile.supportState()
-        } else {
-            state = []
+            state += await profile.supportState()
         }
         // VPN4TV: the App Store country and the purchases' order numbers
         // (StoreKeys), where the key is bought in the app or was.

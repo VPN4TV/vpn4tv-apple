@@ -303,6 +303,7 @@ public class ExtensionEnvironments: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     public init() {
+        ReportState.begin()
         crashReportManager.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
@@ -399,7 +400,10 @@ public class ExtensionEnvironments: ObservableObject {
                 SessionMarker.claimLeftover(in: FilePath.workingDirectory, quietFor: 75)
             }
             ReportUploader.uploadPending()
+            ReportUploader.sendKept()
         }
+        // VPN4TV: the list of more doors to our server is to be there on the day it is needed.
+        await Mirrors.shared.refreshWeekly()
     }
 
     private var remoteControlRestored = false

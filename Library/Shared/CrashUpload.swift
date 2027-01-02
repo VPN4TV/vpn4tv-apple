@@ -139,6 +139,13 @@ public enum CrashUpload {
         if let phase { req.setValue(phase, forHTTPHeaderField: "X-Phase") }
         if let report { req.setValue(String(report.prefix(120)), forHTTPHeaderField: "X-Report") }
         req.httpBody = body
+        send(req, kind: kind, then: Mirrors.shared.at("/crash"), completion: completion)
+    }
+
+    /// One try, and one at each of `others` (the mirrors of the signed list)
+    /// while nobody has answered or the answer is a server's error.
+    private static func send(_ req: URLRequest, kind: String, then others: [String], completion: (@Sendable (Bool) -> Void)?) {
+        let bytes = req.httpBody?.count ?? 0
         // VPN4TV: a completion handler, not a Swift task: a hang report goes
         // out while the Swift concurrency pool may be what is stuck.
         URLSession.shared.dataTask(with: req) { _, response, error in
@@ -146,7 +153,13 @@ public enum CrashUpload {
             if let error {
                 logger.warning("\(kind, privacy: .public) upload failed: \(error.localizedDescription, privacy: .public)")
             } else {
-                logger.info("\(kind, privacy: .public) uploaded: HTTP \(status) (\(body.count) bytes)")
+                logger.info("\(kind, privacy: .public) uploaded: HTTP \(status) (\(bytes) bytes)")
+            }
+            if status == 0 || status >= 500, let next = others.first, let url = URL(string: next) {
+                var again = req
+                again.url = url
+                send(again, kind: kind, then: Array(others.dropFirst()), completion: completion)
+                return
             }
             completion?((200 ..< 300).contains(status))
         }.resume()

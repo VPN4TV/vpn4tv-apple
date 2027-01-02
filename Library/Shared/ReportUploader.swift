@@ -305,14 +305,29 @@ public enum ReportUploader {
 
     // MARK: - Send to support
 
+    /// What came of a report to support.
+    public enum UserReport: Equatable, Sendable {
+        case sent(code: String)
+        /// Nobody could be reached: kept on the device, it goes by itself later (sendKept). The code is good all the same.
+        case kept(code: String)
+        case failed
+
+        public var code: String? {
+            switch self {
+            case let .sent(code), let .kept(code): code
+            case .failed: nil
+            }
+        }
+    }
+
     /// Send to support: the last lines of the log (scrubbed), the session
     /// and the newest report of the last 7 days, under a short code the user
-    /// gives to support (in X-Report and in the body). The code once the
-    /// receiver took it, else nil. Blocking, off the main thread.
+    /// gives to support (in X-Report and in the body). Kept on the device when
+    /// the receiver could not be reached. Blocking, off the main thread.
     public static func sendUserReport(
         logLines: [String], hwid: String?, tunnel: String,
         state: [String] = [], previousSession: [String] = []
-    ) -> String? {
+    ) -> UserReport {
         CrashUpload.readCoreVersion()
         let code = String((0 ..< 6).map { _ in codeAlphabet.randomElement()! })
         var extra: [String: Any] = ["code": code, "tunnel": tunnel, "logLines": logLines.count]
@@ -357,7 +372,70 @@ public enum ReportUploader {
             }
         }
         let bridges = (extra["session"] as? [String: Any])?["bridges"] as? String
-        return CrashUpload.uploadAndWait(body, kind: "user-report", report: code, bridges: bridges) ? code : nil
+        if CrashUpload.uploadAndWait(body, kind: "user-report", report: code, bridges: bridges, timeout: 50) { return .sent(code: code) }
+        guard keep(body, code, in: keptDirectory, now: Date()) else { return .failed }
+        sendKeptLater()
+        return .kept(code: code)
+    }
+
+    // MARK: - The reports that could not go at once
+
+    static let mostKept = 3
+    private static let keptFor: TimeInterval = 7 * 86400
+    private static var keptDirectory: URL { FilePath.sharedDirectory.appendingPathComponent("support-reports", isDirectory: true) }
+
+    /// The newest few: pressing the button over and over must not fill the device.
+    static func keep(_ body: String, _ code: String, in directory: URL, now: Date) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let file = directory.appendingPathComponent(code + ".txt")
+            try Data(body.utf8).write(to: file, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: file.path)
+            for old in kept(in: directory).dropLast(mostKept) { try? FileManager.default.removeItem(at: old.url) }
+            return true
+        } catch {
+            logger.warning("a report to support not kept: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    /// The oldest first.
+    private static func kept(in directory: URL) -> [(url: URL, date: Date)] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        return files.filter { $0.pathExtension == "txt" }
+            .map { ($0, (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
+            .sorted { $0.date < $1.date }
+    }
+
+    private static let keptLock = NSLock()
+
+    /// Sends what had to be kept, the oldest first; true when nothing is left. At every launch and return to the
+    /// foreground, and for a while after one was kept. Blocking, off the main thread.
+    @discardableResult
+    public static func sendKept() -> Bool {
+        sendKept(in: keptDirectory, now: Date()) { CrashUpload.uploadAndWait($0, kind: "user-report", report: $1, timeout: 50) }
+    }
+
+    static func sendKept(in directory: URL, now: Date, send: (_ body: String, _ code: String) -> Bool) -> Bool {
+        guard keptLock.try() else { return false }
+        defer { keptLock.unlock() }
+        for (file, date) in kept(in: directory) {
+            if now.timeIntervalSince(date) <= keptFor, let body = try? String(contentsOf: file, encoding: .utf8),
+               !send(body, file.deletingPathExtension().lastPathComponent)
+            {
+                return false
+            }
+            try? FileManager.default.removeItem(at: file)
+        }
+        return true
+    }
+
+    /// The person was told to turn the VPN off or to wait: a try every half a minute for a quarter of an hour, while the app runs.
+    private static func sendKeptLater(tries: Int = 30) {
+        guard tries > 0 else { return }
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 30) {
+            if !sendKept() { sendKeptLater(tries: tries - 1) }
+        }
     }
 
     /// app.txt, as Android's: the running extension's lines (xray's, the

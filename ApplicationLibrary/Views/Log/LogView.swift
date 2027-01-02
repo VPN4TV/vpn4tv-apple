@@ -255,9 +255,9 @@ private struct LogViewContent: View {
             private func sendToSupport() async {
                 guard !sendingToSupport else { return }
                 sendingToSupport = true
-                let code = await SendToSupportButton.report(environments)
+                let report = await SendToSupportButton.report(environments)
                 sendingToSupport = false
-                viewModel.alert = SendToSupportButton.outcome(code)
+                viewModel.alert = SendToSupportButton.outcome(report)
             }
         #endif
 

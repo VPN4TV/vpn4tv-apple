@@ -138,9 +138,10 @@ final class StoreKeysTests: XCTestCase {
         }
     }
 
-    private func redeem(_ head: Head) async -> StoreKeys.Outcome {
-        await StoreKeys.redeem(signedTransaction: "aaa.bbb.ccc", productID: "vpn4tv_premium_p1m",
-                               accountToken: UUID().uuidString, bundleID: "com.vpn4tv.client", post: head.post)
+    private func redeem(_ head: Head, doors: String? = nil) async -> StoreKeys.Outcome {
+        let mirrors = Mirrors(store: MirrorsTests.store(), keys: MirrorsTests.keys, own: doors.flatMap { MirrorsTests.read(MirrorsTests.of(5, $0)) }) { _, _ in throw URLError(.timedOut) }
+        return await StoreKeys.redeem(signedTransaction: "aaa.bbb.ccc", productID: "vpn4tv_premium_p1m",
+                                      accountToken: UUID().uuidString, bundleID: "com.vpn4tv.client", mirrors: mirrors, post: head.post)
     }
 
     private let keyAnswer = #"{"key":"https://api.vpn4tv.com/configs/1/abc","state":"active"}"#
@@ -168,6 +169,16 @@ final class StoreKeysTests: XCTestCase {
         let head = Head([.success((503, "")), .success((200, keyAnswer))])
         guard case .key = await redeem(head) else { return XCTFail("no key") }
         XCTAssertEqual(head.asked.count, 2)
+    }
+
+    func testAPurchaseFindsItsWayByTheMirrorsOfTheListWhenNobodyAnswers() async {
+        let head = Head([.failure(URLError(.timedOut)), .failure(URLError(.timedOut)), .success((200, keyAnswer))])
+        guard case .key = await redeem(head, doors: "https://one.example") else { return XCTFail("no key") }
+        XCTAssertEqual(head.asked.last, "https://one.example/apple/purchase")
+        // Reached and not ready: the same would be heard at every door.
+        let busy = Head([.failure(URLError(.timedOut)), .success((503, ""))])
+        _ = await redeem(busy, doors: "https://one.example")
+        XCTAssertEqual(busy.asked.count, 2)
     }
 
     func testWhenNeitherAnswersThePurchaseIsAskedAgainLater() async {

@@ -130,7 +130,9 @@ public enum SubscriptionInfo {
             await onAttempt?(attempt)
             let response: InfraAnchor.Response
             do {
-                response = try await InfraAnchor.fetch(urlString, headers: headers, timeout: requestTimeout, quick: true)
+                response = try await InfraAnchor.fetch(urlString, headers: headers, timeout: requestTimeout, quick: true, search: true) { line, came in
+                    KeyNotes.write("key: " + line + (came ? "" : "; the key did not come this way"))
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
