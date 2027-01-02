@@ -5,7 +5,7 @@ import SwiftUI
 // and several proxy cores + Swift packages; list them with their licenses.
 public struct VPN4TVLicensesView: View {
     struct Item: Identifiable {
-        let id = UUID()
+        var id: String { name }
         let name: String
         let license: String
         let url: String
@@ -14,7 +14,11 @@ public struct VPN4TVLicensesView: View {
     /// Where the source of this app is: the GPL's own condition.
     static let source = "https://github.com/VPN4TV/vpn4tv-apple"
 
-    private let items: [Item] = [
+    /// One list for every copy of this view, its rows known by their names. With
+    /// numbers given anew each copy was another page: on the Mac the settings make
+    /// one whenever they are drawn, the new page had them drawn again, and the app
+    /// hung, one time in five on an idle Mac and two in three on a busy one.
+    private static let items: [Item] = [
         .init(name: "VPN4TV", license: "GPL-3.0", url: source),
         .init(name: "sing-box-xhttp", license: "GPL-3.0", url: "https://github.com/VPN4TV/sing-box-xhttp"),
         .init(name: "sing-box", license: "GPL-3.0", url: "https://github.com/SagerNet/sing-box"),
@@ -34,7 +38,7 @@ public struct VPN4TVLicensesView: View {
 
     public var body: some View {
         FormView {
-            ForEach(items) { item in
+            ForEach(Self.items) { item in
                 #if os(tvOS)
                     // Focusable, or the remote could not scroll past the first
                     // screen: tvOS scrolls by moving the focus.

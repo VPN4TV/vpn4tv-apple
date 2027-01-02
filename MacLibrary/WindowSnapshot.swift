@@ -9,7 +9,9 @@
     /// (<file>.png, and <file>-sheet.png for a sheet over it) and quits.
     /// VPN4TV_SNAPSHOT_LOOK=dark, VPN4TV_SNAPSHOT_AFTER=<seconds>,
     /// VPN4TV_SNAPSHOT_HOME=<folder> for its data, VPN4TV_SNAPSHOT_SIZE=1200x750
-    /// for the window. The windows are drawn as the active one's are.
+    /// for the window. The windows are drawn as the active one's are. With
+    /// VPN4TV_SNAPSHOT_GLASS=1 there are no pictures: the window stays in its place,
+    /// unseen, for a test that presses its rows.
     @MainActor
     public enum WindowSnapshot {
         private nonisolated static let environment = ProcessInfo.processInfo.environment
@@ -32,6 +34,29 @@
             drawAsActive()
             let size = (environment["VPN4TV_SNAPSHOT_SIZE"] ?? "").split(separator: "x").compactMap { Double($0) }
             let end = Date(timeIntervalSinceNow: Double(environment["VPN4TV_SNAPSHOT_AFTER"] ?? "") ?? 4)
+            if environment["VPN4TV_SNAPSHOT_GLASS"] != nil {
+                // In its usual place, but of glass: nobody sees it or hits it with the
+                // mouse, and the accessibility interface can press its rows.
+                Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+                    MainActor.assumeIsolated {
+                        for window in NSApp.windows where window.alphaValue > 0.02 && window.frame.width > 200 {
+                            // Not quite nothing: what is not seen at all is not drawn either.
+                            window.alphaValue = 0.01
+                            window.ignoresMouseEvents = true
+                            window.level = .floating
+                            window.orderFrontRegardless()
+                            if size.count == 2 { window.setContentSize(NSSize(width: size[0], height: size[1])) }
+                        }
+                        if Date() >= end { exit(0) }
+                    }
+                }
+                // As when the person goes to another app and comes back.
+                if let after = environment["VPN4TV_SNAPSHOT_FOCUS"].flatMap(Double.init) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + after) { attention(false) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + after + 2) { attention(true) }
+                }
+                return
+            }
             Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { timer in
                 MainActor.assumeIsolated {
                     for window in NSApp.windows where window.sheetParent == nil && window.frame.minX > -5000 {
@@ -51,6 +76,14 @@
                     exit(0)
                 }
             }
+        }
+
+        private static func attention(_ comes: Bool) {
+            for window in NSApp.windows where window.frame.width > 200 {
+                if comes { window.becomeKey(); window.becomeMain() } else { window.resignMain(); window.resignKey() }
+            }
+            NotificationCenter.default.post(name: comes ? NSApplication.didBecomeActiveNotification : NSApplication.didResignActiveNotification, object: NSApp)
+            print("VPN4TV-SNAPSHOT: attention \(comes)")
         }
 
         /// Coloured window buttons and a sidebar that is not greyed out, without
