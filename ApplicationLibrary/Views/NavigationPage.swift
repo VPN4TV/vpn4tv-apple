@@ -105,7 +105,15 @@ public extension NavigationPage {
             case .logs:
                 LogView()
             case .settings:
-                SettingView()
+                #if DEBUG && os(macOS)
+                    if Variant.screenshotMode, UserDefaults.standard.string(forKey: "vpn4tv.shot") == "programs" {
+                        PerAppView()
+                    } else {
+                        SettingView()
+                    }
+                #else
+                    SettingView()
+                #endif
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)

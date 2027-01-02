@@ -323,6 +323,12 @@ public struct SettingView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                // VPN4TV: chosen programs past the VPN, or only they through it.
+                FormNavigationLink {
+                    PerAppView().environmentObject(environments)
+                } label: {
+                    Label("Per-app Proxy", systemImage: "square.grid.2x2")
+                }
             }
         #else
             Section {

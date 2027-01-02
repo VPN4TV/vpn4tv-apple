@@ -402,6 +402,10 @@ public class ExtensionEnvironments: ObservableObject {
             ReportUploader.uploadPending()
             ReportUploader.sendKept()
         }
+        #if os(macOS)
+            // VPN4TV: the choice of programs made in the former program for the Mac.
+            await PerApp.takeOver()
+        #endif
         // VPN4TV: the list of more doors to our server is to be there on the day it is needed.
         await Mirrors.shared.refreshWeekly()
     }

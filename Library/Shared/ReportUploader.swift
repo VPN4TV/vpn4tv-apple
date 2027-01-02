@@ -61,8 +61,8 @@ public enum ReportUploader {
     /// The Mac's system extension runs as root and has defaults of its own: the
     /// choice comes to it with the start options and by a message (adopt).
     public static var automaticUploadsEnabled: Bool {
-        get { UserDefaults(suiteName: FilePath.groupName)?.object(forKey: automaticUploadsKey) as? Bool ?? true }
-        set { UserDefaults(suiteName: FilePath.groupName)?.set(newValue, forKey: automaticUploadsKey) }
+        get { FilePath.groupDefaults()?.object(forKey: automaticUploadsKey) as? Bool ?? true }
+        set { FilePath.groupDefaults()?.set(newValue, forKey: automaticUploadsKey) }
     }
 
     /// The start option with the choice, for the system extension.

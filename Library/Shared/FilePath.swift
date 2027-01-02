@@ -3,6 +3,8 @@ import Foundation
 public enum FilePath {
     public static let packageName = AppConfiguration.packageName
     public static let groupName = AppConfiguration.appGroupID
+    /// VPN4TV: the App Group's defaults; the tests, which have no group, give a place of their own.
+    static var groupDefaults: () -> UserDefaults? = { UserDefaults(suiteName: groupName) }
 
     private static let defaultSharedDirectory: URL! = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupName)
 

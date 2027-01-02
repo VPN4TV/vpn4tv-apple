@@ -54,7 +54,12 @@ public class ExtensionProfile: ObservableObject {
 
     public static var mock: ExtensionProfile {
         if _mock == nil {
-            _mock = ExtensionProfile(mockStatus: .connected, mockConnectedDate: Date().addingTimeInterval(-3600))
+            var connected = true
+            #if DEBUG
+                // VPN4TV: pictures of Home without a connection (showSample).
+                connected = !["ended", "starting"].contains(UserDefaults.standard.string(forKey: "vpn4tv.shot") ?? "")
+            #endif
+            _mock = ExtensionProfile(mockStatus: connected ? .connected : .disconnected, mockConnectedDate: connected ? Date().addingTimeInterval(-3600) : nil)
         }
         return _mock!
     }
@@ -512,6 +517,10 @@ public class ExtensionProfile: ObservableObject {
         if await SharedPreferences.bypassLan.get() {
             configContent = ConfigTransforms.injectBypassLanRule(configContent)
         }
+        #if os(macOS)
+            // VPN4TV: chosen programs past the VPN, or only they through it.
+            configContent = await PerApp.apply(configContent, mode: PerApp.Mode(rawValue: SharedPreferences.perAppMode.get()) ?? .off, bundles: SharedPreferences.perAppBundles.get())
+        #endif
         // VPN4TV: the device sets its clock past the tunnel.
         configContent = ConfigTransforms.timePastTunnel(configContent)
         options["configContent"] = NSString(string: configContent)

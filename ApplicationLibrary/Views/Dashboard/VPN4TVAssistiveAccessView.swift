@@ -104,10 +104,16 @@
                 ScrollView {
                     VStack(spacing: 28) {
                         Spacer(minLength: 0)
-                        Text(statusText)
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(statusColor)
-                            .multilineTextAlignment(.center)
+                        HStack(spacing: 14) {
+                            if isConnecting {
+                                ProgressView()
+                                    .accessibilityHidden(true)
+                            }
+                            Text(statusText)
+                                .font(.largeTitle.bold())
+                                .foregroundStyle(statusColor)
+                                .multilineTextAlignment(.center)
+                        }
                         Button {
                             press()
                         } label: {
@@ -166,10 +172,7 @@
 
         @ViewBuilder private var buttonLabel: some View {
             if isConnecting {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("Cancel")
-                }
+                Text("Cancel")
             } else if profile.status == .disconnecting {
                 Text("Disconnecting…")
             } else if profile.status.isConnectedStrict {
@@ -202,9 +205,9 @@
         /// Connect or Disconnect; before the VPN is allowed, its permission
         /// screen first.
         private func press() {
+            // The second tap of a double one is neither Cancel nor Disconnect.
+            guard Date().timeIntervalSince(pressedAt) > 0.8 else { return }
             if isConnecting {
-                // Cancel; not the second tap of a double one.
-                guard Date().timeIntervalSince(pressedAt) > 0.8 else { return }
                 isStarting = false
                 startPending = false
                 Task { try? await profile.cancelStart() }

@@ -12,16 +12,22 @@
         private let bundle = "com.vpn4tv.client.macOSExtension"
         private var home: URL!
         private var sent: [Sent] = []
+        private let choices = "vpn4tv.tests.\(UUID().uuidString)"
+        private let usual = FilePath.groupDefaults
 
         override func setUpWithError() throws {
             home = FileManager.default.temporaryDirectory.appendingPathComponent("extension-home-\(UUID().uuidString)", isDirectory: true)
             FilePath.systemExtensionHome = home
+            let defaults = UserDefaults(suiteName: choices)
+            FilePath.groupDefaults = { defaults }
             try FileManager.default.createDirectory(at: FilePath.workingDirectory, withIntermediateDirectories: true)
             sent = []
         }
 
         override func tearDownWithError() throws {
             FilePath.systemExtensionHome = nil
+            FilePath.groupDefaults = usual
+            UserDefaults().removePersistentDomain(forName: choices)
             try? FileManager.default.removeItem(at: home)
         }
 
@@ -66,7 +72,28 @@
             XCTAssertEqual(last.bridges, "xray=N")
             XCTAssertTrue(last.body.contains(#""phase":"running""#), last.body)
             XCTAssertTrue(last.body.contains(#""process":"extension""#), last.body)
+            XCTAssertEqual(EndNotice.pending(), .system, "and Home says that the VPN turned off")
             second.end()
+            first.end()
+        }
+
+        /// Settings › Data and privacy: nothing goes while the switch is off,
+        /// nothing is lost either, and what has waited goes once it is on.
+        func testNothingGoesWhileTheReportsAreTurnedOff() {
+            let first = SessionMarker()
+            first.begin(directory: FilePath.workingDirectory, bridges: "") { _, _ in }
+            let next = SessionMarker()
+            next.begin(directory: FilePath.workingDirectory, bridges: "") { _, _ in }
+
+            XCTAssertTrue(ReportUploader.automaticUploadsEnabled, "on until the person says otherwise")
+            ReportUploader.automaticUploadsEnabled = false
+            upload()
+            XCTAssertTrue(sent.isEmpty, "\(sent.map(\.kind))")
+            ReportUploader.automaticUploadsEnabled = true
+            upload()
+            upload()
+            XCTAssertEqual(sent.map(\.kind), ["exit-unclean"])
+            next.end()
             first.end()
         }
 

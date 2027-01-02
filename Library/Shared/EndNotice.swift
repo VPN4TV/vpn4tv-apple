@@ -17,7 +17,7 @@ public enum EndNotice {
     private static let key = "vpn4tv.end"
     /// The start option: the connection is kept by the system (Always Connected, rules).
     static let optionOnDemand = "vpn4tvOnDemand"
-    private static var store: UserDefaults { UserDefaults(suiteName: FilePath.groupName) ?? .standard }
+    private static var store: UserDefaults { FilePath.groupDefaults() ?? .standard }
 
     /// What the system says of a stop: nil when a person, or an update of the app, is behind it.
     static func why(_ reason: NEProviderStopReason) -> Why? {

@@ -217,25 +217,25 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
 
     public func findConnectionOwner(_ ipProtocol: Int32, sourceAddress: String?, sourcePort: Int32, destinationAddress: String?, destinationPort: Int32) throws -> LibboxConnectionOwner {
         #if os(macOS)
-            if Variant.useSystemExtension {
-                guard let sourceAddress, let destinationAddress else {
-                    throw NSError(domain: "findConnectionOwner", code: 0, userInfo: [
-                        NSLocalizedDescriptionKey: "Missing source or destination address",
-                    ])
-                }
-                let owner = try RootHelperClient.shared.findConnectionOwner(
-                    ipProtocol: ipProtocol,
-                    sourceAddress: sourceAddress,
-                    sourcePort: sourcePort,
-                    destinationAddress: destinationAddress,
-                    destinationPort: destinationPort
-                )
-                let result = LibboxConnectionOwner()
-                result.userId = owner.userId
-                result.userName = owner.userName
-                result.processPath = owner.processPath
-                return result
+            // VPN4TV: the extension finds it itself, in the App Store's variant too: the sandbox lets it read the list of
+            // connections and the paths of the processes. Upstream asks a helper of its own with root's rights for this,
+            // which the person has to allow in the system's settings and which our programs do not carry.
+            guard let sourceAddress, let destinationAddress,
+                  let owner = ConnectionOwnerLookup.find(
+                      ipProtocol: ipProtocol,
+                      sourceAddress: sourceAddress,
+                      sourcePort: sourcePort,
+                      destinationAddress: destinationAddress,
+                      destinationPort: destinationPort
+                  )
+            else {
+                throw NSError(domain: "findConnectionOwner", code: 0, userInfo: [NSLocalizedDescriptionKey: "The owner of the connection is not found"])
             }
+            let result = LibboxConnectionOwner()
+            result.userId = owner.userId
+            result.userName = owner.userName
+            result.processPath = owner.processPath
+            return result
         #elseif JAILBREAK
             guard let sourceAddress, let destinationAddress else {
                 throw NSError(domain: "findConnectionOwner", code: 0, userInfo: [
@@ -254,8 +254,9 @@ public class ExtensionPlatformInterface: NSObject, LibboxPlatformInterfaceProtoc
             result.userName = owner.userName
             result.processPath = owner.processPath
             return result
+        #else
+            throw NSError(domain: "ExtensionPlatformInterface", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Not implemented")])
         #endif
-        throw NSError(domain: "ExtensionPlatformInterface", code: 0, userInfo: [NSLocalizedDescriptionKey: String(localized: "Not implemented")])
     }
 
     public func useProcFS() -> Bool {

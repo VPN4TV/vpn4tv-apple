@@ -98,6 +98,12 @@ public enum SharedPreferences {
     // VPN4TV: LAN destinations go direct (ConfigTransforms.injectBypassLanRule);
     // default on, like Android.
     public static let bypassLan = Preference<Bool>("bypass_lan", defaultValue: true)
+    #if os(macOS)
+        // VPN4TV: chosen programs past the VPN, or only they through it (PerApp): the mode, and the paths of their bundles.
+        public static let perAppMode = Preference<String>("per_app_mode", defaultValue: PerApp.Mode.off.rawValue)
+        public static let perAppBundles = Preference<[String]>("per_app_bundles", defaultValue: [])
+        public static let perAppTakenOver = Preference<Bool>("per_app_taken_over", defaultValue: false)
+    #endif
     // VPN4TV: "Everything through VPN", the off switch of Russia direct
     // (RussiaDirect). Off by default: Russian sites and services go direct, for
     // everyone without a question, updated installs included. On by default in

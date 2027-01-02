@@ -932,15 +932,27 @@ public struct VPN4TVHomeView: View {
             if let ended, profile.status == .disconnected, !isConnecting {
                 endedNotice(ended)
             }
-            Text(statusText)
-                .font(.title2.bold())
-                .foregroundStyle(statusColor)
-                // VPN4TV: for the on-device tests (SFTUITests, SFIUITests),
-                // whatever the language: the identifier, and the state's key
-                // as the value only under the tests, as VoiceOver reads a value
-                // after the text («Подключено, connected»).
-                .accessibilityIdentifier("vpn4tv.status")
-                .modifier(StatusKeyForTests(key: statusKey))
+            HStack(spacing: 10) {
+                if isConnecting {
+                    // Beside the words, not in the button, which is Cancel now:
+                    // there it made the button taller and, on the iPhone, had
+                    // the button's own colour.
+                    ProgressView()
+                        .accessibilityHidden(true)
+                    #if os(macOS)
+                        .controlSize(.small)
+                    #endif
+                }
+                Text(statusText)
+                    .font(.title2.bold())
+                    .foregroundStyle(statusColor)
+                    // VPN4TV: for the on-device tests (SFTUITests, SFIUITests),
+                    // whatever the language: the identifier, and the state's key
+                    // as the value only under the tests, as VoiceOver reads a value
+                    // after the text («Подключено, connected»).
+                    .accessibilityIdentifier("vpn4tv.status")
+                    .modifier(StatusKeyForTests(key: statusKey))
+            }
 
             Button {
                 pressConnect()
@@ -1052,10 +1064,7 @@ public struct VPN4TVHomeView: View {
 
     @ViewBuilder private var connectLabel: some View {
         if isConnecting {
-            HStack(spacing: 8) {
-                ProgressView()
-                Text("Cancel")
-            }
+            Text("Cancel")
         } else if profile.status == .disconnecting {
             Text("Disconnecting…")
         } else if profile.status.isConnectedStrict {
@@ -1105,9 +1114,10 @@ public struct VPN4TVHomeView: View {
     /// Connect or Disconnect, pressed on Home, asked for by the icon's Connect
     /// or by the log's (VPN4TVHomeRouter.Request.connect).
     private func pressConnect() {
+        // The second click of a double one is neither Cancel nor Disconnect.
+        guard Date().timeIntervalSince(pressedAt) > 0.8 else { return }
         if isConnecting {
-            // Cancel; not the second click of a double one.
-            if Date().timeIntervalSince(pressedAt) > 0.8 { cancelStart() }
+            cancelStart()
             return
         }
         pressedAt = Date()
@@ -1571,7 +1581,9 @@ public struct VPN4TVHomeView: View {
 
     #if DEBUG
         /// VPN4TV: a key and its servers made up for pictures of the app
-        /// (-FASTLANE_SNAPSHOT); `-vpn4tv.shot servers|buy|keys` opens a sheet.
+        /// (-FASTLANE_SNAPSHOT); `-vpn4tv.shot servers|buy|keys` opens a sheet,
+        /// `ended|starting` shows Home after a connection that ended by itself
+        /// and during a start.
         private func showSample() {
             profiles = [Profile(id: 1, name: "VPN4TV Premium", type: .remote, path: "", remoteURL: "https://api.vpn4tv.com/", lastUpdated: Date())]
             profilesLoaded = true
@@ -1582,6 +1594,8 @@ public struct VPN4TVHomeView: View {
             case "servers": showServers = true
             case "buy": showOnboarding = true
             case "keys": showProfiles = true
+            case "ended": ended = .system
+            case "starting": isStarting = true
             default: break
             }
         }
@@ -1687,6 +1701,9 @@ private struct StatusKeyForTests: ViewModifier {
             Button(action: action) {
                 if isUpdating {
                     ProgressView()
+                    #if os(macOS)
+                        .controlSize(.small)
+                    #endif
                 } else {
                     Label("Update Key", systemImage: "arrow.clockwise")
                 }

@@ -16,7 +16,7 @@ public enum KeyNotes {
     static let most = 6
     private static let lock = NSLock()
 
-    static var store: UserDefaults { UserDefaults(suiteName: FilePath.groupName) ?? .standard }
+    static var store: UserDefaults { FilePath.groupDefaults() ?? .standard }
 
     public static func write(_ text: String) { write(text, to: store, now: Date()) }
 

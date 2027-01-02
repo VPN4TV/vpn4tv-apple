@@ -31,6 +31,10 @@ public enum ReportState {
         let onDemand = await SharedPreferences.onDemandEnabled.get(), always = await SharedPreferences.alwaysOn.get()
         var text = "settings: fakeDns=\(fakeDns)\(fakeDns && fakeDnsOff ? "(off for the session)" : "")"
         text += " allThroughVpn=\(await SharedPreferences.allThroughVpn.get()) bypassLan=\(await SharedPreferences.bypassLan.get())"
+        #if os(macOS)
+            let mode = await SharedPreferences.perAppMode.get()
+            text += " perApp=\(mode == PerApp.Mode.off.rawValue ? "off" : "\(mode)(\(await SharedPreferences.perAppBundles.get().count))")"
+        #endif
         text += " connects=\(always ? "always" : onDemand ? "by rules" : "by hand")"
         return text
     }
