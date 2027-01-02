@@ -22,14 +22,14 @@ public enum ManualImporter {
 
     /// Returns the profile name. Throws on empty/invalid input.
     @discardableResult
-    public static func importText(_ raw: String) async throws -> String {
+    public static func importText(_ raw: String, name: String? = nil) async throws -> String {
         let entries = lines(of: raw)
         if entries.contains(where: LanImportServer.isPageAddress) {
             throw NSError(domain: "ManualImporter", code: -3, userInfo: [
                 NSLocalizedDescriptionKey: String(localized: "This is the address of the page itself, not a key. Paste your key or a link to it."),
             ])
         }
-        return try await importEntries(entries).name
+        return try await importEntries(entries, fallbackName: name).name
     }
 
     /// VPN4TV: what a paste holds before it is added, as the import will read
@@ -151,6 +151,7 @@ public enum ManualImporter {
         if let id = profile.id {
             await SubscriptionInfo.persist(fetchedFirst?.userInfo, profileID: id)
             await SubscriptionInfo.persistRuDirect(fetchedFirst?.ruDirect, profileID: id)
+            LeftOutServers.note(made.leftOut.map(\.tag), profileID: id)
             await SharedPreferences.selectedProfileID.set(id)
         }
         return Imported(name: name, profileID: profile.id, existing: false)

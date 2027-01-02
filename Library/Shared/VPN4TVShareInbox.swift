@@ -81,7 +81,7 @@ public enum VPN4TVShareInbox {
     /// Server keys ProxyParser reads, one per line.
     private static let serverSchemes = [
         "vless://", "vmess://", "trojan://", "ss://", "ssconf://", "hysteria2://", "hy2://",
-        "wg://", "tt://", "naive+https://", "naive+quic://",
+        "wg://", "awg://", "tt://", "naive+https://", "naive+quic://", "hysteria://", "tuic://",
     ]
 
     /// The key in what was shared, dropped or pasted: a whole configuration

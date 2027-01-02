@@ -35,9 +35,8 @@ public class StatusBarController: NSObject, NSMenuDelegate {
     private var headerView: StatusBarHeaderView?
     private var urlTestAllItem: NSMenuItem?
     private var urlTestAllView: StatusBarURLTestView?
-    private var groupOutboundItems: [String: [String: NSMenuItem]] = [:]
-    private var groupOrder: [String] = []
-    private var outboundOrderByGroup: [String: [String]] = [:]
+    /// VPN4TV: the servers, by country.
+    private lazy var servers = StatusBarServersMenu { [weak self] in self?.selectServer($0) }
     private var groupsItem: NSMenuItem?
     private var profilesItem: NSMenuItem?
     private var currentGroups: [LibboxOutboundGroup] = []
@@ -46,6 +45,9 @@ public class StatusBarController: NSObject, NSMenuDelegate {
     public init(environments: ExtensionEnvironments) {
         self.environments = environments
         super.init()
+        #if DEBUG
+            Self.shown = self
+        #endif
         observeProfile()
         Task {
             await initialize()
@@ -103,9 +105,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         headerView = nil
         urlTestAllView = nil
         urlTestAllItem = nil
-        groupOutboundItems.removeAll()
-        groupOrder.removeAll()
-        outboundOrderByGroup.removeAll()
+        servers.forget()
         currentGroups = []
         isURLTestingAll = false
         statusItemTitle = nil
@@ -143,6 +143,8 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         quitItem.target = self
         menu.addItem(quitItem)
 
+        // VPN4TV: the servers that came before there was a menu for them.
+        updateGroupsMenu(environments.commandClient.groups)
         Task {
             await loadProfiles()
         }
@@ -193,6 +195,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
             .sink { [weak self] _ in
                 self?.updateCommandClient()
                 self?.updateGroupsVisibility()
+                self?.redrawStatusItem()
             }
     }
 
@@ -238,57 +241,39 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         }
     }
 
+    /// VPN4TV: the group Home switches between; the core's other groups and
+    /// their tags say nothing to a person.
+    private var serverGroup: LibboxOutboundGroup? {
+        currentGroups.first { $0.type == "selector" && $0.selectable } ?? currentGroups.first(where: \.selectable)
+    }
+
     private func updateGroupsMenu(_ groups: [LibboxOutboundGroup]?) {
         currentGroups = groups ?? []
         guard let submenu = groupsItem?.submenu else { return }
-
-        let groups = currentGroups
-
-        // VPN4TV: the servers Home switches between, right in the submenu; the
-        // core's other groups and their tags say nothing to a person.
-        let selectableGroups = [groups.first { $0.type == "selector" && $0.selectable } ?? groups.first(where: \.selectable)].compactMap(\.self)
-        if selectableGroups.isEmpty {
+        defer { updateURLTestAvailability() }
+        guard let group = serverGroup else {
             groupsItem?.isHidden = true
-            updateURLTestAvailability()
             return
         }
-
         groupsItem?.isHidden = environments.extensionProfile?.status.isConnected != true
 
-        let newGroupOrder = selectableGroups.map(\.tag)
-        var newOutboundOrderByGroup: [String: [String]] = [:]
-        for group in selectableGroups {
-            var tags: [String] = []
-            let items = group.getItems()!
-            while items.hasNext() {
-                tags.append(items.next()!.tag)
-            }
-            newOutboundOrderByGroup[group.tag] = tags
+        var tags: [String] = []
+        var delays: [String: UInt16] = [:]
+        let items = group.getItems()!
+        while items.hasNext() {
+            let server = items.next()!
+            tags.append(server.tag)
+            delays[server.tag] = UInt16(clamping: server.urlTestDelay)
         }
-
-        let structureSame = newGroupOrder == groupOrder
-            && newOutboundOrderByGroup == outboundOrderByGroup
-            && urlTestAllView != nil
-            && !groupOutboundItems.isEmpty
-
-        if structureSame {
-            if !updateGroupMenuItems(selectableGroups) {
-                rebuildGroupsMenu(selectableGroups, submenu: submenu)
-                groupOrder = newGroupOrder
-                outboundOrderByGroup = newOutboundOrderByGroup
-            }
-        } else {
-            rebuildGroupsMenu(selectableGroups, submenu: submenu)
-            groupOrder = newGroupOrder
-            outboundOrderByGroup = newOutboundOrderByGroup
+        if urlTestAllView == nil || !servers.update(tags: tags, delays: delays, selected: group.selected) {
+            rebuildGroupsMenu(submenu)
+            servers.build(in: submenu, tags: tags, delays: delays, selected: group.selected)
         }
-
-        updateURLTestAvailability()
     }
 
-    private func rebuildGroupsMenu(_ selectableGroups: [LibboxOutboundGroup], submenu: NSMenu) {
+    /// What stands above the servers.
+    private func rebuildGroupsMenu(_ submenu: NSMenu) {
         submenu.removeAllItems()
-        groupOutboundItems.removeAll()
 
         let urlTestAllView = StatusBarURLTestView(title: NSLocalizedString("Test Latency", comment: "")) { [weak self] in
             self?.performURLTestForAllGroups()
@@ -308,136 +293,6 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         submenu.addItem(closeAllItem)
 
         submenu.addItem(NSMenuItem.separator())
-
-        let font = NSFont.menuFont(ofSize: 0)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font]
-
-        for group in selectableGroups {
-            var outboundItemsByTag: [String: NSMenuItem] = [:]
-            var outboundData: [(LibboxOutboundGroupItem, NSMenuItem)] = []
-            var maxTagWidth: CGFloat = 0
-            var maxDelayWidth: CGFloat = 0
-
-            let items = group.getItems()!
-            while items.hasNext() {
-                let outbound = items.next()!
-                let outboundItem = NSMenuItem(
-                    title: Self.name(outbound),
-                    action: #selector(selectOutbound(_:)),
-                    keyEquivalent: ""
-                )
-                outboundItem.target = self
-                outboundItem.representedObject = ["groupTag": group.tag, "outboundTag": outbound.tag]
-                outboundItem.state = group.selected == outbound.tag ? .on : .off
-                outboundItemsByTag[outbound.tag] = outboundItem
-
-                let tagWidth = (Self.name(outbound) as NSString).size(withAttributes: attrs).width
-                maxTagWidth = max(maxTagWidth, tagWidth)
-
-                if outbound.urlTestDelay > 0 {
-                    let delayText = Self.delay(outbound.urlTestDelay)
-                    let delayWidth = (delayText as NSString).size(withAttributes: attrs).width
-                    maxDelayWidth = max(maxDelayWidth, delayWidth)
-                }
-
-                outboundData.append((outbound, outboundItem))
-            }
-
-            let tabLocation = maxTagWidth + 20 + maxDelayWidth
-            let tabStop = NSTextTab(textAlignment: .right, location: tabLocation)
-            let style = NSMutableParagraphStyle()
-            style.tabStops = [tabStop]
-
-            for (outbound, outboundItem) in outboundData {
-                let delay = outbound.urlTestDelay
-                let delayText = delay > 0 ? Self.delay(delay) : ""
-                let fullText = "\(Self.name(outbound))\t\(delayText)"
-                let attrString = NSMutableAttributedString(
-                    string: fullText,
-                    attributes: [.font: font, .paragraphStyle: style]
-                )
-                if delay > 0 {
-                    let color = NSColor.delayColor(for: UInt16(delay))
-                    let delayStart = (fullText as NSString).length - (delayText as NSString).length
-                    attrString.addAttribute(
-                        .foregroundColor,
-                        value: color,
-                        range: NSRange(location: delayStart, length: (delayText as NSString).length)
-                    )
-                }
-                outboundItem.attributedTitle = attrString
-                submenu.addItem(outboundItem)
-            }
-
-            groupOutboundItems[group.tag] = outboundItemsByTag
-        }
-    }
-
-    /// The automatic choice by what it does, not its tag, as in the window.
-    private static func name(_ outbound: LibboxOutboundGroupItem) -> String {
-        outbound.tag == "auto" ? String(localized: "Auto (Best)") : outbound.tag
-    }
-
-    private static func delay(_ milliseconds: some BinaryInteger) -> String {
-        "\(milliseconds) " + String(localized: "ms")
-    }
-
-    private func updateGroupMenuItems(_ selectableGroups: [LibboxOutboundGroup]) -> Bool {
-        let font = NSFont.menuFont(ofSize: 0)
-        let attrs: [NSAttributedString.Key: Any] = [.font: font]
-
-        for group in selectableGroups {
-            guard let outboundItemsByTag = groupOutboundItems[group.tag] else { return false }
-
-            var outboundData: [(LibboxOutboundGroupItem, NSMenuItem)] = []
-            var maxTagWidth: CGFloat = 0
-            var maxDelayWidth: CGFloat = 0
-
-            let items = group.getItems()!
-            while items.hasNext() {
-                let outbound = items.next()!
-                guard let outboundItem = outboundItemsByTag[outbound.tag] else { return false }
-                outboundItem.state = group.selected == outbound.tag ? .on : .off
-
-                let tagWidth = (Self.name(outbound) as NSString).size(withAttributes: attrs).width
-                maxTagWidth = max(maxTagWidth, tagWidth)
-
-                if outbound.urlTestDelay > 0 {
-                    let delayText = Self.delay(outbound.urlTestDelay)
-                    let delayWidth = (delayText as NSString).size(withAttributes: attrs).width
-                    maxDelayWidth = max(maxDelayWidth, delayWidth)
-                }
-
-                outboundData.append((outbound, outboundItem))
-            }
-
-            let tabLocation = maxTagWidth + 20 + maxDelayWidth
-            let tabStop = NSTextTab(textAlignment: .right, location: tabLocation)
-            let style = NSMutableParagraphStyle()
-            style.tabStops = [tabStop]
-
-            for (outbound, outboundItem) in outboundData {
-                let delay = outbound.urlTestDelay
-                let delayText = delay > 0 ? Self.delay(delay) : ""
-                let fullText = "\(Self.name(outbound))\t\(delayText)"
-                let attrString = NSMutableAttributedString(
-                    string: fullText,
-                    attributes: [.font: font, .paragraphStyle: style]
-                )
-                if delay > 0 {
-                    let color = NSColor.delayColor(for: UInt16(delay))
-                    let delayStart = (fullText as NSString).length - (delayText as NSString).length
-                    attrString.addAttribute(
-                        .foregroundColor,
-                        value: color,
-                        range: NSRange(location: delayStart, length: (delayText as NSString).length)
-                    )
-                }
-                outboundItem.attributedTitle = attrString
-            }
-        }
-
-        return true
     }
 
     @objc private func selectProfile(_ sender: NSMenuItem) {
@@ -456,17 +311,15 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         }
     }
 
-    @objc private func selectOutbound(_ sender: NSMenuItem) {
-        guard let info = sender.representedObject as? [String: String],
-              let groupTag = info["groupTag"],
-              let outboundTag = info["outboundTag"]
-        else { return }
-        // VPN4TV: the checked item is the current pick; a real switch also closes the open connections.
-        let previous: String? = sender.state == .on ? outboundTag : nil
+    private func selectServer(_ tag: String) {
+        guard let group = serverGroup else { return }
+        let groupTag = group.tag
+        // VPN4TV: the one in force already; a real switch also closes the open connections.
+        let previous: String? = group.selected == tag ? tag : nil
 
         Task {
             do {
-                try CommandTarget.selectServer(LibboxNewStandaloneCommandClient()!, group: groupTag, tag: outboundTag, previous: previous)
+                try CommandTarget.selectServer(LibboxNewStandaloneCommandClient()!, group: groupTag, tag: tag, previous: previous)
             } catch {
                 showAlert(String(localized: "Couldn't Select the Server"), error: error)
             }
@@ -567,17 +420,32 @@ public class StatusBarController: NSObject, NSMenuDelegate {
     private func setStatusItemHighlighted(_ highlighted: Bool) {
         guard statusItemIsHighlighted != highlighted else { return }
         statusItemIsHighlighted = highlighted
+        redrawStatusItem()
+    }
+
+    private func redrawStatusItem() {
         guard let button = statusItem?.button else { return }
+        button.toolTip = "VPN4TV — " + (isOn ? String(localized: "Connected") : String(localized: "Disconnected"))
         if isIconOnlyMode {
-            button.image = renderStatusItemIconOnlyImage(highlighted: highlighted)
+            button.image = renderStatusItemIconOnlyImage(highlighted: statusItemIsHighlighted)
             return
         }
         guard let title = statusItemTitle else { return }
         button.image = renderStatusItemImage(
             title: title,
-            highlighted: highlighted,
+            highlighted: statusItemIsHighlighted,
             unified: speedMode == .unified
         )
+    }
+
+    private var isOn: Bool {
+        environments.extensionProfile?.status.isConnectedStrict == true
+    }
+
+    /// VPN4TV: the icon is pale while the VPN is off, as those of the system
+    /// are (Wi-Fi, Bluetooth): a glance is enough to know.
+    private var iconStrength: CGFloat {
+        isOn ? 1 : 0.4
     }
 
     private func renderStatusItemIconOnlyImage(highlighted: Bool) -> NSImage? {
@@ -586,6 +454,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         let iconSize = statusItemIconSize(forHeight: size.height)
         guard iconSize.width > 0, iconSize.height > 0 else { return nil }
         let iconColor = highlighted ? NSColor.unemphasizedSelectedTextColor : NSColor.labelColor
+        let strength = iconStrength
 
         let image = NSImage(size: size, flipped: false) { _ in
             let iconRect = NSRect(
@@ -601,7 +470,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                 in: iconRect,
                 from: .zero,
                 operation: .destinationIn,
-                fraction: 1,
+                fraction: strength,
                 respectFlipped: true,
                 hints: nil
             )
@@ -616,6 +485,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         let size = statusItemTextModeSize ?? statusItemImageSize()
         let textColor = highlighted ? NSColor.unemphasizedSelectedTextColor : NSColor.labelColor
         let iconColor = textColor
+        let strength = iconStrength
         let icon = menuIcon
         let iconSize = statusItemIconSize(forHeight: size.height)
         let lineHeight = unified ? StatusItemLayout.unifiedLineHeight : StatusItemLayout.lineHeight
@@ -663,7 +533,7 @@ public class StatusBarController: NSObject, NSMenuDelegate {
                     in: iconRect,
                     from: .zero,
                     operation: .destinationIn,
-                    fraction: 1,
+                    fraction: strength,
                     respectFlipped: true,
                     hints: nil
                 )
@@ -719,6 +589,31 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         let scale = min(1, maxIconHeight / menuIcon.size.height)
         return NSSize(width: menuIcon.size.width * scale, height: menuIcon.size.height * scale)
     }
+
+    #if DEBUG
+        /// VPN4TV: for WindowSnapshot: a menu cannot be had without opening it
+        /// on somebody's screen, so its lines are written out, and the icon as
+        /// it is drawn now.
+        static weak var shown: StatusBarController?
+
+        func describe(to file: String) {
+            func write(_ menu: NSMenu, _ indent: String) {
+                for item in menu.items where !item.isHidden {
+                    let title = item.view != nil ? "(\(type(of: item.view!)))" : item.isSeparatorItem ? "—" : item.attributedTitle?.string ?? item.title
+                    print("VPN4TV-MENU: \(indent)\(item.state == .on ? "✓ " : "")\(title.replacingOccurrences(of: "\t", with: " | "))")
+                    if let submenu = item.submenu { write(submenu, indent + "    ") }
+                }
+            }
+            if let menu { write(menu, "") }
+            // The pictures have no core: servers made up.
+            let sample = NSMenu()
+            rebuildGroupsMenu(sample)
+            servers.build(in: sample, tags: ["auto", "NL2", "DE11H", "DE2", "US1", "Server X", "NL1"], delays: ["auto": 54, "DE11H": 54, "DE2": 61, "NL2": 48, "US1": 130], selected: "DE2")
+            write(sample, "> ")
+            guard let image = statusItem?.button?.image, let data = image.tiffRepresentation else { return }
+            try? NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: file))
+        }
+    #endif
 
     /// VPN4TV: titled with what failed where the app's alerts have a title
     /// for it (AlertState.localizedFailure), else «Ошибка».

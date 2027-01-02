@@ -1162,6 +1162,64 @@
         }
       }
     },
+    "Another VPN is on: %@. Two at once get in each other's way: turn one of them off.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هناك VPN أخرى قيد التشغيل: %@. يعيق كلٌّ منهما الآخر، فأوقف أحدهما."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay otra VPN activada: %@. Dos a la vez se estorban: desactiva una de ellas."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک VPN دیگر روشن است: %@. دو VPN هم‌زمان مزاحم یکدیگرند؛ یکی را خاموش کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outra VPN está ligada: %@. Duas ao mesmo tempo atrapalham uma à outra: desligue uma delas."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está ligada outra VPN: %@. Duas ao mesmo tempo atrapalham-se: desligue uma delas."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включена ещё одна программа VPN: %@. Вместе они мешают друг другу, выключите одну из них."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увімкнено ще одну програму VPN: %@. Разом вони заважають одна одній, вимкніть одну з них."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一个 VPN 正在运行：%@。两个同时运行会互相干扰，请关闭其中一个。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一個 VPN 正在執行：%@。兩個同時執行會互相干擾，請關閉其中一個。"
+          }
+        }
+      }
+    },
     "Any": {
       "localizations": {
         "fa": {
@@ -1332,6 +1390,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "إعدادات التطبيق"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المظهر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apariencia"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ظاهر"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparência"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparência"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оформление"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вигляд"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
           }
         }
       }
@@ -5349,6 +5465,64 @@
         }
       }
     },
+    "Dark": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "داكن"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscuro"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تیره"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuro"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тёмная"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темна"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        }
+      }
+    },
     "Dark Configuration": {
       "localizations": {
         "fa": {
@@ -5693,6 +5867,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "التاريخ"
+          }
+        }
+      }
+    },
+    "Date Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات التاريخ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de fecha"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات تاریخ"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurações de data"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definições de data"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки даты"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Налаштування дати"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期設定"
           }
         }
       }
@@ -13233,6 +13465,64 @@
         }
       }
     },
+    "Light": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فاتح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روشن"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Светлая"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Світла"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
+          }
+        }
+      }
+    },
     "Light Configuration": {
       "localizations": {
         "fa": {
@@ -16286,6 +16576,64 @@
         }
       }
     },
+    "One server of the key was left out: there is an error in it. The others work": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تجاوز أحد خوادم المفتاح: فيه خطأ. البقية تعمل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se omitió un servidor de la clave: contiene un error. Los demás funcionan"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یکی از سرورهای کلید کنار گذاشته شد: در آن خطا هست. بقیه کار می‌کنند"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um servidor da chave foi ignorado: há um erro nele. Os outros funcionam"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um servidor da chave foi ignorado: há um erro nele. Os outros funcionam"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один сервер из ключа пропущен: в нём ошибка. Остальные работают"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один сервер із ключа пропущено: у ньому помилка. Решта працюють"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥中的一个服务器已跳过：其配置有误。其余服务器正常"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金鑰中的一個伺服器已略過：其設定有誤。其餘伺服器正常"
+          }
+        }
+      }
+    },
     "Only available in the macOS standalone version": {
       "localizations": {
         "fa": {
@@ -18871,6 +19219,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "إعادة"
+          }
+        }
+      }
+    },
+    "Refresh and Connect": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديث واتصال"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar y conectar"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به‌روزرسانی و اتصال"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualizar e conectar"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atualizar e ligar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить и подключить"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оновити й підключити"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新并连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新並連線"
           }
         }
       }
@@ -23745,6 +24151,64 @@
         }
       }
     },
+    "The date on this device is wrong: %@. Sites and apps will not open until it is corrected. This usually happens by itself within a couple of minutes; if not, check the date in the settings.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ على هذا الجهاز غير صحيح: %@. لن تُفتح المواقع والتطبيقات حتى يُصحَّح. عادةً ما يُصحَّح تلقائيًا خلال دقائق قليلة، وإلا فتحقق من التاريخ في الإعدادات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La fecha de este dispositivo es incorrecta: %@. Las páginas y las aplicaciones no se abrirán hasta que se corrija. Suele corregirse sola en un par de minutos; si no, revisa la fecha en los ajustes."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاریخ این دستگاه نادرست است: %@. تا اصلاح نشود، سایت‌ها و برنامه‌ها باز نمی‌شوند. معمولاً ظرف چند دقیقه خودبه‌خود درست می‌شود؛ اگر نشد، تاریخ را در تنظیمات بررسی کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A data deste dispositivo está errada: %@. Sites e aplicativos não vão abrir até que ela seja corrigida. Em geral ela se corrige sozinha em alguns minutos; se não, verifique a data nas configurações."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A data deste dispositivo está errada: %@. Os sites e as aplicações não vão abrir até ser corrigida. Normalmente corrige-se sozinha em poucos minutos; se não, verifique a data nas definições."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На устройстве неверная дата: %@. Пока она не исправится, сайты и приложения не откроются. Обычно это происходит само за пару минут; если нет, проверьте дату в настройках."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На пристрої неправильна дата: %@. Доки її не виправлено, сайти й застосунки не відкриються. Зазвичай вона виправляється сама за кілька хвилин; якщо ні, перевірте дату в налаштуваннях."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备的日期不正确：%@。在更正之前，网站和应用无法打开。通常几分钟内会自动更正；如果没有，请在设置中检查日期。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此裝置的日期不正確：%@。在更正之前，網站和應用程式無法開啟。通常幾分鐘內會自動更正；如果沒有，請在設定中檢查日期。"
+          }
+        }
+      }
+    },
     "The download is damaged. Try again.": {
       "localizations": {
         "ar": {
@@ -23857,6 +24321,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "下載的檔案沒有 VPN4TV 的簽署。"
+          }
+        }
+      }
+    },
+    "The fastest": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأسرع"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El más rápido"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سریع‌ترین"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O mais rápido"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O mais rápido"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Самый быстрый"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найшвидший"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最快"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最快"
           }
         }
       }
@@ -26872,6 +27394,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "عرض الإصدار"
+          }
+        }
+      }
+    },
+    "VPN Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات VPN"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de VPN"
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنظیمات VPN"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes de VPN"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Definições de VPN"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки VPN"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Налаштування VPN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN 設定"
           }
         }
       }
@@ -45750,6 +46330,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增應用…"
+          }
+        }
+      }
+    },
+    "Your key is already here: there is no need to add it again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفتاحك موجود هنا بالفعل، ولا داعي لإضافته مرة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu clave ya está aquí: no hace falta añadirla otra vez."
+          }
+        },
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "کلید شما از قبل اینجاست؛ لازم نیست دوباره آن را اضافه کنید."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua chave já está aqui: não é preciso adicioná-la de novo."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sua chave já está aqui: não é preciso adicioná-la outra vez."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш ключ уже здесь: второй раз добавлять его не нужно."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш ключ уже тут: удруге додавати його не потрібно."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的密钥已在此处，无需再次添加。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "您的金鑰已在這裡，無需再次新增。"
           }
         }
       }

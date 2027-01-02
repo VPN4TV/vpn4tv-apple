@@ -139,8 +139,8 @@ public struct VPN4TVProfilesView: View {
                     }
                 }
             }
-            .vpn4tvKeyDrop(isBusy: adding) { text in
-                addKey(text)
+            .vpn4tvKeyDrop(isBusy: adding) { key, name in
+                addKey(key, name: name)
             }
             .vpn4tvAddingKey(adding)
         #endif
@@ -283,12 +283,12 @@ public struct VPN4TVProfilesView: View {
 
         /// A dropped or pasted key, added as the paste screen adds one; the
         /// list then shows it, selected.
-        private func addKey(_ text: String) {
+        private func addKey(_ text: String, name: String? = nil) {
             guard !adding else { return }
             adding = true
             Task {
                 do {
-                    try await VPN4TVKeyImport.add(text, environments: environments)
+                    try await VPN4TVKeyImport.add(text, name: name, environments: environments)
                     haptic.play(.success)
                     VPN4TVAccessibility.announce(String(localized: "Key added!"))
                 } catch {

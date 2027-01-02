@@ -47,6 +47,11 @@ public enum InfraAnchor {
         return "https://api.vpn4tv.com/configs/" + url.dropFirst(mirrored.count)
     }
 
+    /// A key of our server, by any of its addresses.
+    public static func isOurs(_ link: String?) -> Bool {
+        link.flatMap { rest(of: $0) } != nil
+    }
+
     /// What of a link stays the same at every door of our key server, «/configs/…»; nil for a link that is not ours.
     static func rest(of urlString: String) -> String? {
         guard let parts = URLComponents(string: urlString), parts.scheme == "https", let host = parts.host?.lowercased(), hosts.contains(host) else { return nil }

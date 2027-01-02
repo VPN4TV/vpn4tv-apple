@@ -1,6 +1,6 @@
 import Library
 import SwiftUI
-#if os(iOS)
+#if !os(tvOS)
     import UniformTypeIdentifiers
 #endif
 
@@ -14,8 +14,8 @@ import SwiftUI
     @MainActor
     public enum VPN4TVKeyImport {
         @discardableResult
-        public static func add(_ text: String, environments: ExtensionEnvironments) async throws -> String {
-            let name = try await ManualImporter.importText(text)
+        public static func add(_ text: String, name: String? = nil, environments: ExtensionEnvironments) async throws -> String {
+            let name = try await ManualImporter.importText(text, name: name)
             environments.profileUpdate.send()
             environments.selectedProfileUpdate.send()
             // The imported key is the selected one now: a running tunnel
@@ -27,23 +27,54 @@ import SwiftUI
     }
 #endif
 
-#if os(iOS)
-    /// VPN4TV: what may be dropped as a key: a link, or text.
+#if !os(tvOS)
+    /// VPN4TV: what may be dropped as a key: a file (KeyFile), a link, or text.
+    @MainActor
     enum VPN4TVKeyItems {
-        static let types: [UTType] = [.url, .plainText]
+        /// As the Info.plists name them.
+        private static let files = [UTType(importedAs: "com.wireguard.config.quick"), UTType(importedAs: "org.amnezia.AmneziaVPN.amnezia-config")]
+        static let types: [UTType] = files + [.fileURL, .url, .plainText]
+
+        /// The key in it, also inside a whole message, as a share gives it
+        /// (VPN4TVShareInbox.keyText), and the name its file gives.
+        static func key(from providers: [NSItemProvider]) async throws -> (name: String?, key: String)? {
+            for provider in providers {
+                if let url = await url(of: provider), url.isFileURL {
+                    return try KeyFile.read(url)
+                }
+                for type in files where provider.hasItemConformingToTypeIdentifier(type.identifier) {
+                    if let data = await data(of: provider, type) {
+                        return try KeyFile.read(data, named: ((provider.suggestedName ?? "") as NSString).deletingPathExtension)
+                    }
+                }
+            }
+            return await VPN4TVShareInbox.text(from: providers).map { (nil, VPN4TVShareInbox.keyText(in: $0).text) }
+        }
+
+        private static func url(of provider: NSItemProvider) async -> URL? {
+            guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return nil }
+            return await withCheckedContinuation { continuation in
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
+            }
+        }
+
+        private static func data(of provider: NSItemProvider, _ type: UTType) async -> Data? {
+            await withCheckedContinuation { continuation in
+                provider.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, _ in continuation.resume(returning: data) }
+            }
+        }
     }
 
     public extension View {
-        /// VPN4TV: text or a link dropped here, from Telegram, Notes or Safari
-        /// beside VPN4TV on the iPad, or dragged on the iPhone, is given to
-        /// `onKey` to be added (HIG, drag and drop: support it throughout;
-        /// entering data: let people drop data): the key in it, also inside a
-        /// whole message (VPN4TVShareInbox.keyText), as a share gives it.
-        /// While it hovers, the place is outlined and says what letting go
-        /// does. `isAvailable` must not change for a view (it changes the
-        /// view's structure); `isBusy` turns drops away while a key is being
-        /// added.
-        func vpn4tvKeyDrop(isAvailable: Bool = true, isBusy: Bool, onKey: @escaping (String) -> Void) -> some View {
+        /// VPN4TV: a file, text or a link dropped here, from Telegram, Notes,
+        /// Safari or Files beside VPN4TV on the iPad and the Mac, or dragged on
+        /// the iPhone, is given to `onKey` to be added, with the name its file
+        /// gives (HIG, drag and drop: support it throughout; entering data: let
+        /// people drop data). While it hovers, the place is outlined and says
+        /// what letting go does. `isAvailable` must not change for a view (it
+        /// changes the view's structure); `isBusy` turns drops away while a key
+        /// is being added.
+        func vpn4tvKeyDrop(isAvailable: Bool = true, isBusy: Bool, onKey: @escaping (_ key: String, _ name: String?) -> Void) -> some View {
             modifier(KeyDropModifier(isAvailable: isAvailable, isBusy: isBusy, onKey: onKey))
         }
 
@@ -70,8 +101,9 @@ import SwiftUI
     private struct KeyDropModifier: ViewModifier {
         let isAvailable: Bool
         let isBusy: Bool
-        let onKey: (String) -> Void
+        let onKey: (String, String?) -> Void
         @State private var targeted = false
+        @State private var alert: AlertState?
 
         func body(content: Content) -> some View {
             if isAvailable {
@@ -79,12 +111,17 @@ import SwiftUI
                     .onDrop(of: VPN4TVKeyItems.types, isTargeted: $targeted) { providers in
                         guard !isBusy, !providers.isEmpty else { return false }
                         Task { @MainActor in
-                            if let text = await VPN4TVShareInbox.text(from: providers) {
-                                onKey(VPN4TVShareInbox.keyText(in: text).text)
+                            do {
+                                if let dropped = try await VPN4TVKeyItems.key(from: providers) {
+                                    onKey(dropped.key, dropped.name)
+                                }
+                            } catch {
+                                alert = AlertState(action: "read imported profile file", error: error)
                             }
                         }
                         return true
                     }
+                    .alert($alert)
                     .overlay {
                         if targeted, !isBusy {
                             dropHint

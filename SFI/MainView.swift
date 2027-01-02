@@ -680,6 +680,26 @@ struct MainView: View {
             } catch {
                 alert = AlertState(action: "import profile from URL", error: error)
             }
+        } else if KeyFile.isOne(url) {
+            // VPN4TV: a key from Files, Mail or Telegram: added as one shared
+            // from there is. The system has put a copy into the app's Inbox.
+            KeyArrivals.shared.expect()
+            Task {
+                defer {
+                    KeyArrivals.shared.settled()
+                    if url.deletingLastPathComponent().lastPathComponent == "Inbox" { try? FileManager.default.removeItem(at: url) }
+                }
+                do {
+                    let file = try KeyFile.read(url)
+                    try await VPN4TVKeyImport.add(file.key, name: file.name, environments: environments)
+                    selection = .dashboard
+                    haptic.play(.success)
+                    VPN4TVAccessibility.announce(String(localized: "Key added!"))
+                } catch {
+                    haptic.play(.error)
+                    alert = AlertState(action: "import profile", error: error)
+                }
+            }
         } else if ProxyURIImporter.canHandle(url) {
             // VPN4TV: said before the import starts: Home, reading its list
             // without a key meanwhile, does not open the add-key screen over

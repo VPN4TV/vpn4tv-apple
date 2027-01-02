@@ -11,6 +11,10 @@
     /// (MacUpdateInstaller).
     public enum MacUpdateFeed {
         private static let address = "https://bell.a4e.ar/vpn4tv-mac-update.json"
+        /// Trial builds for those who have asked for them (Settings › App). Their
+        /// numbers stand between those of two releases, 5.9.8.1 before 5.9.9, so
+        /// the release that follows comes to them like to everybody.
+        private static let earlyAddress = "https://bell.a4e.ar/vpn4tv-mac-update-beta.json"
 
         private struct Feed: Decodable {
             let version: String
@@ -23,9 +27,21 @@
         }
 
         /// The build in the feed if it is newer than this one; `force` whatever
-        /// its version.
-        public static func check(force: Bool = false) async throws -> UpdateInfo? {
-            var request = URLRequest(url: URL(string: source)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        /// its version. `early`: also the trial ones. There is not always one,
+        /// and without it the usual feed is enough.
+        public static func check(force: Bool = false, early: Bool = false) async throws -> UpdateInfo? {
+            let usual = try await read(from: source, force: force)
+            guard early, let trial = try? await read(from: earlyAddress, force: false) else { return usual }
+            return newest(usual, trial)
+        }
+
+        static func newest(_ usual: UpdateInfo?, _ trial: UpdateInfo) -> UpdateInfo {
+            guard let usual, !isNewer(trial.versionName, than: usual.versionName) else { return trial }
+            return usual
+        }
+
+        private static func read(from address: String, force: Bool) async throws -> UpdateInfo? {
+            var request = URLRequest(url: URL(string: address)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
             request.setValue("VPN4TV/\(Bundle.main.version) macOS", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await URLSession(configuration: .ephemeral).data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }

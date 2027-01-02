@@ -243,7 +243,8 @@ public struct SendToSupportButton: View {
     }
 
     /// Gathers the report and sends it, or keeps it when support cannot be reached.
-    static func report(_ environments: ExtensionEnvironments) async -> ReportUploader.UserReport {
+    /// `error`: what the screen says at this moment, when it is sent from there.
+    static func report(_ environments: ExtensionEnvironments, error: String? = nil) async -> ReportUploader.UserReport {
         let client = environments.commandClient
         let status = environments.extensionProfile?.status
         if status?.isConnected == true {
@@ -261,7 +262,7 @@ public struct SendToSupportButton: View {
         // extension; the previous session from the storage (RunJournal).
         let tunnelUp = status?.isConnected == true
         // The device's clock, settings and networks first, as Android's.
-        var state = await ReportState.lines(tunnel: tunnel)
+        var state = (error.map { ["sent from an error on the screen: \(LogPrivacy.redactLinks($0))"] } ?? []) + (await ReportState.lines(tunnel: tunnel))
         if tunnelUp, let profile = environments.extensionProfile {
             state += await profile.supportState()
         }
@@ -290,6 +291,15 @@ public struct SendToSupportButton: View {
         case .disconnected: return "disconnected"
         case .invalid: return "invalid"
         @unknown default: return "unknown"
+        }
+    }
+}
+
+public extension View {
+    /// VPN4TV: the errors of every screen under this one can be sent to support from their alert.
+    func vpn4tvReportsErrors(_ environments: ExtensionEnvironments) -> some View {
+        environment(\.reportError) { error in
+            SendToSupportButton.outcome(await SendToSupportButton.report(environments, error: error))
         }
     }
 }

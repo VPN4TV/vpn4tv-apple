@@ -65,4 +65,21 @@ final class ServerSectionsTests: XCTestCase {
         XCTAssertEqual(VPN4TVServers.flag(ofCode: "us"), "🇺🇸")
         XCTAssertEqual(VPN4TVServers.flag(ofCode: "D1"), "")
     }
+
+    func testAMenuHasCountriesOnlyWhereThereAreSeveral() {
+        let menu = VPN4TVServerSections.menu(tags, countryName: country)
+        XCTAssertEqual(menu.map(\.kind), [.auto, .country("AL"), .country("DE"), .country("NL"), .country("US"), .other(titled: true)])
+        let one = VPN4TVServerSections.menu(["DE2", "auto", "DE1"], countryName: country)
+        XCTAssertEqual(one.map(\.kind), [.auto, .other(titled: false)])
+        XCTAssertEqual(one[1].tags, ["DE1", "DE2"])
+        XCTAssertEqual(VPN4TVServerSections.menu(["b", "a"], countryName: country).map(\.tags), [["a", "b"]])
+        XCTAssertEqual(VPN4TVServerSections.menu([]), [])
+    }
+
+    func testTheFastestOfACountry() {
+        let servers = ["DE1", "DE2", "DE3"]
+        XCTAssertEqual(VPN4TVServerSections.fastest(servers, delays: ["DE1": 90, "DE2": 40, "DE3": 0]), "DE2")
+        XCTAssertEqual(VPN4TVServerSections.fastest(servers, delays: [:]), "DE1")
+        XCTAssertNil(VPN4TVServerSections.fastest([], delays: [:]))
+    }
 }

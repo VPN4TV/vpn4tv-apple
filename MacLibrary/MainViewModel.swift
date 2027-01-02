@@ -57,26 +57,40 @@ public class MainViewModel: BaseViewModel {
             Task {
                 await importURLProfile(url)
             }
-        } else if ProxyURIImporter.canHandle(url) {
-            // VPN4TV: as on the iPhone (SFI's MainView): the add-key screen
-            // does not open over a key on its way. Several links one after
-            // another: the key selected in the end is the last one opened, not
-            // the one that took longest.
-            KeyArrivals.shared.expect()
-            let before = arriving
-            arriving = Task {
-                await before?.value
-                defer { KeyArrivals.shared.settled() }
-                do {
-                    try await ProxyURIImporter.importURL(url)
-                    environments?.profileUpdate.send()
-                    environments?.selectedProfileUpdate.send()
-                } catch {
-                    alert = AlertState(action: "import profile from URL", error: error)
-                }
+        } else if KeyFile.isOne(url) {
+            arrive("import profile") {
+                let file = try KeyFile.read(url)
+                try await ManualImporter.importText(file.key, name: file.name)
             }
+        } else if ProxyURIImporter.canHandle(url) {
+            arrive("import profile from URL") { try await ProxyURIImporter.importURL(url) }
         } else {
             alert = AlertState(errorMessage: String(localized: "Handled unknown URL \(url.absoluteString)"))
+        }
+    }
+
+    /// VPN4TV: a key dropped on the window.
+    public func add(_ key: String, name: String?) {
+        KeyArrivals.shared.offered()
+        arrive("import profile") { try await ManualImporter.importText(key, name: name) }
+    }
+
+    /// VPN4TV: as on the iPhone (SFI's MainView): the add-key screen does not
+    /// open over a key on its way. Several one after another: the key selected
+    /// in the end is the last one opened, not the one that took longest.
+    private func arrive<T>(_ action: String, _ add: @escaping () async throws -> T) {
+        KeyArrivals.shared.expect()
+        let before = arriving
+        arriving = Task {
+            await before?.value
+            defer { KeyArrivals.shared.settled() }
+            do {
+                _ = try await add()
+                environments?.profileUpdate.send()
+                environments?.selectedProfileUpdate.send()
+            } catch {
+                alert = AlertState(action: action, error: error)
+            }
         }
     }
 

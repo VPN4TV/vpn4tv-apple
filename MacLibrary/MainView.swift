@@ -122,6 +122,10 @@ public struct MainView: View {
             Task { await reloadRemoteServers() }
         }
         .alert($viewModel.alert)
+        // VPN4TV: a key file, a link or its text from Finder, Telegram, Safari.
+        .vpn4tvKeyDrop(isBusy: false) { key, name in
+            viewModel.add(key, name: name)
+        }
         .globalChecks()
         // VPN4TV: no "Dashboard Items" next to Update key: Home replaced
         // upstream's dashboard cards, and the iPhone dropped its menu too.

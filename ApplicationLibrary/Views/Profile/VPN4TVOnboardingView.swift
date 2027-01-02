@@ -23,6 +23,9 @@ public struct VPN4TVOnboardingView: View {
     /// VPN4TV: the prices and a purchase under way: the page's own, so that
     /// they stay when it is laid out anew (a phone turned, a window resized).
     @StateObject private var purchase = VPN4TVPurchaseModel()
+    /// VPN4TV: the key of ours that is here already, if there is one.
+    @StateObject private var ownKeyHere = VPN4TVOwnKeyModel()
+    @Environment(\.vpn4tvHomeRouter) private var homeRouter
     /// VPN4TV: keys that come by other ways than this screen.
     @ObservedObject private var arrivals = KeyArrivals.shared
     /// The screen itself is shown, not one pushed over it (paste, the local
@@ -106,6 +109,7 @@ public struct VPN4TVOnboardingView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await billing.refreshCountry() }
+        .task { await ownKeyHere.find() }
         // VPN4TV: while a key is being added the sheet stays (the import would
         // go on without it, but the result would not be seen).
         .interactiveDismissDisabled(phase == .adding)
@@ -179,6 +183,16 @@ public struct VPN4TVOnboardingView: View {
             // Prices that did not come: the person may have been away for the
             // network.
             if phase == .active, billing.buysInStore, purchase.failure != nil { purchase.load() }
+        }
+    }
+
+    private func refreshAndConnect() {
+        Task {
+            guard await ownKeyHere.refresh(environments: environments) else { return }
+            dismiss()
+            // Home connects as its own button does; a VPN that is on goes on
+            // with the refreshed key.
+            (homeRouter ?? .shared).open(.connect)
         }
     }
 
@@ -276,6 +290,7 @@ public struct VPN4TVOnboardingView: View {
                         .accessibilityAddTraits(.isHeader)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                VPN4TVOwnKeyHint(model: ownKeyHere, refresh: refreshAndConnect)
                 if viewModel.showLanFallback {
                     // VPN4TV: Android's fallback after the server could not be
                     // reached three times: the other way is right here.
@@ -662,7 +677,8 @@ public struct VPN4TVOnboardingView: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .multilineTextAlignment(.center)
-                    qr.frame(width: 340, height: 340)
+                    VPN4TVOwnKeyHint(model: ownKeyHere, refresh: refreshAndConnect)
+                    qr.frame(width: ownKeyHere.key == nil ? 340 : 240, height: ownKeyHere.key == nil ? 340 : 240)
                     Text("Scan the QR code with a phone, or enter this code at api.vpn4tv.com")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -692,6 +708,7 @@ public struct VPN4TVOnboardingView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     status
+                    VPN4TVOwnKeyHint(model: ownKeyHere, refresh: refreshAndConnect)
                     lanButton
                 }
                 .multilineTextAlignment(.center)

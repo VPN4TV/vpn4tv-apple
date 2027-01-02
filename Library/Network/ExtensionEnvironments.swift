@@ -14,6 +14,9 @@ public struct AlertState: Equatable {
     public var primaryButton: ButtonState?
     public var secondaryButton: ButtonState?
     public var onDismiss: (() -> Void)?
+    /// VPN4TV: a failure support may have to look at: the alert offers to send
+    /// a report, which begins with these words.
+    public var reported: String?
 
     public struct ButtonState: Equatable {
         public var label: String
@@ -132,6 +135,7 @@ public struct AlertState: Equatable {
                 dismiss: dismiss
             )
         }
+        reported = "\(normalizedAction): \(description)"
     }
 
     public init(errorMessage: String, dismiss: (() -> Void)? = nil) {
@@ -194,41 +198,96 @@ public struct AlertState: Equatable {
     }
 }
 
+public extension EnvironmentValues {
+    private struct ReportErrorKey: EnvironmentKey {
+        static let defaultValue: (@MainActor (String) async -> AlertState)? = nil
+    }
+
+    /// VPN4TV: sends a report about an error on the screen to support and says
+    /// what came of it (SendToSupportButton). Set at the root of the app.
+    var reportError: (@MainActor (String) async -> AlertState)? {
+        get { self[ReportErrorKey.self] }
+        set { self[ReportErrorKey.self] = newValue }
+    }
+}
+
 public extension View {
     func alert(_ binding: Binding<AlertState?>) -> some View {
-        alert(
-            binding.wrappedValue?.title ?? "",
-            isPresented: Binding(
-                get: { binding.wrappedValue != nil },
-                set: { newValue, _ in
-                    if !newValue {
-                        binding.wrappedValue?.onDismiss?()
-                        binding.wrappedValue = nil
+        modifier(AlertModifier(state: binding))
+    }
+}
+
+private struct AlertModifier: ViewModifier {
+    @Binding var state: AlertState?
+    @Environment(\.reportError) private var reportError
+    @State private var isReporting = false
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                state?.title ?? "",
+                isPresented: Binding(
+                    get: { state != nil },
+                    set: { newValue, _ in
+                        if !newValue {
+                            state?.onDismiss?()
+                            state = nil
+                        }
                     }
+                ),
+                presenting: state
+            ) { alertState in
+                if let secondary = alertState.secondaryButton {
+                    Button(role: alertState.primaryButton?.role) {
+                        alertState.primaryButton?.action?()
+                    } label: {
+                        Text(alertState.primaryButton?.label ?? "OK")
+                    }
+                    reportButton(alertState)
+                    Button(role: secondary.role) {
+                        secondary.action?()
+                    } label: {
+                        Text(secondary.label)
+                    }
+                } else if let primary = alertState.primaryButton {
+                    Button(role: primary.role) {
+                        primary.action?()
+                    } label: {
+                        Text(primary.label)
+                    }
+                    reportButton(alertState)
                 }
-            ),
-            presenting: binding.wrappedValue
-        ) { alertState in
-            if let secondary = alertState.secondaryButton {
-                Button(role: alertState.primaryButton?.role) {
-                    alertState.primaryButton?.action?()
-                } label: {
-                    Text(alertState.primaryButton?.label ?? "OK")
-                }
-                Button(role: secondary.role) {
-                    secondary.action?()
-                } label: {
-                    Text(secondary.label)
-                }
-            } else if let primary = alertState.primaryButton {
-                Button(role: primary.role) {
-                    primary.action?()
-                } label: {
-                    Text(primary.label)
+            } message: { alertState in
+                Text(alertState.message)
+            }
+            // VPN4TV: gathering and sending take a few seconds.
+            .overlay(alignment: .bottom) {
+                if isReporting {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Sending…")
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 12)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.bottom, 24)
+                    .allowsHitTesting(false)
                 }
             }
-        } message: { alertState in
-            Text(alertState.message)
+    }
+
+    /// VPN4TV: the report right where the error is, not by way of the settings;
+    /// its code comes in the next alert, in the same place.
+    @ViewBuilder private func reportButton(_ alertState: AlertState) -> some View {
+        if let reportError, let words = alertState.reported {
+            Button("Send to Support") {
+                Task {
+                    isReporting = true
+                    let outcome = await reportError(words)
+                    isReporting = false
+                    state = outcome
+                }
+            }
         }
     }
 }

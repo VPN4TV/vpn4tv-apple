@@ -15,6 +15,8 @@ struct Application: App {
     var body: some Scene {
         WindowGroup {
             MainView()
+                .vpn4tvAppearance()
+                .vpn4tvReportsErrors(environments)
                 .environmentObject(environments)
         }
     }

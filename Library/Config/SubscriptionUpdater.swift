@@ -119,6 +119,7 @@ public enum SubscriptionUpdater {
             if fetched.hasHeaders {
                 await SubscriptionInfo.persistGeneration(fetched.generation, profileID: id)
             }
+            LeftOutServers.note(made.leftOut.map(\.tag), profileID: id)
         }
         profile.lastUpdated = Date()
         if let hours = fetched.updateIntervalHours {

@@ -24,6 +24,8 @@ struct Application: App {
     var body: some Scene {
         WindowGroup {
             MainView()
+                .vpn4tvAppearance()
+                .vpn4tvReportsErrors(environments)
                 .environmentObject(environments)
         }
         .commands {
@@ -32,6 +34,8 @@ struct Application: App {
         if #available(iOS 16.1, *) {
             WindowGroup("Logs", id: VPN4TVLogWindow.id, for: VPN4TVLogWindow.self) { _ in
                 VPN4TVLogWindowView()
+                    .vpn4tvAppearance()
+                    .vpn4tvReportsErrors(environments)
                     .environmentObject(environments)
             }
         }

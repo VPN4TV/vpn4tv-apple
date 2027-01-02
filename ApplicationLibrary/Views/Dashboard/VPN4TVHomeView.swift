@@ -56,6 +56,10 @@ public struct VPN4TVHomeView: View {
     @State private var pressedAt = Date.distantPast
     /// VPN4TV: why the connection ended by itself, until the next Connect.
     @State private var ended: EndNotice.Why?
+    /// VPN4TV: what else keeps the VPN from working (HomeNotice), and the other
+    /// VPNs the person has been told about.
+    @State private var notice: HomeNotice?
+    @State private var closedNotices: Set<String> = []
     /// VPN4TV: expiry and traffic of the selected subscription, as kept by the
     /// last update: Home owns it, so an update, a profile change or a connect
     /// shows the new state at once.
@@ -193,6 +197,7 @@ public struct VPN4TVHomeView: View {
                     }
                 }
                 await reload()
+                lookForNotice()
                 refreshSubscriptionIfStale()
             }
             refreshDnsProbe()
@@ -207,11 +212,13 @@ public struct VPN4TVHomeView: View {
                 Task { await lookForEnd() }
                 Task {
                     await reload()
+                    lookForNotice()
                     refreshSubscriptionIfStale()
                 }
             }
         }
         .onChangeCompat(of: profile.status) { status in
+            lookForNotice()
             // The system's status takes over from the pressed button.
             if status != .disconnected {
                 isStarting = false
@@ -270,8 +277,15 @@ public struct VPN4TVHomeView: View {
         .onReceive(environments.commandClient.$groups) { groups in
             groupModel.setGroups(groups)
         }
-        .onReceive(environments.profileUpdate) { _ in Task { await reload() } }
-        .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload() } }
+        .onReceive(environments.profileUpdate) { _ in Task { await reload(); lookForNotice() } }
+        .onReceive(environments.selectedProfileUpdate) { _ in Task { await reload(); lookForNotice() } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSSystemClockDidChange).receive(on: DispatchQueue.main)) { _ in lookForNotice() }
+        #if os(macOS)
+        // VPN4TV: another VPN comes and goes without a word to this app.
+        .onReceive(Timer.publish(every: 20, on: .main, in: .common).autoconnect()) { _ in
+            if scenePhase == .active { lookForNotice() }
+        }
+        #endif
         // VPN4TV: Servers or Add Key from the icon's quick actions or a
         // widget, also when they launched the app: a moment after Home shows,
         // as a sheet asked for while the window comes up may not appear. The
@@ -366,8 +380,8 @@ public struct VPN4TVHomeView: View {
         .modifier(ReviewRequestModifier(trigger: reviewRequests))
         // VPN4TV: on the iPad Home takes a key dropped from the app beside it
         // (Telegram, Notes, Safari) as the key list does (VPN4TVKeyImport).
-        .vpn4tvKeyDrop(isAvailable: UIDevice.current.userInterfaceIdiom == .pad, isBusy: addingDroppedKey) { text in
-            addDroppedKey(text)
+        .vpn4tvKeyDrop(isAvailable: UIDevice.current.userInterfaceIdiom == .pad, isBusy: addingDroppedKey) { key, name in
+            addDroppedKey(key, name: name)
         }
         .vpn4tvAddingKey(addingDroppedKey || arrivals.underWay > 0)
         // VPN4TV: the keys under the key's name rename a key and paste one in
@@ -912,6 +926,30 @@ public struct VPN4TVHomeView: View {
         .accessibilityIdentifier("vpn4tv.ended")
     }
 
+    private func lookForNotice() {
+        #if DEBUG
+            if Variant.screenshotMode { return }
+        #endif
+        let connected = profile.status.isConnectedStrict, key = selectedProfile?.id, closed = closedNotices
+        Task {
+            // Another VPN that is being turned on needs a moment to lay its
+            // routes, and so does ours.
+            try? await Task.sleep(nanoseconds: 1500 * NSEC_PER_MSEC)
+            let found = await BlockingIO.run { HomeNotice.find(connected: connected, profileID: key, closed: closed) }
+            if connected == profile.status.isConnectedStrict, key == selectedProfile?.id { notice = found }
+        }
+    }
+
+    private func closeNotice(_ notice: HomeNotice) {
+        switch notice {
+        case let .otherVPN(names): closedNotices.insert(names)
+        case let .serverLeftOut(key): LeftOutServers.told(profileID: key)
+        case .wrongDate: break
+        }
+        self.notice = nil
+        lookForNotice()
+    }
+
     /// Why the connection is down, if it ended by itself. The extension's note comes with the stop, and a restart takes a moment.
     private func lookForEnd() async {
         try? await Task.sleep(nanoseconds: 2 * NSEC_PER_SEC)
@@ -931,6 +969,8 @@ public struct VPN4TVHomeView: View {
         VStack(spacing: connectSpacing) {
             if let ended, profile.status == .disconnected, !isConnecting {
                 endedNotice(ended)
+            } else if let notice {
+                HomeNoticeView(notice: notice) { closeNotice(notice) }
             }
             HStack(spacing: 10) {
                 if isConnecting {
@@ -1316,12 +1356,12 @@ public struct VPN4TVHomeView: View {
     #if os(iOS)
         /// VPN4TV: a key dropped on Home on the iPad, added as a pasted one:
         /// Home then shows it, selected.
-        private func addDroppedKey(_ text: String) {
+        private func addDroppedKey(_ text: String, name: String?) {
             guard !addingDroppedKey else { return }
             addingDroppedKey = true
             Task {
                 do {
-                    try await VPN4TVKeyImport.add(text, environments: environments)
+                    try await VPN4TVKeyImport.add(text, name: name, environments: environments)
                     haptic.play(.success)
                     VPN4TVAccessibility.announce(String(localized: "Key added!"))
                 } catch {
@@ -1583,7 +1623,8 @@ public struct VPN4TVHomeView: View {
         /// VPN4TV: a key and its servers made up for pictures of the app
         /// (-FASTLANE_SNAPSHOT); `-vpn4tv.shot servers|buy|keys` opens a sheet,
         /// `ended|starting` shows Home after a connection that ended by itself
-        /// and during a start.
+        /// and during a start, `notice|date|othervpn` with a notice, `error` an
+        /// error's alert.
         private func showSample() {
             profiles = [Profile(id: 1, name: "VPN4TV Premium", type: .remote, path: "", remoteURL: "https://api.vpn4tv.com/", lastUpdated: Date())]
             profilesLoaded = true
@@ -1592,10 +1633,14 @@ public struct VPN4TVHomeView: View {
             subscriptionInfo = try? JSONDecoder().decode(SubscriptionUserInfo.self, from: Data(#"{"expireEpochSec":1830124800}"#.utf8))
             switch UserDefaults.standard.string(forKey: "vpn4tv.shot") {
             case "servers": showServers = true
-            case "buy": showOnboarding = true
+            case "buy", "buy-again": showOnboarding = true
             case "keys": showProfiles = true
             case "ended": ended = .system
             case "starting": isStarting = true
+            case "notice": notice = .serverLeftOut(1)
+            case "date": notice = .wrongDate("1 января 2020 г.")
+            case "othervpn": notice = .otherVPN("WireGuard")
+            case "error": alert = AlertState(action: "start service", error: NSError(domain: "sample", code: 1, userInfo: [NSLocalizedDescriptionKey: "initialize outbound[3]: invalid public_key"]))
             default: break
             }
         }

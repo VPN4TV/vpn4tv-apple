@@ -2,7 +2,8 @@ import Foundation
 import Libbox
 
 // VPN4TV: import a single proxy URI opened via a URL scheme / share sheet
-// (vless://, vmess://, ss://, trojan://, hysteria2://, tuic://, wg://, vpn://…).
+// (vless://, vmess://, ss://, trojan://, hysteria2://, tuic://, wg://, vpn://…:
+// as the CFBundleURLTypes of the Info.plists).
 // Upstream onOpenURL only understood sing-box:// import links and .bpf files;
 // this runs the same ProxyParser + ConfigGenerator path onboarding uses and
 // saves a local profile.
@@ -11,7 +12,8 @@ public enum ProxyURIImporter {
     public static let schemes: Set<String> = [
         "vless", "vmess", "ss", "shadowsocks", "trojan",
         "hysteria2", "hy2", "hysteria", "tuic",
-        "wg", "wireguard", "vpn", "vpn4tv",
+        "wg", "wireguard", "awg", "vpn", "vpn4tv",
+        "tt", "ssconf", "naive+https", "naive+quic",
     ]
 
     public static func canHandle(_ url: URL) -> Bool {
@@ -53,6 +55,7 @@ public enum ProxyURIImporter {
         let profile = Profile(name: name, type: .local, path: relPath)
         try await ProfileManager.create(profile)
         if let id = profile.id {
+            LeftOutServers.note(made.leftOut.map(\.tag), profileID: id)
             await SharedPreferences.selectedProfileID.set(id)
         }
         return name

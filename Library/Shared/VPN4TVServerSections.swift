@@ -39,8 +39,9 @@
     }
 
     /// VPN4TV: the server list's order, its sections by country and its
-    /// search (VPN4TVServerListView on the iPhone and the iPad). The names
-    /// stay whole, the « · <id>» of the key's account included.
+    /// search (VPN4TVServerListView on the iPhone, the iPad and the Mac; the
+    /// menu of the Mac's icon by the clock). The names stay whole, the
+    /// « · <id>» of the key's account included.
     public enum VPN4TVServerSections {
         /// The servers of `tags` in the order `sort` gives, «Авто (лучший)»
         /// first. `countryName` names a region code (the strings' language).
@@ -134,6 +135,27 @@
                 result.append(VPN4TVServerSection(kind: .other(titled: hasCountries), tags: others))
             }
             return result
+        }
+
+        /// The servers for a menu, by name: a key of one country, or whose
+        /// names tell none, stays one plain list; a submenu would only be one
+        /// more step there.
+        public static func menu(
+            _ tags: [String],
+            countryName: (String) -> String? = VPN4TVServers.countryName(ofCode:)
+        ) -> [VPN4TVServerSection] {
+            let sections = sections(order(tags, delays: [:], sort: .name, countryName: countryName), query: "")
+            let lists = sections.filter { $0.kind != .auto }
+            guard lists.count == 1 else {
+                return sections
+            }
+            return sections.filter { $0.kind == .auto } + [VPN4TVServerSection(kind: .other(titled: false), tags: lists[0].tags)]
+        }
+
+        /// The one of `tags` that answers fastest, by the delays known now; the
+        /// first one while none has a delay.
+        public static func fastest(_ tags: [String], delays: [String: UInt16]) -> String? {
+            tags.filter { delays[$0, default: 0] > 0 }.min { delays[$0, default: 0] < delays[$1, default: 0] } ?? tags.first
         }
     }
 #endif

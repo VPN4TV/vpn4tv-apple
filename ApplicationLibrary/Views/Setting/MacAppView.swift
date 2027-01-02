@@ -25,6 +25,7 @@ public struct AppView: View {
 
     @State private var isLoading = true
     @State private var selectedLanguage: String?
+    @State private var appearance = AppAppearance.chosen
     @State private var cacheSize: Int64 = 0
     @State private var cacheSizeText = ""
 
@@ -36,6 +37,7 @@ public struct AppView: View {
         @EnvironmentObject private var environments: ExtensionEnvironments
         @EnvironmentObject private var updateManager: UpdateManager
         @State private var checkUpdateEnabled = false
+        @State private var earlyVersions = false
     #endif
 
     @State private var alert: AlertState?
@@ -69,6 +71,14 @@ public struct AppView: View {
                             updateLanguage(newValue)
                         }
                     #endif
+
+                    // VPN4TV: a look of its own for those who want one.
+                    Picker("Appearance", selection: $appearance) {
+                        ForEach(AppAppearance.allCases, id: \.self) { look in
+                            Text(look.title).tag(look)
+                        }
+                    }
+                    .onChangeCompat(of: appearance) { AppAppearance.chosen = $0 }
 
                     #if os(macOS)
                         FormToggle("Start at Login", "Launch the application when you log in to the system.", $startAtLogin) { newValue in
@@ -139,6 +149,14 @@ public struct AppView: View {
                                             await SharedPreferences.checkUpdateEnabled.set(newValue)
                                         }
                                     }
+                                // VPN4TV: trial builds for those who want them.
+                                Picker("Update Track", selection: $earlyVersions) {
+                                    Text("Stable").tag(false)
+                                    Text("Beta").tag(true)
+                                }
+                                .onChangeCompat(of: earlyVersions) { newValue in
+                                    Task { await SharedPreferences.earlyVersions.set(newValue) }
+                                }
                                 FormButton {
                                     Task { await updateManager.checkByHand() }
                                 } label: {
@@ -264,6 +282,7 @@ public struct AppView: View {
             if Variant.useSystemExtension {
                 systemExtensionInstalled = await SystemExtension.isInstalled()
                 checkUpdateEnabled = await SharedPreferences.checkUpdateEnabled.get()
+                earlyVersions = await SharedPreferences.earlyVersions.get()
             }
         #endif
         isLoading = false

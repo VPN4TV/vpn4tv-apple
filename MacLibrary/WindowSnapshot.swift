@@ -47,6 +47,7 @@
                     for window in NSApp.windows where window.isVisible && window.frame.width > 200 {
                         save(window, to: window.sheetParent == nil ? file : file.replacingOccurrences(of: ".png", with: "-sheet.png"))
                     }
+                    StatusBarController.shown?.describe(to: file.replacingOccurrences(of: ".png", with: "-icon.png"))
                     exit(0)
                 }
             }

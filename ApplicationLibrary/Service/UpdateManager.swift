@@ -64,7 +64,7 @@
             isChecking = true
             defer { isChecking = false }
             do {
-                updateInfo = try await MacUpdateFeed.check()
+                updateInfo = try await MacUpdateFeed.check(early: SharedPreferences.earlyVersions.get())
                 return updateInfo
             } catch {
                 logger.error("check for update failed: \(error.localizedDescription, privacy: .public)")

@@ -27,12 +27,14 @@ public struct MacApplication: Scene {
                 }
                 .environment(\.showMenuBarExtra, $showMenuBarExtra)
                 .environment(\.menuBarExtraSpeedMode, $menuBarExtraSpeedMode)
+                .vpn4tvAppearance()
                 .environmentObject(environments)
                 .environmentObject(updateManager)
                 .sheet(isPresented: $updateManager.isUpdateSheetPresented, onDismiss: {
                     updateManager.dismissUpdateSheet()
                 }) {
                     UpdateSheet(updateManager: updateManager)
+                        .vpn4tvReportsErrors(environments)
                         .environmentObject(environments)
                 }
                 .alert($updateManager.notice)
@@ -48,6 +50,7 @@ public struct MacApplication: Scene {
                         await SharedPreferences.menuBarExtraSpeedMode.set(newValue)
                     }
                 }
+                .vpn4tvReportsErrors(environments)
         })
         .windowResizability(.contentSize)
         .commands {
