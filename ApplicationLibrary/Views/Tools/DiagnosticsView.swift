@@ -57,15 +57,12 @@ public struct DiagnosticsView: View {
         .navigationTitle("Diagnostics")
     }
 
-    /// VPN4TV: whether the reports go by themselves: on the iPhone and the
-    /// iPad that is the person's choice (Settings › Data and privacy,
-    /// ReportUploader.automaticUploadsEnabled).
+    /// VPN4TV: whether the reports go by themselves: that is the person's
+    /// choice (Settings › Data and privacy, ReportUploader.automaticUploadsEnabled).
     private var reportsFooter: Text {
-        #if os(iOS)
-            if !ReportUploader.automaticUploadsEnabled {
-                return Text("Sending crash and memory reports is off in Data & Privacy: they stay on this device.")
-            }
-        #endif
+        if !ReportUploader.automaticUploadsEnabled {
+            return Text("Sending crash and memory reports is off in Data & Privacy: they stay on this device.")
+        }
         return Text("Crash and memory reports go to VPN4TV support by themselves, without keys or settings.")
     }
 }

@@ -220,6 +220,7 @@ public final class SessionMarker: @unchecked Sendable {
         // One process gets it: a rename is atomic.
         if rename(url.path, claimed.path) == 0 {
             logger.warning("the session started \(record.startedAt, privacy: .public) ended without a stop at \(record.phase, privacy: .public)")
+            EndNotice.vanished()
         }
     }
 

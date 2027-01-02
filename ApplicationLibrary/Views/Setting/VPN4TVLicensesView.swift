@@ -11,11 +11,18 @@ public struct VPN4TVLicensesView: View {
         let url: String
     }
 
+    /// Where the source of this app is: the GPL's own condition.
+    static let source = "https://github.com/VPN4TV/vpn4tv-apple"
+
     private let items: [Item] = [
+        .init(name: "VPN4TV", license: "GPL-3.0", url: source),
+        .init(name: "sing-box-xhttp", license: "GPL-3.0", url: "https://github.com/VPN4TV/sing-box-xhttp"),
         .init(name: "sing-box", license: "GPL-3.0", url: "https://github.com/SagerNet/sing-box"),
         .init(name: "Xray-core", license: "MPL-2.0", url: "https://github.com/XTLS/Xray-core"),
         .init(name: "outline-sdk", license: "Apache-2.0", url: "https://github.com/Jigsaw-Code/outline-sdk"),
         .init(name: "amneziawg-go", license: "MIT", url: "https://github.com/amnezia-vpn/amneziawg-go"),
+        .init(name: "TrustTunnel Client", license: "Apache-2.0", url: "https://github.com/VPN4TV/trusttunnel-client"),
+        .init(name: "NaiveProxy", license: "BSD-3-Clause", url: "https://github.com/klzgrad/naiveproxy"),
         .init(name: "gVisor", license: "Apache-2.0", url: "https://github.com/google/gvisor"),
         .init(name: "GRDB.swift", license: "MIT", url: "https://github.com/groue/GRDB.swift"),
         .init(name: "swift-markdown-ui", license: "MIT", url: "https://github.com/gonzalezreal/swift-markdown-ui"),

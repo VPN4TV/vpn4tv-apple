@@ -42,6 +42,7 @@
         @State private var keysLoaded = false
         /// Connect was pressed and the system has not reported the start yet.
         @State private var isStarting = false
+        @State private var pressedAt = Date.distantPast
         /// A start from this button, until the system says how it went.
         @State private var startPending = false
         @State private var askingPermission = false
@@ -117,10 +118,10 @@
                                 // Disconnect: the text colour on the light
                                 // gray, as on Home; Connect keeps white on
                                 // the purple.
-                                .foregroundStyle(showsDisconnect ? AnyShapeStyle(Color.primary) : AnyShapeStyle(HierarchicalShapeStyle.primary))
+                                .foregroundStyle(showsDisconnect || isConnecting ? AnyShapeStyle(Color.primary) : AnyShapeStyle(HierarchicalShapeStyle.primary))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(showsDisconnect ? Color.vpn4tvDisconnectFill : Color.vpn4tvBrand)
+                        .tint(showsDisconnect || isConnecting ? Color.vpn4tvDisconnectFill : Color.vpn4tvBrand)
                         .controlSize(.large)
                         .disabled(!buttonEnabled)
                         if keysLoaded {
@@ -155,7 +156,8 @@
         }
 
         private var buttonEnabled: Bool {
-            guard keyName != nil, !environments.extensionProfileLoading, !isConnecting else { return false }
+            guard keyName != nil, !environments.extensionProfileLoading else { return false }
+            if isConnecting { return true }
             switch profile.status {
             case .disconnected, .connected, .reasserting: return true
             default: return false
@@ -166,7 +168,7 @@
             if isConnecting {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Connecting…")
+                    Text("Cancel")
                 }
             } else if profile.status == .disconnecting {
                 Text("Disconnecting…")
@@ -200,6 +202,15 @@
         /// Connect or Disconnect; before the VPN is allowed, its permission
         /// screen first.
         private func press() {
+            if isConnecting {
+                // Cancel; not the second tap of a double one.
+                guard Date().timeIntervalSince(pressedAt) > 0.8 else { return }
+                isStarting = false
+                startPending = false
+                Task { try? await profile.cancelStart() }
+                return
+            }
+            pressedAt = Date()
             guard keyName != nil, !isStarting else { return }
             guard let target = environments.extensionProfile else {
                 askingPermission = true
@@ -234,6 +245,8 @@
                     }
                     startPending = false
                 }
+            } catch is CancellationError {
+                // Cancelled; the button may be at the next start already.
             } catch {
                 isStarting = false
                 if startPending {

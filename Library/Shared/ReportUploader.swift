@@ -51,28 +51,43 @@ public enum ReportUploader {
 
     private static let automaticUploadsKey = "vpn4tv.reports.automaticUploads"
 
-    /// VPN4TV: Settings › Data and privacy › «Отправлять отчёты о сбоях» on
-    /// the iPhone and the iPad (App Review 5.1.1(ii): a way to withdraw
-    /// consent), on unless turned off. Off: the crash, OOM, exit-unclean and
-    /// hang reports stay on the device (Settings › Diagnostics lists the
-    /// ones kept) and nothing goes by itself; Send to support (sendUserReport)
-    /// works as before. In the App Group's defaults, which the tunnel
-    /// extension reads before each upload, from any thread, the watchdog's
-    /// too (no database, no Swift concurrency). Apple TV and the Mac have no
-    /// switch: on, and nothing is read there.
+    /// VPN4TV: Settings › Data and privacy › «Отправлять отчёты о сбоях»
+    /// (App Review 5.1.1(ii): a way to withdraw consent), on unless turned
+    /// off. Off: the crash, OOM, exit-unclean and hang reports stay on the
+    /// device (Settings › Diagnostics lists the ones kept) and nothing goes by
+    /// itself; Send to support (sendUserReport) works as before. In the App
+    /// Group's defaults, which the tunnel extension reads before each upload,
+    /// from any thread, the watchdog's too (no database, no Swift concurrency).
+    /// The Mac's system extension runs as root and has defaults of its own: the
+    /// choice comes to it with the start options and by a message (adopt).
     public static var automaticUploadsEnabled: Bool {
-        get {
-            #if os(iOS)
-                UserDefaults(suiteName: FilePath.groupName)?.object(forKey: automaticUploadsKey) as? Bool ?? true
-            #else
-                true
-            #endif
+        get { UserDefaults(suiteName: FilePath.groupName)?.object(forKey: automaticUploadsKey) as? Bool ?? true }
+        set { UserDefaults(suiteName: FilePath.groupName)?.set(newValue, forKey: automaticUploadsKey) }
+    }
+
+    /// The start option with the choice, for the system extension.
+    static let automaticUploadsOption = "vpn4tvReports"
+
+    /// App: the message that tells a running system extension of it.
+    static func automaticUploadsMessage(_ on: Bool) -> Data { Data("vpn4tv:reports-\(on ? "on" : "off")".utf8) }
+
+    /// App: the person has chosen. A running system extension hears of it at once.
+    public static func chooseAutomaticUploads(_ on: Bool) async {
+        automaticUploadsEnabled = on
+        guard Variant.useSystemExtension, let tunnel = try? await ExtensionProfile.load() else { return }
+        _ = await tunnel.ask(automaticUploadsMessage(on), wait: 3)
+    }
+
+    /// System extension: what the start options or a message say. True when it was such a message.
+    @discardableResult
+    static func adopt(options: [String: NSObject]? = nil, message: Data? = nil) -> Bool {
+        guard Variant.useSystemExtension else { return false }
+        if let on = (options?[automaticUploadsOption] as? NSNumber)?.boolValue { automaticUploadsEnabled = on }
+        for on in [true, false] where message == automaticUploadsMessage(on) {
+            automaticUploadsEnabled = on
+            return true
         }
-        set {
-            #if os(iOS)
-                UserDefaults(suiteName: FilePath.groupName)?.set(newValue, forKey: automaticUploadsKey)
-            #endif
-        }
+        return false
     }
 
     // MARK: - Crash, OOM and exit-unclean reports

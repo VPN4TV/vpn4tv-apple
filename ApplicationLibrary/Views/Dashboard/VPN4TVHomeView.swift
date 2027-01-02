@@ -52,6 +52,10 @@ public struct VPN4TVHomeView: View {
     /// Connect was pressed and the system has not reported the start yet: the
     /// options take a few seconds to prepare before the status moves.
     @State private var isStarting = false
+    /// VPN4TV: when Connect was pressed: a double click is not a Cancel.
+    @State private var pressedAt = Date.distantPast
+    /// VPN4TV: why the connection ended by itself, until the next Connect.
+    @State private var ended: EndNotice.Why?
     /// VPN4TV: expiry and traffic of the selected subscription, as kept by the
     /// last update: Home owns it, so an update, a profile change or a connect
     /// shows the new state at once.
@@ -200,6 +204,7 @@ public struct VPN4TVHomeView: View {
             if phase == .active {
                 environments.connect()
                 refreshDnsProbe()
+                Task { await lookForEnd() }
                 Task {
                     await reload()
                     refreshSubscriptionIfStale()
@@ -210,7 +215,9 @@ public struct VPN4TVHomeView: View {
             // The system's status takes over from the pressed button.
             if status != .disconnected {
                 isStarting = false
+                if status != .disconnecting { ended = nil }
             } else {
+                Task { await lookForEnd() }
                 // VPN4TV: a latency test asked for and not started has no
                 // servers to test now.
                 latencyTestRequested = false
@@ -236,6 +243,7 @@ public struct VPN4TVHomeView: View {
             #endif
             // VPN4TV: a start may have refreshed an expired key first.
             if status == .connected {
+                EndNotice.allow()
                 Task { await loadSubscriptionInfo() }
                 if reloadWhenConnected {
                     reloadWhenConnected = false
@@ -885,10 +893,45 @@ public struct VPN4TVHomeView: View {
         }
     }
 
+    /// VPN4TV: it went off and nobody disconnected (EndNotice): until the next Connect.
+    private func endedNotice(_ why: EndNotice.Why) -> some View {
+        VStack(spacing: 4) {
+            Label {
+                Text(verbatim: EndNotice.title)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.vpn4tvCaution)
+            }
+            .font(.headline)
+            Text(verbatim: EndNotice.text(why))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("vpn4tv.ended")
+    }
+
+    /// Why the connection is down, if it ended by itself. The extension's note comes with the stop, and a restart takes a moment.
+    private func lookForEnd() async {
+        try? await Task.sleep(nanoseconds: 2 * NSEC_PER_SEC)
+        guard profile.status == .disconnected, !isConnecting else { return }
+        if let why = EndNotice.pending() {
+            ended = why
+        } else if ended == nil, await profile.endedByItself() {
+            ended = .system
+            // The Mac's system extension cannot tell it itself.
+            await EndNotice.tell(.system)
+        }
+    }
+
     /// The status and Connect: over the iPhone Duo's fold when it runs across
     /// the screen (columnsAroundFold).
     private var connectControls: some View {
         VStack(spacing: connectSpacing) {
+            if let ended, profile.status == .disconnected, !isConnecting {
+                endedNotice(ended)
+            }
             Text(statusText)
                 .font(.title2.bold())
                 .foregroundStyle(statusColor)
@@ -909,7 +952,7 @@ public struct VPN4TVHomeView: View {
                 #if os(iOS)
                     // Disconnect: the text colour on the light gray; Connect
                     // keeps the style's own white on the purple.
-                    .foregroundStyle(showsDisconnect ? AnyShapeStyle(Color.primary) : AnyShapeStyle(HierarchicalShapeStyle.primary))
+                    .foregroundStyle(showsStop ? AnyShapeStyle(Color.primary) : AnyShapeStyle(HierarchicalShapeStyle.primary))
                 #endif
             }
             // VPN4TV: Connect is the screen's main action, in the brand colour;
@@ -924,7 +967,7 @@ public struct VPN4TVHomeView: View {
             // there Disconnect is a gray dark enough for white (5.1:1 light and
             // dark, measured on a rendering on macOS 26).
             .buttonStyle(.borderedProminent)
-            .tint(showsDisconnect ? Self.disconnectTint : Color.vpn4tvBrand)
+            .tint(showsStop ? Self.disconnectTint : Color.vpn4tvBrand)
             .controlSize(.large)
             .disabled(!connectEnabled)
             .accessibilityIdentifier("vpn4tv.connect")
@@ -994,10 +1037,13 @@ public struct VPN4TVHomeView: View {
         !isConnecting && profile.status.isConnectedStrict
     }
 
-    // As on Android: Connect when stopped, Disconnect when up, and neither while
-    // it is on its way up or down.
+    /// The plain button, not the brand's: Disconnect, and Cancel while it connects.
+    private var showsStop: Bool { showsDisconnect || isConnecting }
+
+    // Connect when stopped, Disconnect when up, Cancel on its way up (with a bad
+    // network that takes most of a minute), and nothing on its way down.
     private var connectEnabled: Bool {
-        if isConnecting { return false }
+        if isConnecting { return true }
         switch profile.status {
         case .disconnected, .connected, .reasserting: return true
         default: return false
@@ -1008,7 +1054,7 @@ public struct VPN4TVHomeView: View {
         if isConnecting {
             HStack(spacing: 8) {
                 ProgressView()
-                Text("Connecting…")
+                Text("Cancel")
             }
         } else if profile.status == .disconnecting {
             Text("Disconnecting…")
@@ -1059,6 +1105,12 @@ public struct VPN4TVHomeView: View {
     /// Connect or Disconnect, pressed on Home, asked for by the icon's Connect
     /// or by the log's (VPN4TVHomeRouter.Request.connect).
     private func pressConnect() {
+        if isConnecting {
+            // Cancel; not the second click of a double one.
+            if Date().timeIntervalSince(pressedAt) > 0.8 { cancelStart() }
+            return
+        }
+        pressedAt = Date()
         #if os(iOS)
             // VPN4TV: nil while the VPN configuration does not exist yet.
             let target = environments.extensionProfile
@@ -1106,6 +1158,21 @@ public struct VPN4TVHomeView: View {
         }
     #endif
 
+    /// Connect was pressed and is not wanted any more.
+    private func cancelStart() {
+        isStarting = false
+        #if os(iOS)
+            manualStartPending = false
+        #endif
+        Task {
+            do {
+                try await profile.cancelStart()
+            } catch {
+                alert = AlertState(action: "stop service", error: error)
+            }
+        }
+    }
+
     private func toggle(_ target: ExtensionProfile) async {
         let stopping = target.status.isConnectedStrict
         do {
@@ -1124,6 +1191,8 @@ public struct VPN4TVHomeView: View {
                 #if os(iOS)
                     manualStartPending = true
                 #endif
+                ended = nil
+                EndNotice.forget()
                 try await target.start()
                 // From here the system's status drives the button; should it not
                 // move at all, the button must not stay blocked.
@@ -1140,6 +1209,8 @@ public struct VPN4TVHomeView: View {
                     #endif
                 }
             }
+        } catch is CancellationError {
+            // Cancelled (cancelStart); the button may be at the next start already.
         } catch {
             isStarting = false
             #if os(iOS)

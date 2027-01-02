@@ -14,6 +14,8 @@ open class ExtensionProvider: NEPacketTunnelProvider {
 
     public private(set) var commandServer: LibboxCommandServer?
     private lazy var platformInterface = ExtensionPlatformInterface(self)
+    /// VPN4TV: the system brings the connection back by itself (EndNotice).
+    private var onDemand = false
     private var startOptionsURL: URL?
     private let russiaDirect = RussiaDirectRuntime.shared
     /// VPN4TV: the session marker with the memory figures, and the bridges'
@@ -270,6 +272,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         #endif
         let effectiveOptions = try resolveStartOptions(startOptions)
         try applyStartOptions(effectiveOptions)
+        ReportUploader.adopt(options: effectiveOptions)
+        // After the marker of an earlier session has been looked at: this one begins.
+        EndNotice.began()
+        onDemand = (effectiveOptions[EndNotice.optionOnDemand] as? NSNumber)?.boolValue ?? false
         if effectiveOptions["configContent"] == nil {
             throw ExtensionStartupError("(packet-tunnel) error: missing configContent in tunnel options")
         }
@@ -901,6 +907,7 @@ open class ExtensionProvider: NEPacketTunnelProvider {
         reloadSystemSurfaces()
         // VPN4TV: the session ended in order.
         session.end()
+        await EndNotice.ended(reason, onDemand: onDemand)
         step("end")
     }
 
@@ -919,6 +926,10 @@ open class ExtensionProvider: NEPacketTunnelProvider {
                 }
                 return SupportState.encode(lines)
             }
+        }
+        // VPN4TV: the crash reports were turned on or off, for the Mac's system extension.
+        if ReportUploader.adopt(message: messageData) {
+            return Data()
         }
         // VPN4TV: and so does what runs, for the app's self-checks (RussiaDirectDnsCheck).
         if messageData == RussiaDirectRuntime.stateRequest {

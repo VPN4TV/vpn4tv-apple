@@ -478,6 +478,18 @@ public struct SettingView: View {
             } label: {
                 Label("Open-Source Licenses", systemImage: "doc.text")
             }
+            // VPN4TV: the program is free software: where its source is.
+            #if os(tvOS)
+                HStack {
+                    Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
+                    Spacer()
+                    Text(verbatim: "github.com/VPN4TV/vpn4tv-apple").font(.footnote).foregroundStyle(.secondary)
+                }
+            #else
+                Link(destination: URL(string: VPN4TVLicensesView.source)!) {
+                    Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+            #endif
         }
     }
 

@@ -202,6 +202,28 @@ public class ExtensionProfile: ObservableObject {
         try await connection.fetchLastDisconnectError()
     }
 
+    /// VPN4TV: which start is the current one: a cancelled one ends at its next step and must not touch the one after it.
+    private var startNumber = 0
+    /// VPN4TV: somebody has disconnected, here or with the app's other buttons: a connection that ends without that has ended by itself.
+    private var stopAsked = false
+
+    /// VPN4TV: the app has seen the connection end, and nobody here asked for it: for the Mac's system extension, which cannot
+    /// leave a note (EndNotice). The system keeps an error for what it gave up itself, and none for a switch a person turned.
+    public func endedByItself() async -> Bool {
+        guard Variant.useSystemExtension, !stopAsked, status == .disconnected, manager?.isOnDemandEnabled != true, let connection else { return false }
+        if #available(iOS 16.0, macOS 13.0, tvOS 17.0, *) {
+            do { try await connection.fetchLastDisconnectError() } catch { return (error as NSError).domain == NEVPNConnectionErrorDomain }
+        }
+        return false
+    }
+
+    /// VPN4TV: Cancel, pressed while the app prepares a start or the system brings the tunnel up: with a bad network that takes most of a minute.
+    public func cancelStart() async throws {
+        startNumber += 1
+        isPreparing = false
+        if status != .disconnected { try await stop() }
+    }
+
     public func start() async throws {
         if isMock {
             status = .connecting
@@ -215,7 +237,11 @@ public class ExtensionProfile: ObservableObject {
         // would run the whole preparation again in parallel.
         guard !isPreparing else { return }
         isPreparing = true
-        defer { isPreparing = false }
+        stopAsked = false
+        startNumber += 1
+        let number = startNumber
+        defer { if number == startNumber { isPreparing = false } }
+        func goOn() throws { if number != startNumber { throw CancellationError() } }
         #if os(macOS)
             // VPN4TV: not in the system extension of an earlier build, which is
             // being replaced after an update.
@@ -233,9 +259,12 @@ public class ExtensionProfile: ObservableObject {
         // VPN4TV: the options first, saved where starts by the system read them,
         // and only then the configuration with on-demand armed: once it is saved
         // the system may start the tunnel by itself, from those saved options.
+        try goOn()
         let options = try await prepareStartOptions(.start)
+        try goOn()
         Self.writeStartOptionsSnapshot(options)
         await loadManager()
+        try goOn()
         manager.isEnabled = true
         let alwaysOn = await SharedPreferences.alwaysOn.get()
         let onDemandEnabled = await SharedPreferences.onDemandEnabled.get()
@@ -263,6 +292,11 @@ public class ExtensionProfile: ObservableObject {
             }
         #endif
         try await manager.saveToPreferences()
+        if number != startNumber {
+            // Saved a moment too late: with on-demand armed the system would start it all the same.
+            try? await stop()
+            throw CancellationError()
+        }
         do {
             try manager.connection.startVPNTunnel(options: options)
         } catch {
@@ -515,6 +549,9 @@ public class ExtensionProfile: ObservableObject {
             options["oomMemoryLimitMB"] = await NSNumber(value: SharedPreferences.oomMemoryLimitMB.get())
             options["oomKillerKillConnections"] = await NSNumber(value: SharedPreferences.oomKillerKillConnections.get())
         #endif
+        let alwaysOn = await SharedPreferences.alwaysOn.get(), byRules = await SharedPreferences.onDemandEnabled.get()
+        options[EndNotice.optionOnDemand] = NSNumber(value: alwaysOn || byRules)
+        options[ReportUploader.automaticUploadsOption] = NSNumber(value: ReportUploader.automaticUploadsEnabled)
         options["systemProxyEnabled"] = await NSNumber(value: SharedPreferences.systemProxyEnabled.get())
         options["autoRouteUseSubRangesByDefault"] = await NSNumber(value: SharedPreferences.autoRouteUseSubRangesByDefault.get())
         options["excludeAPNsRoute"] = await NSNumber(value: SharedPreferences.excludeAPNsRoute.get())
@@ -671,6 +708,7 @@ public class ExtensionProfile: ObservableObject {
             return
         }
         guard let manager else { return }
+        stopAsked = true
         await loadManager()
         if manager.isOnDemandEnabled {
             if let proto = manager.protocolConfiguration as? NETunnelProviderProtocol {

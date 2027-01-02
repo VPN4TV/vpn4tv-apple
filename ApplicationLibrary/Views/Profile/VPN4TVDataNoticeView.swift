@@ -42,11 +42,9 @@ public struct VPN4TVDataNoticeView: View {
         @FocusState private var continueFocused: Bool
         @State private var showPolicyCode = false
     #endif
-    #if os(iOS)
-        /// VPN4TV: «Отправлять отчёты о сбоях», in Settings
-        /// (ReportUploader.automaticUploadsEnabled).
-        @State private var sendsCrashReports = ReportUploader.automaticUploadsEnabled
-    #endif
+    /// VPN4TV: «Отправлять отчёты о сбоях», in Settings
+    /// (ReportUploader.automaticUploadsEnabled).
+    @State private var sendsCrashReports = ReportUploader.automaticUploadsEnabled
 
     public var body: some View {
         #if os(tvOS)
@@ -104,8 +102,7 @@ public struct VPN4TVDataNoticeView: View {
          "Stays on this device. It reaches support only when you press Send to Support."),
     ]
 
-    /// VPN4TV: the crash reports' item, where the iPhone and the iPad say how
-    /// to stop them (crashReportsChoice).
+    /// VPN4TV: the crash reports' item, which says how to stop them (crashReportsChoice).
     private static let crashReportsIndex = 2
 
     #if os(tvOS)
@@ -125,7 +122,8 @@ public struct VPN4TVDataNoticeView: View {
                 {
                     ForEach(Self.items.indices, id: \.self) { index in
                         let item = Self.items[index]
-                        self.item(item.0, item.1, item.2)
+                        // The switch in Settings only: the first screen is as full as it can be.
+                        self.item(item.0, item.1, item.2, crashReports: onContinue == nil && index == Self.crashReportsIndex)
                     }
                 }
                 HStack(alignment: .center, spacing: 28) {
@@ -241,40 +239,35 @@ public struct VPN4TVDataNoticeView: View {
                 .accessibilityAddTraits(.isHeader)
             Text(text).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            #if os(iOS)
-                if crashReports {
-                    crashReportsChoice
-                }
-            #endif
+            if crashReports {
+                crashReportsChoice
+            }
         }
     }
 
-    #if os(iOS)
-        /// VPN4TV: the way to withdraw consent to the crash reports (App
-        /// Review 5.1.1(ii); ReportUploader.automaticUploadsEnabled): on the
-        /// first screen one sentence that says where; in Settings, this
-        /// screen's own place, the switch, on unless turned off, with what
-        /// off means.
-        @ViewBuilder private var crashReportsChoice: some View {
-            if onContinue == nil {
-                Toggle("Send Crash Reports", isOn: $sendsCrashReports)
-                    .padding(.top, 4)
-                    .onChangeCompat(of: sendsCrashReports) { value in
-                        guard ReportUploader.automaticUploadsEnabled != value else { return }
-                        ReportUploader.automaticUploadsEnabled = value
-                    }
-                Text("When off, reports stay on this device. Send to Support still sends the newest one with the log.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text("Sending them can be turned off in Settings › Data & Privacy.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    /// VPN4TV: the way to withdraw consent to the crash reports (App Review
+    /// 5.1.1(ii); ReportUploader.automaticUploadsEnabled): on the first screen
+    /// one sentence that says where; in Settings, this screen's own place, the
+    /// switch, on unless turned off, with what off means.
+    @ViewBuilder private var crashReportsChoice: some View {
+        if onContinue == nil {
+            Toggle("Send Crash Reports", isOn: $sendsCrashReports)
+                .padding(.top, 4)
+                .onChangeCompat(of: sendsCrashReports) { value in
+                    guard ReportUploader.automaticUploadsEnabled != value else { return }
+                    Task { await ReportUploader.chooseAutomaticUploads(value) }
+                }
+            Text("When off, reports stay on this device. Send to Support still sends the newest one with the log.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text("Sending them can be turned off in Settings › Data & Privacy.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-    #endif
+    }
 
     // tvOS has no browser: the address, and its QR for a phone's camera once
     // the policy is chosen.
