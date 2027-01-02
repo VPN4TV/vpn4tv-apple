@@ -54,16 +54,13 @@ public struct MacApplication: Scene {
         })
         .windowResizability(.contentSize)
         .commands {
+            // VPN4TV: Quit is the system's own and ends the app. It used to hide it
+            // beside the clock, where a Mac with a notch may have no room for the
+            // icon: the app could not be ended then, nor replaced by a newer one.
             if showMenuBarExtra {
-                CommandGroup(replacing: .appTermination) {
-                    Button("Quit \(Variant.applicationName)") {
-                        hide(closeApp: true)
-                    }
-                    .keyboardShortcut("q", modifiers: [.command])
-                }
                 CommandGroup(replacing: .saveItem) {
                     Button("Close") {
-                        hide(closeApp: false)
+                        close()
                     }
                     .keyboardShortcut("w", modifiers: [.command])
                 }
@@ -145,24 +142,10 @@ public struct MacApplication: Scene {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    private func hide(closeApp: Bool) {
-        Task {
-            // With the tray shown, quitting/closing hides to the tray; without
-            // it, behave like a normal app.
-            if await SharedPreferences.showMenuBarExtra.get() {
-                hide0(closeApp: closeApp)
-            } else {
-                if closeApp {
-                    NSApp.terminate(nil)
-                } else {
-                    NSApp.keyWindow?.close()
-                }
-            }
-        }
-    }
-
-    private func hide0(closeApp: Bool) {
-        if closeApp || NSApp.keyWindow?.identifier?.rawValue == "main" {
+    /// VPN4TV: the app leaves the Dock with its window only while its icon is
+    /// seen in the menu bar, for the icon is the way back.
+    private func close() {
+        if NSApp.keyWindow?.identifier?.rawValue == "main", statusBarController?.isSeen == true {
             let transformState = ProcessApplicationTransformState(kProcessTransformToUIElementApplication)
             var psn = ProcessSerialNumber(highLongOfPSN: 0, lowLongOfPSN: UInt32(kCurrentProcess))
             TransformProcessType(&psn, transformState)

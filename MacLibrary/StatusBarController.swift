@@ -68,6 +68,12 @@ public class StatusBarController: NSObject, NSMenuDelegate {
         }
     }
 
+    /// VPN4TV: there is an icon and there was room for it. Those that do not fit
+    /// beside the notch have a window as well, but nobody sees them.
+    public var isSeen: Bool {
+        statusItem?.button?.window?.occlusionState.contains(.visible) ?? false
+    }
+
     public func updateSpeedMode(_ mode: Int) {
         speedMode = MenuBarExtraSpeedMode(rawValue: mode) ?? .enabled
         updateCommandClient()
