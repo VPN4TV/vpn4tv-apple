@@ -54,9 +54,10 @@ public struct MacApplication: Scene {
         })
         .windowResizability(.contentSize)
         .commands {
-            // VPN4TV: Quit is the system's own and ends the app. It used to hide it
-            // beside the clock, where a Mac with a notch may have no room for the
-            // icon: the app could not be ended then, nor replaced by a newer one.
+            // VPN4TV: Quit is the system's own and ends the app, and the VPN with
+            // it (ApplicationDelegate). It used to hide the app beside the clock,
+            // where a Mac with a notch may have no room for the icon: the app
+            // could not be ended then, nor replaced by a newer one.
             if showMenuBarExtra {
                 CommandGroup(replacing: .saveItem) {
                     Button("Close") {
@@ -100,6 +101,7 @@ public struct MacApplication: Scene {
         isInitialized = true
         showMenuBarExtra = await SharedPreferences.showMenuBarExtra.get()
         menuBarExtraSpeedMode = await SharedPreferences.menuBarExtraSpeedMode.get()
+        ApplicationDelegate.extensionProfile = { [environments] in environments.extensionProfile }
         statusBarController = StatusBarController(environments: environments)
         statusBarController?.updateVisibility(showMenuBarExtra)
         statusBarController?.updateSpeedMode(menuBarExtraSpeedMode)

@@ -87,11 +87,36 @@ open class ApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNotificat
         }
     }
 
+    /// VPN4TV: closing the window is not quitting, for quitting turns the VPN
+    /// off. The app stays by the clock, or in the Dock without the icon there.
     public func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
-        // VPN4TV: when the menu-bar (tray) item is shown, closing the window must
-        // keep the app alive in the tray — not quit. Only terminate on last
-        // window close if there is no tray item at all.
-        !SharedPreferences.showMenuBarExtra.getBlocking()
+        false
+    }
+
+    /// VPN4TV: the connection as Home has it (MacApplication).
+    static var extensionProfile: (() -> ExtensionProfile?)?
+    private static var leavesConnection = false
+
+    /// Ends this copy of the app and leaves the VPN as it is: another copy takes over.
+    static func handOver() {
+        leavesConnection = true
+        NSApp.terminate(nil)
+    }
+
+    /// VPN4TV: whoever quits is done with the VPN as well. The system would keep
+    /// it on, with nothing left on the screen to tell. When the Mac restarts or
+    /// the person signs out it is left as it is.
+    public func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
+        guard !Self.leavesConnection, !QuitReason.isEndOfSession(NSAppleEventManager.shared().currentAppleEvent),
+              let profile = Self.extensionProfile?(), profile.isPreparing || profile.liveStatus.isConnected
+        else { return .terminateNow }
+        for window in NSApp.windows { window.orderOut(nil) }
+        Task {
+            try? await profile.cancelStart()
+            for _ in 0 ..< 50 where profile.liveStatus.isConnected { try? await Task.sleep(nanoseconds: 100 * NSEC_PER_MSEC) }
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     public func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

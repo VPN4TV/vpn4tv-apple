@@ -119,7 +119,7 @@ public class MainViewModel: BaseViewModel {
                 },
                 secondaryButton: .cancel(String(localized: "Quit")) {
                     NSWorkspace.shared.selectFile(Bundle.main.bundlePath, inFileViewerRootedAtPath: "")
-                    NSApp.terminate(nil)
+                    ApplicationDelegate.handOver()
                 }
             )
         }
@@ -146,6 +146,6 @@ public class MainViewModel: BaseViewModel {
 
         let url = URL(filePath: dest)
         NSWorkspace.shared.openApplication(at: url, configuration: .init())
-        NSApp.terminate(nil)
+        ApplicationDelegate.handOver()
     }
 }
